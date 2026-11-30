@@ -40,6 +40,15 @@ Se si aggiunge un tool o un file che deve essere disponibile offline, va aggiunt
 
 Il pulsante **Cerca** nella barra dei tool (da tastiera `/` oppure Ctrl+K) cerca tra gli elementi salvati della campagna attiva: PG, NPC, incontri salvati, mostri homebrew, sessioni e voci del Diario, mondi e fazioni, enigmi, mappe. Un risultato si apre nel suo tool. Il bestiario ufficiale si cerca negli Incontri.
 
+## Schede PG: contenuti e regole
+
+- Nomi: nelle scelte (talenti, suppliche, doni del patto, opzioni di classe) compare il nome ufficiale italiano con accanto quello inglese, così si ritrova con entrambi.
+- Fonti: l'elenco delle fonti decide quali contenuti sono disponibili. Attivare Tasha (TCE) attiva anche le sue liste ampliate di incantesimi (`TCE_EXP`), che valgono solo per la classe vera e non per Cavaliere Mistico o Mistificatore Arcano.
+- Talenti razziali (`FEAT_RACE`): si possono scegliere solo con la razza o la sottorazza richiesta; se la razza cambia, il talento viene tolto.
+- Warlock: le suppliche hanno i prerequisiti strutturati (livello, fonte, dono del patto); quelli non verificabili (Deflagrazione Occulta, Sortilegio) sono scritti nella descrizione. Il Patto del Tomo fa scegliere i 3 trucchetti; il patrono Genio fa scegliere il tipo di genio, che decide metà della lista ampliata (`GENIE_SP`).
+- Incantesimi sempre preparati: domini, giuramenti, Circolo della Terra, stregoni di Tasha e le sottoclassi di `SUBCL_SP` (Artefice, Ranger di Xanathar e Tasha, Circoli delle Spore, del Fuoco Selvaggio e delle Stelle).
+- Armi (`wpnAbil`): la caratteristica migliore tra quelle consentite (accurata, Lama del Sortilegio, Fabbro da Guerra, armi da monaco), sia nella scheda sia nel profilo di combattimento.
+
 ## Profilo di combattimento
 
 Ogni PG salvato ha, accanto ai dati riassuntivi `st`, un profilo di combattimento `cb` (nei file esportati `_combat`): CA, PF, tiri salvezza, risorse e azioni con bonus e dadi già calcolati. Lo calcola il tool Schede PG (`combatProfile`), al salvataggio e a ogni apertura; servirà al simulatore degli Incontri, che così non deve conoscere le regole.

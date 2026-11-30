@@ -88,6 +88,7 @@ label.fld span{display:block; font-size:.72rem; color:var(--muted); margin-botto
 .abil-box .abonus{font-size:.72rem; color:var(--green); min-height:1em}
 .abil-box select{width:100%; margin-top:6px}
 .chipbar{display:flex; flex-wrap:wrap; gap:7px; margin:10px 0}
+.chip .chip-en{font-size:.7em; opacity:.7; margin-left:3px}
 .chip{background:linear-gradient(180deg,#2c2216,#241b10); border:1px solid var(--border); border-radius:20px; padding:5px 14px; font-size:.82rem; cursor:pointer; transition:all .15s; user-select:none}
 .chip:hover{border-color:var(--gold); color:var(--gold-l)}
 .chip.sel{background:linear-gradient(180deg,#a13636,#7a2626); border-color:#c95454; color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.4)}
@@ -861,7 +862,14 @@ const SPELLS=[
 ["Arcane Gate",6,"C","swk"],["Blade Barrier",6,"V","c"],["Bones of the Earth",6,"T","d","XGE"],["Chain Lightning",6,"V","sw"],["Circle of Death",6,"N","swk"],["Conjure Fey",6,"C","dk"],["Contingency",6,"V","w"],["Create Homunculus",6,"T","w","XGE"],["Create Undead",6,"N","cwk"],["Disintegrate",6,"T","sw"],["Drawmij's Instant Summons",6,"C","w"],["Druid Grove",6,"A","d","XGE"],["Eyebite",6,"N","bswk"],["Find the Path",6,"D","bcd"],["Fizban's Platinum Shield",6,"A","sw","FTD"],["Flesh to Stone",6,"T","wk"],["Forbiddance",6,"A","c"],["Globe of Invulnerability",6,"A","sw"],["Guards and Wards",6,"A","bw"],["Harm",6,"N","c"],["Heal",6,"V","cd"],["Heroes' Feast",6,"C","cd"],["Investiture of Flame",6,"T","dswk","XGE"],["Investiture of Ice",6,"T","dswk","XGE"],["Investiture of Stone",6,"T","dswk","XGE"],["Investiture of Wind",6,"T","dswk","XGE"],["Magic Jar",6,"N","w"],["Mass Suggestion",6,"E","bswk"],["Mental Prison",6,"I","swk","XGE"],["Move Earth",6,"T","dsw"],["Otiluke's Freezing Sphere",6,"V","w"],["Otto's Irresistible Dance",6,"E","bw"],["Planar Ally",6,"C","c"],["Primordial Ward",6,"A","d","XGE"],["Programmed Illusion",6,"I","bw"],["Scatter",6,"C","swk","XGE"],["Soul Cage",6,"N","wk","XGE"],["Summon Fiend",6,"C","wk","TCE"],["Sunbeam",6,"V","dsw"],["Tasha's Otherworldly Guise",6,"T","swk","TCE"],["Tenser's Transformation",6,"T","w","XGE"],["Transport via Plants",6,"C","d"],["True Seeing",6,"D","bcswk"],["Wall of Ice",6,"V","w"],["Wall of Thorns",6,"C","d"],["Wind Walk",6,"T","d"],["Word of Recall",6,"C","c"],
 ["Conjure Celestial",7,"C","c"],["Crown of Stars",7,"V","swk","XGE"],["Delayed Blast Fireball",7,"V","sw"],["Divine Word",7,"V","c"],["Dream of the Blue Veil",7,"C","bswk","TCE"],["Etherealness",7,"T","bcswk"],["Finger of Death",7,"N","swk"],["Fire Storm",7,"V","cds"],["Forcecage",7,"V","bwk"],["Mirage Arcane",7,"I","bdw"],["Mordenkainen's Magnificent Mansion",7,"C","bw"],["Mordenkainen's Sword",7,"V","bw"],["Plane Shift",7,"C","cdswk"],["Power Word Pain",7,"E","swk","XGE"],["Prismatic Spray",7,"V","sw"],["Project Image",7,"I","bw"],["Regenerate",7,"T","bcd"],["Resurrection",7,"N","bc"],["Reverse Gravity",7,"T","dsw"],["Sequester",7,"T","w"],["Simulacrum",7,"I","w"],["Symbol",7,"A","bcw"],["Teleport",7,"C","bsw"],["Temple of the Gods",7,"C","c","XGE"],["Whirlwind",7,"V","dsw","XGE"],
 ["Abi-Dalzim's Horrid Wilting",8,"N","sw","XGE"],["Animal Shapes",8,"T","d"],["Antimagic Field",8,"A","cw"],["Antipathy/Sympathy",8,"E","dw"],["Clone",8,"N","w"],["Control Weather",8,"T","cdw"],["Demiplane",8,"C","wk"],["Dominate Monster",8,"E","bswk"],["Earthquake",8,"V","cds"],["Feeblemind",8,"E","bdwk"],["Glibness",8,"T","bk"],["Holy Aura",8,"A","c"],["Illusory Dragon",8,"I","w","XGE"],["Incendiary Cloud",8,"C","sw"],["Maddening Darkness",8,"V","wk","XGE"],["Maze",8,"C","w"],["Mighty Fortress",8,"C","w","XGE"],["Mind Blank",8,"A","bw"],["Power Word Stun",8,"E","bswk"],["Sunburst",8,"V","dsw"],["Telepathy",8,"V","w"],["Tsunami",8,"C","d"],
-["Astral Projection",9,"N","cwk"],["Blade of Disaster",9,"C","swk","TCE"],["Foresight",9,"D","bdwk"],["Gate",9,"C","csw"],["Imprisonment",9,"A","wk"],["Invulnerability",9,"A","w","XGE"],["Mass Heal",9,"V","c"],["Mass Polymorph",9,"T","bsw","XGE"],["Meteor Swarm",9,"V","sw"],["Power Word Heal",9,"V","b"],["Power Word Kill",9,"E","bswk"],["Prismatic Wall",9,"A","w"],["Psychic Scream",9,"E","bswk","XGE"],["Shapechange",9,"T","dw"],["Storm of Vengeance",9,"C","d"],["Time Stop",9,"T","w"],["True Polymorph",9,"T","bwk"],["True Resurrection",9,"N","cd"],["Weird",9,"I","w"],["Wish",9,"C","sw"]
+["Astral Projection",9,"N","cwk"],["Blade of Disaster",9,"C","swk","TCE"],["Foresight",9,"D","bdwk"],["Gate",9,"C","csw"],["Imprisonment",9,"A","wk"],["Invulnerability",9,"A","w","XGE"],["Mass Heal",9,"V","c"],["Mass Polymorph",9,"T","bsw","XGE"],["Meteor Swarm",9,"V","sw"],["Power Word Heal",9,"V","b"],["Power Word Kill",9,"E","bswk"],["Prismatic Wall",9,"A","w"],["Psychic Scream",9,"E","bswk","XGE"],["Shapechange",9,"T","dw"],["Storm of Vengeance",9,"C","d"],["Time Stop",9,"T","w"],["True Polymorph",9,"T","bwk"],["True Resurrection",9,"N","cd"],["Weird",9,"I","w"],["Wish",9,"C","sw"],
+/* aggiunti: Xanathar, Fizban, Strixhaven e la dunamanzia di Wildemount (lista del mago) */
+["Sapping Sting",0,"N","w","EGW"],["Gift of Alacrity",1,"D","w","EGW"],["Magnify Gravity",1,"T","w","EGW"],
+["Borrowed Knowledge",2,"D","bckw","SCC"],["Fortune's Favor",2,"D","w","EGW"],["Immovable Object",2,"T","w","EGW"],["Kinetic Jaunt",2,"T","absw","SCC"],
+["Nathair's Mischief",2,"I","skw","FTD"],["Vortex Warp",2,"C","asw","SCC"],["Wither and Bloom",2,"N","dsw","SCC"],["Wristpocket",2,"C","w","EGW"],
+["Pulse Wave",3,"V","w","EGW"],["Gravity Sinkhole",4,"V","w","EGW"],["Infernal Calling",5,"C","kw","XGE"],["Temporal Shunt",5,"T","w","EGW"],
+["Gravity Fissure",6,"V","w","EGW"],["Tether Essence",7,"N","w","EGW"],["Dark Star",8,"V","w","EGW"],["Reality Break",8,"C","w","EGW"],
+["Ravenous Void",9,"V","w","EGW"],["Time Ravage",9,"T","w","EGW"]
 ];
 // Dettagli incantesimi: "Nome EN":["Nome IT (vuoto = si usa EN)","tempo · gittata · comp. · durata — effetto"]
 // Abbreviazioni: az=azione, ba=az. bonus, re=reazione, C.=concentrazione, Ist.=istantaneo, rnd=round, TS=tiro salvezza
@@ -1349,6 +1357,27 @@ const SPELL_DET={
 "True Resurrection":["Resurrezione Pura","1 ora · Contatto · V,S,M(25.000 mo consumate) · Ist. — Riporta in vita un morto da max 200 anni, con corpo nuovo se necessario; basta anche solo il nome."],
 "Weird":["Orrore","1 az · 36 m · V,S · C. 1 min — Sfera 9 m: TS Sag o spaventati dalle proprie paure; 4d10 psichico a fine turno finché non superano il TS."],
 "Wish":["Desiderio","1 az · Incantatore · V · Ist. — Duplica qualsiasi incantesimo ≤8° senza requisiti, o altera la realtà (con rischio di stress: 1d10 necrotico per incantesimo, For 3, e 33% di non poterlo più lanciare)."],
+"Sapping Sting":["Puntura Prosciugante","1 az · 9 m · V,S · Ist. — TS Cos o 1d6 necrotico e prono (scala 5/11/17)."],
+"Gift of Alacrity":["Dono della Rapidità","1 min · Contatto · V,S,M · 8 ore — Il bersaglio aggiunge 1d8 ai tiri di iniziativa."],
+"Magnify Gravity":["Gravità Amplificata","1 az · 18 m · V,S · 1 rnd — Sfera di 3 m: TS Cos o 2d8 forza (metà se supera) e velocità dimezzata (+1d8/slot)."],
+"Borrowed Knowledge":["Sapere in Prestito","1 az · Incantatore · V,S,M · 1 ora — Competenza in un'abilità a scelta."],
+"Fortune's Favor":["Favore della Fortuna","1 min · 18 m · V,M · 1 ora — Il bersaglio può tirare un d20 aggiuntivo e scegliere quale usare, una volta."],
+"Immovable Object":["Oggetto Inamovibile","1 az · Contatto · V,S,M · 1 ora — Un oggetto resta sospeso dov'è; sopporta fino a 1.800 kg."],
+"Kinetic Jaunt":["Balzo Cinetico","1 bonus · Incantatore · S · C. 1 min — +3 m di velocità, niente attacchi di opportunità, attraversi le creature."],
+"Nathair's Mischief":["Malizia di Nathair","1 az · 18 m · S,M · C. 1 min — Cubo di 3 m di caos fatato: un effetto casuale ogni round (charme, accecamento, terreno difficile)."],
+"Vortex Warp":["Distorsione a Vortice","1 az · 27 m · V,S · Ist. — TS Cos o la creatura viene teletrasportata in uno spazio entro 27 m (+9 m/slot)."],
+"Wither and Bloom":["Avvizzire e Fiorire","1 az · 18 m · V,S,M · Ist. — Sfera di 3 m: TS Cos o 2d6 necrotico (metà se supera); una creatura nell'area spende un DV per curarsi (+1d6/slot)."],
+"Wristpocket":["Tasca del Polso","1 az (rituale) · Incantatore · S · C. 1 ora — Fai sparire in uno spazio extradimensionale un oggetto da 2,5 kg e lo richiami a piacere."],
+"Pulse Wave":["Onda d'Urto","1 az · Incantatore (cono 9 m) · V,S · Ist. — TS Cos o 6d6 forza e spinto/attirato di 4,5 m (metà se supera) (+1d6/slot)."],
+"Gravity Sinkhole":["Voragine Gravitazionale","1 az · 36 m · V,S,M · Ist. — Sfera di 6 m: TS Cos o 5d10 forza e trascinato al centro (metà se supera) (+1d10/slot)."],
+"Infernal Calling":["Richiamo Infernale","1 min · 27 m · V,S,M · C. 1 ora — Evochi un diavolo di GS 6 o inferiore, ostile se non hai il suo talismano (+1 GS/slot)."],
+"Temporal Shunt":["Spinta Temporale","1 re · 36 m · V,S · 1 rnd — Reazione a un attacco o incantesimo: TS Sag o la creatura svanisce fino all'inizio del suo prossimo turno e l'azione è persa."],
+"Gravity Fissure":["Fenditura Gravitazionale","1 az · Incantatore (linea 30 m) · V,S,M · Ist. — TS Cos o 8d8 forza (metà se supera); chi è entro 3 m viene attirato verso la linea (+1d8/slot)."],
+"Tether Essence":["Legame d'Essenza","1 az · 18 m · V,S,M · C. 1 ora — Due creature legate: i danni e le cure dell'una si trasmettono all'altra."],
+"Dark Star":["Stella Oscura","1 az · 45 m · V,S,M · C. 1 min — Sfera di 12 m di oscurità e silenzio, terreno difficile; chi vi entra o inizia il turno: TS Cos o 8d10 forza."],
+"Reality Break":["Frattura della Realtà","1 az · 18 m · V,S,M · C. 1 min — A ogni turno il bersaglio fallisce un TS Sag e subisce un effetto casuale (fino a 10d12 forza o teletrasporto)."],
+"Ravenous Void":["Vuoto Famelico","1 az · 300 m · V,S,M · C. 1 min — Sfera di 6 m che attira e schiaccia: 5d10 forza a chi inizia il turno al centro; chi muore viene annientato."],
+"Time Ravage":["Devastazione del Tempo","1 az · 27 m · V,S,M · Ist. — TS Cos o 10d12 necrotico e invecchia di 30-40 anni (metà danni se supera, niente invecchiamento)."]
 };
 // Talenti (Feats): [nome EN, nome IT, fonte, descrizione]
 const FEATS=[
@@ -1395,30 +1424,44 @@ const FEATS=[
 ["War Caster","Incantatore da Guerra","PHB","Vantaggio ai TS di concentrazione; componenti somatiche con le mani occupate; incantesimo al posto dell'attacco di opportunità."],
 ["Weapon Master","Maestro d'Armi","PHB","+1 For o Des; competenza in 4 armi a scelta."],
 ["Bountiful Luck","Fortuna Generosa","XGE","(Halfling) Quando un alleato entro 9 m tira 1 su un d20, reazione per farglielo ritirare."],
-["Dragon Fear","Paura del Drago","XGE","(Dragonide) +1 For/Cos/Car; il soffio può spaventare (TS Sag) entro 9 m."],
+["Dragon Fear","Paura Draconica","XGE","(Dragonide) +1 For/Cos/Car; il soffio può spaventare (TS Sag) entro 9 m."],
 ["Dragon Hide","Pelle di Drago","XGE","(Dragonide) +1 For/Cos/Car; CA 13+Des senza armatura; artigli 1d4."],
 ["Drow High Magic","Alta Magia Drow","XGE","(Drow) Individuazione del Magico a volontà; Levitazione e Dissolvi Magie 1/giorno."],
 ["Dwarven Fortitude","Tempra Nanica","XGE","(Nano) +1 Cos; quando Schivi, spendi 1 DV per curarti."],
-["Elven Accuracy","Accuratezza Elfica","XGE","(Elfo/Mezzelfo) +1 Des/Int/Sag/Car; col vantaggio su Des/Int/Sag/Car ritiri uno dei dadi."],
+["Elven Accuracy","Precisione Elfica","XGE","(Elfo/Mezzelfo) +1 Des/Int/Sag/Car; col vantaggio su Des/Int/Sag/Car ritiri uno dei dadi."],
 ["Fey Teleportation","Teletrasporto Fatato","XGE","(Alto Elfo) +1 Int/Car; impari Passo Velato (1/riposo gratis)."],
 ["Second Chance","Seconda Possibilità","XGE","(Halfling) +1 Des/Cos/Car; reazione per far ritirare un attacco che ti colpisce (1/tiro iniziativa)."],
-["Squat Nimbleness","Agilità del Tarchiato","XGE","(Nano o Piccola) +1 For/Des; +1,5 m velocità; competenza in Acrobazia o Atletica; vantaggio per sfuggire alla lotta."],
-["Crusher","Frantumatore","TCE","+1 For/Cos; 1/turno sposti di 1,5 m chi colpisci con danni contundenti; i critici contundenti danno vantaggio agli attacchi successivi."],
-["Piercer","Perforatore","TCE","+1 For/Des; 1/turno ritiri un dado di danno perforante; i critici perforanti aggiungono un dado."],
-["Slasher","Squarciatore","TCE","+1 For/Des; 1/turno -3 m di velocità a chi colpisci con danni taglienti; i critici taglienti impongono svantaggio agli attacchi."],
-["Fey Touched","Toccato dai Fati","TCE","+1 Int/Sag/Car; impari Passo Velato e un incantesimo di 1° (divinazione/ammaliamento), 1 lancio gratuito/giorno."],
-["Shadow Touched","Toccato dalle Ombre","TCE","+1 Int/Sag/Car; impari Invisibilità e un incantesimo di 1° (illusione/necromanzia), 1 lancio gratuito/giorno."],
-["Telekinetic","Telecinetico","TCE","+1 Int/Sag/Car; Mano Magica invisibile; azione bonus: spinta telecinetica 1,5 m (TS For)."],
-["Telepathic","Telepatico","TCE","+1 Int/Sag/Car; parli telepaticamente entro 18 m; Individuazione dei Pensieri 1/giorno."],
-["Skill Expert","Esperto di Abilità","TCE","+1 a una caratteristica; competenza in un'abilità; raddoppio della competenza (expertise) in un'abilità."],
-["Fighting Initiate","Iniziato al Combattimento","TCE","Impari uno Stile di Combattimento del guerriero."],
-["Metamagic Adept","Adepto della Metamagia","TCE","2 opzioni di Metamagia e 2 punti stregoneria."],
-["Artificer Initiate","Iniziato Artefice","TCE","1 trucchetto e 1 incantesimo di 1° dell'artefice; competenza in uno strumento da artigiano."],
+["Squat Nimbleness","Agilità Tarchiata","XGE","(Nano o Piccola) +1 For/Des; +1,5 m velocità; competenza in Acrobazia o Atletica; vantaggio per sfuggire alla lotta."],
+["Crusher","Martello Vivente","TCE","+1 For/Cos; 1/turno sposti di 1,5 m chi colpisci con danni contundenti; i critici contundenti danno vantaggio agli attacchi successivi."],
+["Piercer","Stile Penetrante","TCE","+1 For/Des; 1/turno ritiri un dado di danno perforante; i critici perforanti aggiungono un dado."],
+["Slasher","Bisturi da Battaglia","TCE","+1 For/Des; 1/turno -3 m di velocità a chi colpisci con danni taglienti; i critici taglienti impongono svantaggio agli attacchi."],
+["Fey Touched","Contaminazione Fatata","TCE","+1 Int/Sag/Car; impari Passo Velato e un incantesimo di 1° (divinazione/ammaliamento), 1 lancio gratuito/giorno."],
+["Shadow Touched","Contaminazione Ombrosa","TCE","+1 Int/Sag/Car; impari Invisibilità e un incantesimo di 1° (illusione/necromanzia), 1 lancio gratuito/giorno."],
+["Telekinetic","Telecinesi","TCE","+1 Int/Sag/Car; Mano Magica invisibile; azione bonus: spinta telecinetica 1,5 m (TS For)."],
+["Telepathic","Telepatia","TCE","+1 Int/Sag/Car; parli telepaticamente entro 18 m; Individuazione dei Pensieri 1/giorno."],
+["Skill Expert","Abilità Impeccabile","TCE","+1 a una caratteristica; competenza in un'abilità; raddoppio della competenza (expertise) in un'abilità."],
+["Fighting Initiate","Rudimenti da Guerriero","TCE","Impari uno Stile di Combattimento del guerriero."],
+["Metamagic Adept","Adepto di Metamagia","TCE","2 opzioni di Metamagia e 2 punti stregoneria."],
+["Artificer Initiate","Rudimenti da Artefice","TCE","1 trucchetto e 1 incantesimo di 1° dell'artefice; competenza in uno strumento da artigiano."],
 ["Chef","Cuoco","TCE","+1 Cos/Sag; pasti che curano 1d8 extra durante i riposi; dolcetti che danno pf temporanei."],
-["Eldritch Adept","Adepto Occulto","TCE","Impari un'Invocazione Occulta del warlock."],
-["Gunner","Fuciliere","TCE","+1 Des; competenza con armi da fuoco; ignori il caricamento; niente svantaggio in mischia."],
-["Poisoner","Avvelenatore","TCE","Ignori la resistenza al veleno; prepari veleni potenti (2d8, TS Cos o avvelenato); applichi veleno come azione bonus."]
+["Eldritch Adept","Adepto Occulto","TCE","Impari una Supplica Occulta del warlock senza prerequisiti."],
+["Gunner","Pistolero","TCE","+1 Des; competenza con armi da fuoco; ignori il caricamento; niente svantaggio in mischia."],
+["Poisoner","Maestria dei Veleni","TCE","Ignori la resistenza al veleno; prepari veleni potenti (2d8, TS Cos o avvelenato); applichi veleno come azione bonus."],
+["Fade Away","Scomparire","XGE","(Gnomo) +1 Des/Int; reazione dopo aver subito danni: diventi invisibile fino alla fine del tuo prossimo turno (1/riposo)."],
+["Flames of Phlegethos","Fiamme di Flegesto","XGE","(Tiefling) +1 Int/Car; ritiri gli 1 sui danni da fuoco degli incantesimi; quando lanci un incantesimo di fuoco, fiamme che danno luce e 1d4 fuoco a chi ti colpisce in mischia."],
+["Infernal Constitution","Costituzione Infernale","XGE","(Tiefling) +1 Cos; resistenza a freddo e veleno; vantaggio ai TS contro l'avvelenamento."],
+["Orcish Fury","Furia Orchesca","XGE","(Mezzorco) +1 For/Cos; 1/riposo un dado di danno extra con un'arma; reazione: attacco quando usi Tenacia Implacabile."],
+["Prodigy","Prodigio","XGE","(Mezzelfo, Mezzorco o Umano) Competenza in un'abilità, uno strumento e una lingua; Maestria in un'abilità."],
+["Wood Elf Magic","Magia degli Elfi dei Boschi","XGE","(Elfo dei Boschi) Un trucchetto del druido; Passo Senza Tracce e Pelle di Corteccia 1/riposo lungo ciascuno."],
+["Gift of the Chromatic Dragon","Dono del Drago Cromatico","FTD","Azione bonus: un'arma infligge +1d4 danni di un tipo elementale per 1 min (1/riposo lungo); reazione: resistenza a quel danno (bonus competenza volte)."],
+["Gift of the Gem Dragon","Dono del Drago Gemma","FTD","+1 Int/Sag/Car; reazione quando subisci danni: l'attaccante entro 3 m fa TS For o subisce 2d8 forza ed è spinto di 3 m."],
+["Gift of the Metallic Dragon","Dono del Drago Metallico","FTD","Impari Cura Ferite (1 lancio gratuito/riposo lungo); reazione: ali protettive che aggiungono 1d4 + competenza alla CA di una creatura."]
 ];
+/* talenti razziali: razze o sottorazze ammesse ("small" = qualsiasi razza di taglia Piccola) */
+const FEAT_RACE={"Bountiful Luck":["Halfling"],"Dragon Fear":["Dragonborn"],"Dragon Hide":["Dragonborn"],"Drow High Magic":["Drow (Dark Elf)"],
+  "Dwarven Fortitude":["Dwarf"],"Elven Accuracy":["Elf","Half-Elf"],"Fey Teleportation":["High Elf"],"Second Chance":["Halfling"],
+  "Squat Nimbleness":["Dwarf","small"],"Fade Away":["Gnome"],"Flames of Phlegethos":["Tiefling"],"Infernal Constitution":["Tiefling"],
+  "Orcish Fury":["Half-Orc"],"Prodigy":["Half-Elf","Half-Orc","Human"],"Wood Elf Magic":["Wood Elf"]};
 // Talenti che aumentano una caratteristica di +1: elenco delle opzioni selezionabili
 const FEAT_ASI={
 "Athlete":["str","dex"],"Actor":["cha"],"Durable":["con"],"Heavily Armored":["str"],"Heavy Armor Master":["str"],
@@ -1429,8 +1472,11 @@ const FEAT_ASI={
 "Second Chance":["dex","con","cha"],"Squat Nimbleness":["str","dex"],"Crusher":["str","con"],
 "Piercer":["str","dex"],"Slasher":["str","dex"],"Fey Touched":["int","wis","cha"],"Shadow Touched":["int","wis","cha"],
 "Telekinetic":["int","wis","cha"],"Telepathic":["int","wis","cha"],"Skill Expert":["str","dex","con","int","wis","cha"],
-"Chef":["con","wis"],"Gunner":["dex"]};
-// ---- Opzioni di classe: [nome EN, nome IT, descrizione, livello minimo (opz)] ----
+"Chef":["con","wis"],"Gunner":["dex"],
+"Fade Away":["dex","int"],"Flames of Phlegethos":["int","cha"],"Infernal Constitution":["con"],"Orcish Fury":["str","con"],
+"Gift of the Gem Dragon":["int","wis","cha"]};
+// ---- Opzioni di classe: [nome EN, nome IT, descrizione, livello minimo (opz), prerequisiti (opz)] ----
+// prerequisiti delle suppliche: pact (dono del patto), src (fonte), eb (richiede Deflagrazione Occulta), hex (richiede Sortilegio o una maledizione)
 const FSTYLES={
 "Archery":["Arcieria","+2 ai tiri di attacco con armi a distanza."],
 "Defense":["Difesa","+1 CA quando indossi un'armatura."],
@@ -1449,43 +1495,71 @@ const FSTYLE_BY={Fighter:["Archery","Defense","Dueling","Great Weapon Fighting",
 Paladin:["Defense","Dueling","Great Weapon Fighting","Protection","Blind Fighting","Interception","Blessed Warrior"],
 Ranger:["Archery","Defense","Dueling","Two-Weapon Fighting","Blind Fighting","Thrown Weapon Fighting","Druidic Warrior"]};
 const INVOCATIONS=[
-["Agonizing Blast","Deflagrazione Agonizzante","Aggiungi il mod Car ai danni di Deflagrazione Occulta."],
+["Agonizing Blast","Deflagrazione Agonizzante","Aggiungi il mod Car ai danni di Deflagrazione Occulta.",0,{eb:1}],
 ["Armor of Shadows","Armatura di Ombre","Armatura Magica su te stesso a volontà, senza slot."],
 ["Beast Speech","Eloquio Bestiale","Parlare con gli Animali a volontà."],
 ["Beguiling Influence","Influenza Ingannatrice","Competenza in Inganno e Persuasione."],
-["Book of Ancient Secrets","Libro degli Antichi Segreti","(Patto del Tomo) Impari 2 rituali di 1° da qualsiasi lista; puoi trascriverne altri."],
+["Book of Ancient Secrets","Libro degli Antichi Segreti","(Patto del Tomo) Impari 2 rituali di 1° da qualsiasi lista; puoi trascriverne altri.",0,{pact:"Tome"}],
 ["Devil's Sight","Vista del Diavolo","Vedi normalmente nell'oscurità, anche magica, fino a 36 m."],
 ["Eldritch Sight","Vista Occulta","Individuazione del Magico a volontà."],
-["Eldritch Spear","Lancia Occulta","La gittata di Deflagrazione Occulta sale a 90 m."],
+["Eldritch Spear","Lancia Occulta","La gittata di Deflagrazione Occulta sale a 90 m.",0,{eb:1}],
 ["Eyes of the Rune Keeper","Occhi del Custode delle Rune","Leggi qualsiasi scrittura."],
 ["Fiendish Vigor","Vigore Immondo","Vita Falsata su te stesso a volontà (1d4+4 pf temporanei)."],
 ["Gaze of Two Minds","Sguardo delle Due Menti","Percepisci attraverso i sensi di un umanoide consenziente che tocchi."],
 ["Mask of Many Faces","Maschera dei Mille Volti","Camuffare Se Stesso a volontà."],
 ["Misty Visions","Visioni Nebbiose","Immagine Silenziosa a volontà."],
-["Repelling Blast","Deflagrazione Repellente","Deflagrazione Occulta spinge il bersaglio di 3 m."],
-["Grasp of Hadar","Stretta di Hadar","Deflagrazione Occulta attira il bersaglio di 3 m verso di te (XGE)."],
-["Lance of Lethargy","Lancia della Letargia","Deflagrazione Occulta riduce la velocità di 3 m (XGE)."],
+["Repelling Blast","Deflagrazione Repellente","Deflagrazione Occulta spinge il bersaglio di 3 m.",0,{eb:1}],
+["Grasp of Hadar","Stretta di Hadar","Deflagrazione Occulta attira il bersaglio di 3 m verso di te (XGE).",0,{eb:1,src:"XGE"}],
+["Lance of Lethargy","Lancia della Letargia","Deflagrazione Occulta riduce la velocità di 3 m (XGE).",0,{eb:1,src:"XGE"}],
 ["Thief of Five Fates","Ladro dei Cinque Fati","Anatema 1/riposo lungo con uno slot del patto."],
-["Voice of the Chain Master","Voce del Padrone della Catena","(Patto della Catena) Comunichi e percepisci tramite il famiglio a qualsiasi distanza."],
-["Cloak of Flies","Manto di Mosche","Aura di mosche: +Car danni veleno a chi ti è adiacente; svantaggio a Persuasione (XGE)",5],
-["Maddening Hex","Fattura Demenziale","Azione bonus: danni psichici pari al mod Car al bersaglio della tua Maledizione e ai nemici adiacenti (XGE)",5],
+["Voice of the Chain Master","Voce del Padrone della Catena","(Patto della Catena) Comunichi e percepisci tramite il famiglio a qualsiasi distanza.",0,{pact:"Chain"}],
+["Cloak of Flies","Manto di Mosche","Aura di mosche: +Car danni veleno a chi ti è adiacente; svantaggio a Persuasione (XGE)",5,{src:"XGE"}],
+["Maddening Hex","Fattura Demenziale","Azione bonus: danni psichici pari al mod Car al bersaglio della tua Maledizione e ai nemici adiacenti (XGE)",5,{hex:1,src:"XGE"}],
 ["Mire the Mind","Impantanare la Mente","Lentezza 1/riposo lungo con uno slot del patto",5],
 ["One with Shadows","Tutt'uno con le Ombre","In penombra diventi invisibile finché resti immobile",5],
 ["Sign of Ill Omen","Segno di Cattivo Auspicio","Infliggere Maledizione 1/riposo lungo con uno slot del patto",5],
-["Thirsting Blade","Lama Assetata","(Patto della Lama) Attacchi due volte con l'arma del patto",5],
-["Eldritch Smite","Punizione Occulta","(Patto della Lama) Spendi uno slot: +1d8/livello slot danni forza e atterri il bersaglio (XGE)",5],
-["Ghostly Gaze","Sguardo Spettrale","Vedi attraverso gli oggetti solidi (9 m) per 1 min, 1/riposo breve (XGE)",7],
+["Thirsting Blade","Lama Assetata","(Patto della Lama) Attacchi due volte con l'arma del patto",5,{pact:"Blade"}],
+["Eldritch Smite","Punizione Occulta","(Patto della Lama) Spendi uno slot: +1d8/livello slot danni forza e atterri il bersaglio (XGE)",5,{pact:"Blade",src:"XGE"}],
+["Ghostly Gaze","Sguardo Spettrale","Vedi attraverso gli oggetti solidi (9 m) per 1 min, 1/riposo breve (XGE)",7,{src:"XGE"}],
 ["Sculptor of Flesh","Scultore di Carne","Metamorfosi 1/riposo lungo con uno slot del patto",7],
 ["Ascendant Step","Passo Ascendente","Levitazione su te stesso a volontà",9],
 ["Otherworldly Leap","Balzo Ultraterreno","Salto su te stesso a volontà",9],
 ["Whispers of the Grave","Sussurri della Tomba","Parlare con i Morti a volontà",9],
-["Lifedrinker","Bevivita","(Patto della Lama) L'arma del patto infligge +Car danni necrotici",12],
-["Witch Sight","Vista della Strega","Vedi la vera forma di mutaforma e creature mascherate da illusioni entro 9 m",15]];
+["Lifedrinker","Bevivita","(Patto della Lama) L'arma del patto infligge +Car danni necrotici",12,{pact:"Blade"}],
+["Witch Sight","Vista della Strega","Vedi la vera forma di mutaforma e creature mascherate da illusioni entro 9 m",15],
+["Bewitching Whispers","Sussurri Stregati","Compulsione 1/riposo lungo con uno slot del patto",7],
+["Dreadful Word","Parola Temibile","Confusione 1/riposo lungo con uno slot del patto",7],
+["Minions of Chaos","Servitori del Caos","Evocare Elementale 1/riposo lungo con uno slot del patto",9],
+["Chains of Carceri","Catene di Carceri","Blocca Mostri a volontà su celestiali, immondi o elementali (1/riposo lungo per creatura)",15,{pact:"Chain"}],
+["Master of Myriad Forms","Maestro di Mille Forme","Alterare Se Stesso a volontà",15],
+["Visions of Distant Realms","Visione dei Reami Lontani","Occhio Arcano a volontà",15],
+["Aspect of the Moon","Aspetto della Luna","Non hai bisogno di dormire; durante il riposo lungo puoi fare attività leggere (XGE)",0,{pact:"Tome",src:"XGE"}],
+["Gift of the Ever-Living Ones","Dono degli Imperituri","Con il famiglio entro 30 m, i dadi di cura ti danno il valore massimo (XGE)",0,{pact:"Chain",src:"XGE"}],
+["Improved Pact Weapon","Arma del Patto Migliorata","Arma del patto +1 se non magica, focus da incantatore; può essere un arco o una balestra (XGE)",0,{pact:"Blade",src:"XGE"}],
+["Gift of the Depths","Dono delle Profondità","Respiri sott'acqua e nuoti alla tua velocità; Respirare Sott'Acqua 1/riposo lungo senza slot (XGE)",5,{src:"XGE"}],
+["Tomb of Levistus","Tomba di Levistus","Reazione quando subisci danni: 10 pf temporanei per livello da warlock, ma vulnerabile al fuoco, velocità 0 e incapacitato fino alla fine del tuo prossimo turno (1/riposo) (XGE)",5,{src:"XGE"}],
+["Relentless Hex","Sortilegio Implacabile","Azione bonus: ti teletrasporti fino a 9 m in uno spazio vicino al bersaglio della tua maledizione (XGE)",7,{hex:1,src:"XGE"}],
+["Trickster's Escape","Fuga dell'Ingannatore","Libertà di Movimento su te stesso 1/riposo lungo senza slot (XGE)",7,{src:"XGE"}],
+["Shroud of Shadow","Sudario delle Ombre","Invisibilità a volontà senza slot (XGE)",15,{src:"XGE"}],
+["Eldritch Mind","Mente Occulta","Vantaggio ai TS su Costituzione per mantenere la concentrazione (TCE)",0,{src:"TCE"}],
+["Investment of the Chain Master","Investitura del Signore delle Catene","Famiglio: volo o nuoto 12 m, attacca con la tua azione bonus, attacchi magici, usa la tua CD; reazione: gli dai resistenza ai danni (TCE)",0,{pact:"Chain",src:"TCE"}],
+["Rebuke of the Talisman","Rimprovero del Talismano","Reazione: chi colpisce chi porta il talismano subisce danni psichici pari al tuo bonus di competenza ed è spinto di 3 m (TCE)",0,{pact:"Talisman",src:"TCE"}],
+["Far Scribe","Scriba Remoto","Fino a bonus di competenza nomi nel Libro delle Ombre: puoi lanciare Inviare a loro senza slot (TCE)",5,{pact:"Tome",src:"TCE"}],
+["Undying Servitude","Servitù Imperitura","Animare Morti 1/riposo lungo senza slot (TCE)",5,{src:"TCE"}],
+["Protection of the Talisman","Protezione del Talismano","Chi porta il talismano aggiunge 1d4 a un TS fallito (bonus di competenza volte/riposo lungo) (TCE)",7,{pact:"Talisman",src:"TCE"}],
+["Gift of the Protectors","Dono dei Protettori","Fino a mod Car nomi nel Libro delle Ombre: chi scende a 0 pf resta a 1 (1/riposo lungo) (TCE)",9,{pact:"Tome",src:"TCE"}],
+["Bond of the Talisman","Vincolo del Talismano","Azione: ti teletrasporti accanto a chi porta il talismano, o lui accanto a te (bonus di competenza volte/riposo lungo) (TCE)",12,{pact:"Talisman",src:"TCE"}]];
 const INVOC_N=[0,2,2,2,3,3,4,4,5,5,5,6,6,6,7,7,7,8,8,8];
 const PACT_BOONS=[
 ["Pact of the Chain","Patto della Catena","Trovare Famiglio con forme speciali (imp, pseudodrago, quasit, sprite); il famiglio può attaccare al posto di un tuo attacco."],
 ["Pact of the Blade","Patto della Lama","Evochi un'arma del patto a scelta come azione; conta come magica; puoi vincolare armi magiche."],
-["Pact of the Tome","Patto del Tomo","Libro delle Ombre: 3 trucchetti aggiuntivi da qualsiasi lista, sempre lanciabili."]];
+["Pact of the Tome","Patto del Tomo","Libro delle Ombre: 3 trucchetti aggiuntivi da qualsiasi lista, sempre lanciabili."],
+["Pact of the Talisman","Patto del Talismano","Amuleto: chi lo porta aggiunge 1d4 a una prova di caratteristica fallita (bonus di competenza volte/riposo lungo) (TCE).",0,{src:"TCE"}]];
+/* tipi di genio (patrono Il Genio, TCE): incantesimi della lista ampliata propri di ciascuno, ai livelli 1/3/5/7/9 */
+const GENIE_KINDS=[["Dao","Dao","Terra: danni contundenti con l'Ira del Genio."],["Djinni","Djinni","Aria: danni da tuono con l'Ira del Genio."],
+  ["Efreeti","Efreeti","Fuoco: danni da fuoco con l'Ira del Genio."],["Marid","Marid","Acqua: danni da freddo con l'Ira del Genio."]];
+const GENIE_SP={Dao:["Sanctuary","Spike Growth","Meld into Stone","Stone Shape","Wall of Stone"],Djinni:["Thunderwave","Gust of Wind","Wind Wall","Greater Invisibility","Seeming"],
+  Efreeti:["Burning Hands","Scorching Ray","Fireball","Fire Shield","Flame Strike"],Marid:["Fog Cloud","Blur","Sleet Storm","Control Water","Cone of Cold"]};
 const METAMAGIC=[
 ["Careful Spell","Incantesimo Accurato","1 punto: fino a Car creature superano automaticamente il TS del tuo incantesimo ad area."],
 ["Distant Spell","Incantesimo Distante","1 punto: gittata raddoppiata (o 9 m se a contatto)."],
@@ -1552,6 +1626,31 @@ const FOUR_EL=[
 ["Eternal Mountain Defense","Difesa della Montagna Eterna","5 ki: lanci Pelle di Pietra su te stesso.",17],
 ["River of Hungry Flame","Fiume di Fiamma Famelica","5 ki: lanci Muro di Fuoco.",17],
 ["Wave of Rolling Earth","Onda di Terra Rotolante","6 ki: lanci Muro di Pietra.",17]];
+// Liste ampliate di Tasha (regola opzionale): incantesimi del PHB e di Xanathar aggiunti alla lista di classe.
+// Valgono quando Tasha (TCE) è tra le fonti attive; gli incantesimi nuovi di Tasha hanno già le classi nel loro codice.
+const TCE_EXP={
+Bard:["Color Spray", "Command", "Aid", "Enlarge/Reduce", "Mirror Image", "Mass Healing Word", "Slow", "Phantasmal Killer", "Rary's Telepathic Bond", "Heroes' Feast", "Antipathy/Sympathy", "Prismatic Wall"],
+Cleric:["Aura of Vitality", "Aura of Life", "Aura of Purity", "Sunbeam", "Sunburst", "Power Word Heal"],
+Druid:["Protection from Evil and Good", "Enlarge/Reduce", "Augury", "Continual Flame", "Aura of Vitality", "Elemental Weapon", "Revivify", "Divination", "Fire Shield", "Cone of Cold", "Flesh to Stone", "Symbol", "Incendiary Cloud"],
+Paladin:["Gentle Repose", "Prayer of Healing", "Warding Bond"],
+Ranger:["Entangle", "Searing Smite", "Aid", "Enhance Ability", "Gust of Wind", "Magic Weapon", "Elemental Weapon", "Revivify", "Meld into Stone", "Dominate Beast", "Greater Restoration"],
+Sorcerer:["Grease", "Magic Weapon", "Flame Blade", "Flaming Sphere", "Vampiric Touch", "Bigby's Hand", "Flesh to Stone", "Otiluke's Freezing Sphere", "Demiplane"],
+Warlock:["Mislead", "Planar Binding", "Teleportation Circle", "Gate", "Weird"],
+Wizard:["Augury", "Enhance Ability", "Speak with Dead", "Divination"]};
+// Incantesimi sempre preparati di altre sottoclassi: [livelli, elenco per livello]
+const SUBCL_SP={
+"Artificer/Alchemist":[[3,5,9,13,17],[["Healing Word","Ray of Sickness"],["Flaming Sphere","Melf's Acid Arrow"],["Gaseous Form","Mass Healing Word"],["Blight","Death Ward"],["Cloudkill","Raise Dead"]]],
+"Artificer/Armorer":[[3,5,9,13,17],[["Magic Missile","Thunderwave"],["Mirror Image","Shatter"],["Hypnotic Pattern","Lightning Bolt"],["Fire Shield","Greater Invisibility"],["Passwall","Wall of Force"]]],
+"Artificer/Artillerist":[[3,5,9,13,17],[["Shield","Thunderwave"],["Scorching Ray","Shatter"],["Fireball","Wind Wall"],["Ice Storm","Wall of Fire"],["Cone of Cold","Wall of Force"]]],
+"Artificer/Battle Smith":[[3,5,9,13,17],[["Heroism","Shield"],["Branding Smite","Warding Bond"],["Aura of Vitality","Conjure Barrage"],["Aura of Purity","Fire Shield"],["Banishing Smite","Mass Cure Wounds"]]],
+"Ranger/Gloom Stalker":[[3,5,9,13,17],[["Disguise Self"],["Rope Trick"],["Fear"],["Greater Invisibility"],["Seeming"]]],
+"Ranger/Horizon Walker":[[3,5,9,13,17],[["Protection from Evil and Good"],["Misty Step"],["Haste"],["Banishment"],["Teleportation Circle"]]],
+"Ranger/Monster Slayer":[[3,5,9,13,17],[["Protection from Evil and Good"],["Zone of Truth"],["Magic Circle"],["Banishment"],["Hold Monster"]]],
+"Ranger/Fey Wanderer":[[3,5,9,13,17],[["Charm Person"],["Misty Step"],["Dispel Magic"],["Dimension Door"],["Mislead"]]],
+"Ranger/Swarmkeeper":[[3,5,9,13,17],[["Faerie Fire"],["Web"],["Gaseous Form"],["Arcane Eye"],["Insect Plague"]]],
+"Druid/Circle of Spores":[[3,5,7,9],[["Blindness/Deafness","Gentle Repose"],["Animate Dead","Gaseous Form"],["Blight","Confusion"],["Cloudkill","Contagion"]]],
+"Druid/Circle of Wildfire":[[2,3,5,7,9],[["Burning Hands","Cure Wounds"],["Flaming Sphere","Scorching Ray"],["Plant Growth","Revivify"],["Aura of Life","Fire Shield"],["Flame Strike","Mass Cure Wounds"]]],
+"Druid/Circle of Stars":[[2],[["Guiding Bolt"]]]};
 // Incantesimi sempre preparati: domini del chierico (liv 1/3/5/7/9)
 const DOMAIN_SP={
 "Knowledge Domain":[["Command","Identify"],["Augury","Suggestion"],["Nondetection","Speak with Dead"],["Arcane Eye","Confusion"],["Legend Lore","Scrying"]],
@@ -1588,7 +1687,7 @@ const WARLOCK_EXP={
 "The Celestial":[["Cure Wounds","Guiding Bolt"],["Flaming Sphere","Lesser Restoration"],["Daylight","Revivify"],["Guardian of Faith","Wall of Fire"],["Flame Strike","Greater Restoration"]],
 "The Hexblade":[["Shield","Wrathful Smite"],["Blur","Branding Smite"],["Blink","Elemental Weapon"],["Phantasmal Killer","Staggering Smite"],["Banishing Smite","Cone of Cold"]],
 "The Fathomless":[["Create or Destroy Water","Thunderwave"],["Gust of Wind","Silence"],["Lightning Bolt","Sleet Storm"],["Control Water","Summon Elemental"],["Bigby's Hand","Cone of Cold"]],
-"The Genie":[["Detect Evil and Good","Thunderwave"],["Phantasmal Force","Spike Growth"],["Create Food and Water","Sleet Storm"],["Phantasmal Killer","Fire Shield"],["Creation","Wall of Stone"]],
+"The Genie":[["Detect Evil and Good"],["Phantasmal Force"],["Create Food and Water"],["Phantasmal Killer"],["Creation"]],   /* + gli incantesimi del tipo di genio (GENIE_SP) */
 "The Undead":[["Bane","False Life"],["Blindness/Deafness","Phantasmal Force"],["Phantom Steed","Speak with Dead"],["Death Ward","Greater Invisibility"],["Antilife Shell","Cloudkill"]]};
 // Incantesimi bonus sempre conosciuti (Stregone TCE, liv 1/3/5/7/9)
 const SORC_AB=[["Arms of Hadar","Dissonant Whispers"],["Calm Emotions","Detect Thoughts"],["Hunger of Hadar","Sending"],["Evard's Black Tentacles","Summon Aberration"],["Rary's Telepathic Bond","Telekinesis"]];
@@ -2437,7 +2536,13 @@ const SPELL_COMBAT={
 "Ice Storm":{k:"save",s:"dex",d:"2d8",t:"bludgeoning",x:["4d6","cold"],h:1,a:"cyl20",up:"1d8"},
 "Cone of Cold":{k:"save",s:"con",d:"8d8",t:"cold",h:1,a:"cone60",up:"1d8"},
 "Flame Strike":{k:"save",s:"dex",d:"4d6",t:"fire",x:["4d6","radiant"],h:1,a:"cyl10",up:"1d6"},
-"Mass Cure Wounds":{k:"heal",d:"3d8",mod:1,up:"1d8",tg:6}};
+"Mass Cure Wounds":{k:"heal",d:"3d8",mod:1,up:"1d8",tg:6},
+"Sapping Sting":{k:"save",s:"con",d:"1d6",t:"necrotic",cant:1},
+"Magnify Gravity":{k:"save",s:"con",d:"2d8",t:"force",h:1,a:"sphere10",up:"1d8"},
+"Wither and Bloom":{k:"save",s:"con",d:"2d6",t:"necrotic",h:1,a:"sphere10",up:"1d6"},
+"Pulse Wave":{k:"save",s:"con",d:"6d6",t:"force",h:1,a:"cube20",up:"1d6"},
+"Gravity Sinkhole":{k:"save",s:"con",d:"5d10",t:"force",h:1,a:"sphere20",up:"1d10"},
+"Gravity Fissure":{k:"save",s:"con",d:"8d8",t:"force",h:1,a:"line100",up:"1d8"}};
 /* Attacco Extra: attacchi per azione di Attacco, il più alto tra le classi (non si sommano) */
 function extraAttacks(){let n=1;
   entries().forEach(e=>{
@@ -2516,7 +2621,7 @@ function combatProfile(data){const saved=C;C=data;
     /* armi (stesse regole del riquadro Attacchi della scheda) */
     const ex=extraAttacks(),wpns=[];
     gear().weapons.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;
-      const ab=w[3]==="r"?"dex":(w[4]?(mod(f.dex)>=mod(f.str)?"dex":"str"):"str"),m=mod(f[ab]);
+      const ab=wpnAbil(w,f),m=mod(f[ab]);
       wpns.push({key:w[0],name:LANG==="it"?w[1]:w[0],d:cbDice(w[2]),t:dmgTypeOf(String(w[2]).replace(/^[\d\sd+]+/i,"")),m,range:w[3]==="r"?"ranged":"melee"})});
     if(!wpns.length)entries().forEach(e=>(clsOf(e.n).atk||[]).forEach(([nm,dmg,ab])=>{const m=mod(f[ab]),w=WEAPONS.find(x=>x[0]===nm);
       wpns.push({key:nm,name:w&&LANG==="it"?w[1]:nm,d:cbDice(dmg),t:dmgTypeOf(String(dmg).replace(/^[\d\sd+]+/i,"")),m,range:w&&w[3]==="r"?"ranged":"melee"})}));
@@ -2525,8 +2630,13 @@ function combatProfile(data){const saved=C;C=data;
         dmg:[{d:w.d,b:w.m+ovW,t:w.t}],repeat:ex})});
     /* incantesimi conosciuti/preparati, per classe */
     const known=new Set(),tier=lv>=17?4:lv>=11?3:lv>=5?2:1;
-    for(const k in (C.mag||{})){const mg=C.mag[k]||{},info=sp[k];
-      const list=[...(mg.cants||[]),...(mg.spl||[]),...(mg.sec||[]),...Object.values(mg.arc||{}).filter(Boolean)];
+    /* per classe: incantesimi scelti, sempre preparati (dominio, giuramento, sottoclasse…) e trucchetti del Patto del Tomo */
+    const byCls={};
+    for(const k in (C.mag||{})){const mg=C.mag[k]||{};byCls[k]=[...(mg.cants||[]),...(mg.spl||[]),...(mg.sec||[]),...Object.values(mg.arc||{}).filter(Boolean)]}
+    entries().forEach(e=>{const gr=grantedSpells(e);if(gr)(byCls[e.n]=byCls[e.n]||[]).push(...gr.spells)});
+    ((C.copts||{})["tome@Warlock"]||[]).forEach(n=>(byCls.Warlock=byCls.Warlock||[]).push(n));
+    for(const k in byCls){const info=sp[k];
+      const list=byCls[k];
       list.forEach(nm=>{if(known.has(nm))return;known.add(nm);
         const S=SPELL_COMBAT[nm];
         if(!S||!info){cb.missing.push(spN(nm));return}
@@ -2688,7 +2798,7 @@ const SOURCES=[
 ["ERLW","Eberron: Rising from the Last War"],
 ["EGW","Explorer's Guide to Wildemount"],
 ["MOoT","Mythic Odysseys of Theros"],
-["TCE","Tasha's Cauldron of Everything"],
+["TCE","Tasha's Cauldron of Everything (anche le liste ampliate di incantesimi)"],
 ["VRGR","Van Richten's Guide to Ravenloft"],
 ["FTD","Fizban's Treasury of Dragons"],
 ["WBtW","The Wild Beyond the Witchlight"],
@@ -2745,7 +2855,7 @@ function sanitizeChar(){
   const okSp=n=>{const sp=SPELLS.find(x=>x[0]===n);return sp&&okSrc(sp[4]||"PHB")};
   for(const k in (C.mag||{})){C.mag[k].cants=C.mag[k].cants.filter(okSp);C.mag[k].spl=C.mag[k].spl.filter(okSp);if(C.mag[k].sec)C.mag[k].sec=C.mag[k].sec.filter(okSp);
     if(C.mag[k].arc)for(const a in C.mag[k].arc)if(C.mag[k].arc[a]&&!okSp(C.mag[k].arc[a]))C.mag[k].arc[a]=null}
-  const okFt=n=>{const ft=FEATS.find(x=>x[0]===n);return ft&&okSrc(ft[2])};
+  const okFt=n=>featOk(FEATS.find(x=>x[0]===n));
   if(C.feat&&!okFt(C.feat)){C.feat=null;C.featAbil=null}
   (C.asi||[]).forEach((sl,i)=>{if(sl&&sl.type==="feat"&&sl.feat&&!okFt(sl.feat))C.asi[i]={type:null}});
   if(C.copts){const gs=classOptGroups();
@@ -2784,7 +2894,13 @@ let C=null, step=0;
 function newChar(){return{race:null,sub:null,cls:null,subclass:null,level:3,method:"array",base:{str:0,dex:0,con:0,int:0,wis:0,cha:0},pool:ARRAY_STD.slice(),flexPick:[],skills:[],bgPick:[],bg:null,mag:{},multi:[],copts:{},expertise:[],feat:null,featAbil:null,asi:[],name:"",gender:"m",align:"Neutrale Buono",player:"",trait:"",ideal:"",bond:"",flaw:""}}
 function hasFeatChoice(){const r=raceObj(),s=subObj();
   return!!((r&&r.traits.some(t=>t.includes("Feat a scelta")))||(s&&s.traits.some(t=>t.includes("Feat a scelta"))))}
-const featsAvail=()=>FEATS.filter(f=>okSrc(f[2]));
+/* un talento è disponibile se la fonte è attiva e, per i talenti razziali, se la razza o la sottorazza è tra quelle ammesse */
+function featRaceOk(n){const req=FEAT_RACE[n];if(!req)return true;if(!C)return false;
+  const r=raceObj();return req.includes(C.race)||(!!C.sub&&req.includes(C.sub))||(req.includes("small")&&!!r&&r.size==="Small")}
+const featOk=f=>!!f&&okSrc(f[2])&&featRaceOk(f[0]);
+const featsAvail=()=>FEATS.filter(featOk);
+/* nome di una voce [en, it, …]: in italiano il nome ufficiale con accanto quello inglese, per ritrovarla con entrambi */
+const biName=p=>LANG==="it"?(p[1]&&p[1]!==p[0]?`${p[1]} · ${p[0]}`:p[1]||p[0]):p[0];
 function featObj(){return C&&C.feat?FEATS.find(f=>f[0]===C.feat):null}
 /* ---- multiclasse ---- */
 function clsOf(n){return CLASSES.find(c=>c.n===n)}
@@ -2832,8 +2948,13 @@ function nSpellsFor(e){const ci=casterInfoFor(e);if(!ci)return 0;
   if(ci.type==="half")return lv<2?0:Math.max(1,m+Math.floor(lv/2));
   if(ci.type==="art")return Math.max(1,m+Math.floor(lv/2));
   return Math.max(1,m+lv)}
+/* incantesimi aggiunti alla lista del warlock dal patrono (per il Genio anche quelli del tipo scelto) */
+function warlockExp(e){if(e.n!=="Warlock"||!e.sub||!WARLOCK_EXP[e.sub])return[];
+  const out=WARLOCK_EXP[e.sub].flat();
+  if(e.sub==="The Genie"){const k=((C.copts||{})["genie@Warlock"]||[])[0];if(k&&GENIE_SP[k])out.push(...GENIE_SP[k])}
+  return out}
 function spellPoolFor(e,lvMin,lvMax){const ci=casterInfoFor(e);if(!ci)return[];
-  const extra=(e.n==="Warlock"&&e.sub&&WARLOCK_EXP[e.sub])?WARLOCK_EXP[e.sub].flat():[];
+  const extra=warlockExp(e).concat(okSrc("TCE")&&TCE_EXP[e.n]&&casterInfoFor(e)===clsOf(e.n).cast?TCE_EXP[e.n]:[]);
   const divine=(e.n==="Sorcerer"&&e.sub==="Divine Soul");
   return SPELLS.filter(s=>s[1]>=lvMin&&s[1]<=lvMax&&(s[3].includes(ci.code)||(divine&&s[3].includes("c"))||extra.includes(s[0]))&&okSrc(s[4]||"PHB"))}
 function magFor(n){if(!C.mag)C.mag={};if(!C.mag[n])C.mag[n]={cants:[],spl:[],sec:[]};if(!C.mag[n].sec)C.mag[n].sec=[];return C.mag[n]}
@@ -2843,6 +2964,15 @@ function setMultiCls(i,v){C.multi[i].n=v||null;C.multi[i].sub=null;C.asi=[];rend
 function setMultiLv(i,v){C.multi[i].lv=+v;renderStep()}
 function setMultiSub(i,v){C.multi[i].sub=v||null;renderStep()}
 /* ---- opzioni di classe (stili, suppliche, metamagia, manovre, infusioni, ecc.) ---- */
+/* dono del patto scelto dal warlock: "Blade" | "Chain" | "Tome" | "Talisman" | null */
+function warlockPact(){const b=((C.copts||{})["boon@Warlock"]||[])[0];return b?b.replace(/^Pact of the /,""):null}
+/* suppliche disponibili: livello, fonte attiva, dono del patto richiesto; i prerequisiti non verificabili sono scritti nella descrizione */
+function invocPool(e,noReq){const pact=warlockPact();
+  return INVOCATIONS.filter(x=>{const r=x[4]||{};
+    if(noReq)return!x[3]&&!r.pact&&!r.eb&&!r.hex&&okSrc(r.src||"PHB");
+    return(!x[3]||(e&&e.lv>=x[3]))&&okSrc(r.src||"PHB")&&(!r.pact||r.pact===pact)})
+  .map(x=>{const r=x[4]||{},note=[r.eb?"richiede Deflagrazione Occulta":"",r.hex?"richiede Sortilegio o un privilegio che maledice":""].filter(Boolean).join("; ");
+    return note?[x[0],x[1],`${x[2]} — ${note[0].toUpperCase()+note.slice(1)}.`,x[3],x[4]]:x})}
 function classOptGroups(){
   const out=[];
   if(C.race==="Dragonborn")out.push({id:"dragon@race",who:"Razza",name:"Ascendenza Draconica",count:1,pool:DRAGONS});
@@ -2852,8 +2982,12 @@ function classOptGroups(){
     if(e.n==="Paladin"&&e.lv>=2)push("fstyle","Stile di Combattimento",1,FSTYLE_BY.Paladin.map(k=>[k,FSTYLES[k][0],FSTYLES[k][1]]));
     if(e.n==="Ranger"&&e.lv>=2)push("fstyle","Stile di Combattimento",1,FSTYLE_BY.Ranger.map(k=>[k,FSTYLES[k][0],FSTYLES[k][1]]));
     if(e.n==="Ranger"){push("fenemy","Nemico Prescelto (Favored Enemy)",1,FAV_ENEMIES);push("terr","Esploratore Nato (terreno prediletto)",1,TERRAINS)}
-    if(e.n==="Warlock"&&e.lv>=2)push("invoc","Suppliche Occulte (Eldritch Invocations)",INVOC_N[e.lv-1],INVOCATIONS.filter(x=>!x[3]||e.lv>=x[3]));
-    if(e.n==="Warlock"&&e.lv>=3)push("boon","Dono del Patto (Pact Boon)",1,PACT_BOONS);
+    if(e.n==="Warlock"&&e.sub==="The Genie")push("genie","Tipo di genio",1,GENIE_KINDS);
+    /* il dono del patto viene prima delle suppliche: alcune lo richiedono */
+    if(e.n==="Warlock"&&e.lv>=3){push("boon","Dono del Patto (Pact Boon)",1,PACT_BOONS.filter(x=>okSrc((x[4]||{}).src||"PHB")));
+      if(warlockPact()==="Tome")push("tome","Patto del Tomo — 3 trucchetti da qualsiasi lista",3,
+        SPELLS.filter(x=>x[1]===0&&okSrc(x[4]||"PHB")).map(x=>[x[0],spN(x[0]),(SPELL_DET[x[0]]||["",""])[1]]))}
+    if(e.n==="Warlock"&&e.lv>=2)push("invoc","Suppliche Occulte (Eldritch Invocations)",INVOC_N[e.lv-1],invocPool(e));
     if(e.n==="Sorcerer"&&e.lv>=3)push("meta","Metamagia",e.lv>=17?4:e.lv>=10?3:2,METAMAGIC);
     if(e.n==="Sorcerer"&&e.sub==="Draconic Bloodline")push("sdragon","Antenato Draconico",1,DRAGONS);
     if(e.n==="Fighter"&&e.sub==="Battle Master"&&e.lv>=3)push("manv","Manovre di Superiorità",e.lv>=15?9:e.lv>=10?7:e.lv>=7?5:3,MANEUVERS);
@@ -2872,8 +3006,14 @@ function classOptGroups(){
 function featOptGroups(){
   const out=[],fts=chosenFeats();
   const spPool=fn=>SPELLS.filter(s=>fn(s)&&okSrc(s[4]||"PHB")).map(s=>[s[0],spN(s[0]),(SPELL_DET[s[0]]||["",""])[1]]);
-  if(fts.includes("Fey Touched"))out.push({id:"ft@fey",who:"Talento",name:"Fey Touched — incantesimo di 1°",count:1,ft:1,note:"Passo Velato (Misty Step) è appreso automaticamente. Scegli un incantesimo di 1° di divinazione o ammaliamento (1 lancio gratuito/giorno).",pool:spPool(s=>s[1]===1&&(s[2]==="D"||s[2]==="E"))});
-  if(fts.includes("Shadow Touched"))out.push({id:"ft@shadow",who:"Talento",name:"Shadow Touched — incantesimo di 1°",count:1,ft:1,note:"Invisibilità è appresa automaticamente. Scegli un incantesimo di 1° di illusione o necromanzia (1 lancio gratuito/giorno).",pool:spPool(s=>s[1]===1&&(s[2]==="I"||s[2]==="N"))});
+  if(fts.includes("Eldritch Adept"))out.push({id:"ft@eadept",who:"Talento",name:"Adepto Occulto — supplica occulta",count:1,ft:1,pool:invocPool(null,true)});
+  if(fts.includes("Metamagic Adept"))out.push({id:"ft@meta",who:"Talento",name:"Adepto di Metamagia — 2 opzioni",count:2,ft:1,pool:METAMAGIC.slice()});
+  if(fts.includes("Fighting Initiate"))out.push({id:"ft@fstyle",who:"Talento",name:"Rudimenti da Guerriero — stile di combattimento",count:1,ft:1,pool:FSTYLE_BY.Fighter.map(k=>[k,FSTYLES[k][0],FSTYLES[k][1]])});
+  if(fts.includes("Artificer Initiate")){
+    out.push({id:"ft@ai_c0",who:"Talento",name:"Rudimenti da Artefice — trucchetto",count:1,ft:1,pool:spPool(s=>s[1]===0&&s[3].includes("a"))});
+    out.push({id:"ft@ai_s1",who:"Talento",name:"Rudimenti da Artefice — incantesimo di 1° (1 lancio gratuito/giorno)",count:1,ft:1,pool:spPool(s=>s[1]===1&&s[3].includes("a"))})}
+  if(fts.includes("Fey Touched"))out.push({id:"ft@fey",who:"Talento",name:"Contaminazione Fatata (Fey Touched) — incantesimo di 1°",count:1,ft:1,note:"Passo Velato (Misty Step) è appreso automaticamente. Scegli un incantesimo di 1° di divinazione o ammaliamento (1 lancio gratuito/giorno).",pool:spPool(s=>s[1]===1&&(s[2]==="D"||s[2]==="E"))});
+  if(fts.includes("Shadow Touched"))out.push({id:"ft@shadow",who:"Talento",name:"Contaminazione Ombrosa (Shadow Touched) — incantesimo di 1°",count:1,ft:1,note:"Invisibilità è appresa automaticamente. Scegli un incantesimo di 1° di illusione o necromanzia (1 lancio gratuito/giorno).",pool:spPool(s=>s[1]===1&&(s[2]==="I"||s[2]==="N"))});
   if(fts.includes("Magic Initiate")){
     out.push({id:"ft@mi_cls",who:"Talento",name:"Magic Initiate — classe di riferimento",count:1,ft:1,pool:CLASSES.filter(c=>c.cast&&c.cast.code).map(c=>[c.n,cN(c.n),""])});
     const mc=((C.copts||{})["ft@mi_cls"]||[])[0];
@@ -2886,9 +3026,9 @@ function featOptGroups(){
 function optGroupRow(g){const sel=optSel(g);
   let h=`<div class="asi-row" style="align-items:flex-start;flex-direction:column"><div><b style="font-family:var(--font-display);color:var(--gold-l);font-size:.85rem">${g.name}</b> <span style="color:var(--muted);font-size:.78rem">${g.who} · ${sel.length}/${g.count}</span></div>${g.note?`<div style="font-size:.75rem;color:var(--muted)">${g.note}</div>`:""}<div class="chipbar" style="margin:6px 0 0">`;
   g.pool.forEach(p=>{const on=sel.includes(p[0]);
-    h+=`<span class="chip ${on?"sel":""}" title="${(p[2]||"").replace(/"/g,"&quot;")}" onclick="toggleOpt('${g.id}',${jsa(p[0])},${g.count})">${LANG==="it"?p[1]:p[0]}</span>`});
+    h+=`<span class="chip ${on?"sel":""}" title="${(p[2]||"").replace(/"/g,"&quot;")}" onclick="toggleOpt('${g.id}',${jsa(p[0])},${g.count})">${LANG==="it"&&p[1]&&p[1]!==p[0]?`${p[1]} <small class="chip-en">${p[0]}</small>`:LANG==="it"?p[1]:p[0]}</span>`});
   h+=`</div>`;
-  sel.forEach(n=>{const p=g.pool.find(x=>x[0]===n);if(p&&p[2])h+=`<div class="asi-desc" style="margin-top:4px"><b>${LANG==="it"?p[1]:p[0]}:</b> ${p[2]}</div>`});
+  sel.forEach(n=>{const p=g.pool.find(x=>x[0]===n);if(p&&p[2])h+=`<div class="asi-desc" style="margin-top:4px"><b>${biName(p)}:</b> ${p[2]}</div>`});
   return h+`</div>`;
 }
 function secretsColumn(e){if(e.n!=="Bard")return 0;let n=0;if(e.lv>=10)n+=2;if(e.lv>=14)n+=2;if(e.lv>=18)n+=2;return n}
@@ -2902,6 +3042,7 @@ function grantedSpells(e){
     if(t&&LAND_SP[t]){list=LAND_SP[t];ths=[3,5,7,9];tag="circolo — "+t}}
   else if(e.n==="Sorcerer"&&e.sub==="Aberrant Mind"){list=SORC_AB;ths=[1,3,5,7,9];tag="magia psionica — sempre conosciuti"}
   else if(e.n==="Sorcerer"&&e.sub==="Clockwork Soul"){list=SORC_CW;ths=[1,3,5,7,9];tag="magia dell'ordine — sempre conosciuti"}
+  else if(e.sub&&SUBCL_SP[e.n+"/"+e.sub]){[ths,list]=SUBCL_SP[e.n+"/"+e.sub];tag="sottoclasse — sempre preparati"}
   if(!list)return null;
   const out=[];ths.forEach((th,i)=>{if(e.lv>=th&&list[i])out.push(...list[i])});
   return out.length?{tag,spells:out}:null;
@@ -3169,7 +3310,7 @@ function stAbil(){
         if(sl.type==="asi11")h+=asiAbilSel(i,"b",sl.b);
       }else if(sl.type==="feat"){
         const others=chosenFeats().filter(f=>f!==sl.feat);
-        h+=`<select onchange="setAsiFeat(${i},this.value)"><option value="">— talento —</option>${featsAvail().filter(f=>!others.includes(f[0])).map(f=>`<option value="${htmlEsc(f[0])}" ${sl.feat===f[0]?"selected":""}>${htmlEsc(LANG==="it"?f[1]:f[0])} (${f[2]})</option>`).join("")}</select>`;
+        h+=`<select onchange="setAsiFeat(${i},this.value)"><option value="">— talento —</option>${featsAvail().filter(f=>!others.includes(f[0])).map(f=>`<option value="${htmlEsc(f[0])}" ${sl.feat===f[0]?"selected":""}>${htmlEsc(biName(f))} (${f[2]})</option>`).join("")}</select>`;
         if(sl.feat&&FEAT_ASI[sl.feat]){const opts=FEAT_ASI[sl.feat];
           h+=`<select onchange="C.asi[${i}].featAbil=this.value;renderStep()" title="Caratteristica aumentata dal talento">${opts.map(a=>`<option value="${a}" ${sl.featAbil===a?"selected":""}>+1 ${ABIL_IT[a]}</option>`).join("")}</select>`;}
       }
@@ -3307,7 +3448,7 @@ function stDetails(){
     const fo=featObj();
     const abilSel=(C.feat&&FEAT_ASI[C.feat])?`<label class="fld"><span>+1 a</span><select onchange="C.featAbil=this.value;renderStep()">${FEAT_ASI[C.feat].map(a=>`<option value="${a}" ${C.featAbil===a?"selected":""}>${ABIL_IT[a]}</option>`).join("")}</select></label>`:"";
     featSec=`<h3 style="color:var(--gold-l);margin-top:4px">Talento (dalla razza)</h3>
-    <div class="flexrow"><label class="fld" style="max-width:340px"><span>Feat</span><select onchange="setRaceFeat(this.value)"><option value="">—</option>${featsAvail().map(f=>`<option value="${htmlEsc(f[0])}" ${C.feat===f[0]?"selected":""}>${htmlEsc(LANG==="it"?f[1]:f[0])} (${f[2]})</option>`).join("")}</select></label>${abilSel}</div>
+    <div class="flexrow"><label class="fld" style="max-width:340px"><span>Feat</span><select onchange="setRaceFeat(this.value)"><option value="">—</option>${featsAvail().map(f=>`<option value="${htmlEsc(f[0])}" ${C.feat===f[0]?"selected":""}>${htmlEsc(biName(f))} (${f[2]})</option>`).join("")}</select></label>${abilSel}</div>
     ${fo?`<div class="hint" style="margin-top:-4px">${fo[3]}${FEAT_ASI[C.feat]?` <b style="color:var(--gold-l)">Il +1 viene applicato automaticamente ai punteggi.</b>`:""}</div>`:""}`;
     classOptGroups().filter(g=>g.ft).forEach(g=>{featSec+=optGroupRow(g)});
   }
@@ -3644,6 +3785,15 @@ function unarmoredOpts(f){const g=gear(),dx=mod(f.dex),ens=entries(),out=[{ac:10
   const na=naturalArmor(f);if(na)out.push({ac:na.ac,lbl:`Armatura Naturale (${na.base}+${na.ab==="dex"?"Des":"Cos"})`});
   return out}
 function bestUnarmored(f){return unarmoredOpts(f).reduce((b,o)=>o.ac>b.ac?o:b)}
+/* caratteristica per attacco e danni di un'arma [voce di WEAPONS]: la migliore tra quelle consentite
+   (accurata: For o Des; Lama del Sortilegio: Car con armi non a due mani; Fabbro da Guerra: Int; Monaco: Des con le armi da monaco) */
+const MONK_WPN=["Club","Dagger","Handaxe","Javelin","Light Hammer","Mace","Quarterstaff","Sickle","Spear","Shortsword"];
+function wpnAbil(w,f){const ens=entries(),opts=[w[3]==="r"?"dex":"str"];
+  if(w[3]!=="r"&&w[4])opts.push("dex");
+  if(ens.some(e=>e.n==="Warlock"&&e.sub==="The Hexblade")&&!/due mani/.test(w[5]||""))opts.push("cha");
+  if(ens.some(e=>e.n==="Artificer"&&e.sub==="Battle Smith"&&e.lv>=3))opts.push("int");
+  if(ens.some(e=>e.n==="Monk")&&MONK_WPN.includes(w[0]))opts.push("dex");
+  return opts.reduce((b,a)=>mod(f[a])>mod(f[b])?a:b)}
 function acOf(f){const a=armorObj(),dx=mod(f.dex);let ac;
   if(a[2]==="none")ac=bestUnarmored(f).ac;
   else if(a[2]==="light")ac=a[3]+dx;
@@ -3735,7 +3885,7 @@ function buildSheet(){
   h+=`<div class="sh-box"><h3>Attacchi</h3>`;
   const gw=gear().weapons;
   if(gw.length)gw.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;
-    const ab=w[3]==="r"?"dex":(w[4]?(mod(f.dex)>=mod(f.str)?"dex":"str"):"str");
+    const ab=wpnAbil(w,f);
     const m=mod(f[ab]);const wnm=LANG==="it"?w[1]:w[0];
     h+=`<div class="sh-line"><span class="${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll(${jsa("Attacco: "+wnm)},${m+pb})"`:""}>${htmlEsc(LANG==="it"?w[1]:w[0])}${PLAY?" 🎲":""}${w[5]?` <i style="color:#999;font-size:.74rem">(${htmlEsc(w[5])})</i>`:""}</span><b class="${PLAY?"rollable":""}" ${PLAY?`onclick="rollDmg(${jsa(wnm)},${jsa(w[2])},${m})"`:""}>${fm(m+pb)} · ${w[2]} ${fm(m)}${PLAY?" 🎲":""}</b></div>`});
   else entries().forEach(e=>{clsOf(e.n).atk.forEach(([n,dmg,ab])=>{
@@ -3753,12 +3903,12 @@ function buildSheet(){
   if(featObj())featRows.push([featObj(),"razza",C.featAbil]);
   const alvS=asiSlots();
   (C.asi||[]).forEach((sl,i)=>{if(sl&&sl.type==="feat"&&sl.feat){const fo2=FEATS.find(x=>x[0]===sl.feat);if(fo2)featRows.push([fo2,alvS[i]?asiLabel(alvS[i]):"",sl.featAbil])}});
-  if(featRows.length)h+=`<div class="sh-box"><h3>Talenti</h3>${featRows.map(([fo2,srcF,fab])=>`<div class="sh-trait"><b>${LANG==="it"?fo2[1]:fo2[0]}</b> <i>[${fo2[2]} · ${srcF}]</i>${fab&&FEAT_ASI[fo2[0]]?` <span style="color:#8b2e2e;font-size:.78rem"><b>+1 ${ABIL_IT[fab]}</b> (applicato)</span>`:""}<div class="ft-desc">${fo2[3]}</div></div>`).join("")}</div>`;
+  if(featRows.length)h+=`<div class="sh-box"><h3>Talenti</h3>${featRows.map(([fo2,srcF,fab])=>`<div class="sh-trait"><b>${biName(fo2)}</b> <i>[${fo2[2]} · ${srcF}]</i>${fab&&FEAT_ASI[fo2[0]]?` <span style="color:#8b2e2e;font-size:.78rem"><b>+1 ${ABIL_IT[fab]}</b> (applicato)</span>`:""}<div class="ft-desc">${fo2[3]}</div></div>`).join("")}</div>`;
   // opzioni di classe (stili, suppliche, metamagia, manovre, infusioni…)
   const shOpts=classOptGroups().filter(g=>optSel(g).length);
   if(shOpts.length){h+=`<div class="sh-box"><h3>Opzioni di classe</h3>`;
     shOpts.forEach(g=>{h+=`<div class="sh-trait"><b>${g.name}</b> <i>(${g.who})</i>${g.note?`<div class="ft-desc"><i>${g.note}</i></div>`:""}`;
-      optSel(g).forEach(n=>{const p=g.pool.find(x=>x[0]===n);if(p)h+=`<div class="ft-desc"><b>${LANG==="it"?p[1]:p[0]}</b>${p[2]?" — "+p[2]:""}</div>`});
+      optSel(g).forEach(n=>{const p=g.pool.find(x=>x[0]===n);if(p)h+=`<div class="ft-desc"><b>${biName(p)}</b>${p[2]?" — "+p[2]:""}</div>`});
       h+=`</div>`});
     h+=`</div>`}
   h+=`<div class="sh-box"><h3>Privilegi di classe</h3><ul class="sh-list">${featureList().map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
