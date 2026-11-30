@@ -2573,6 +2573,52 @@ const COMBAT_PKG={
     cb.actions.push({id:"f:cannon_protector",name:"Cannone: Protettore",cost:"bonus",kind:"thp",
       dmg:[{d:"1d8",b:sp.mod,t:""}],targets:"allies",repeat:two,needs:"cannon"});
     if(lv>=9)cb.missing.push("Detonare il Cannone")}};
+/* ---- pacchetti di classe (valgono per ogni classe del PG, anche in multiclasse) ---- */
+const wpnActs=(cb,fn)=>cb.actions.filter(a=>a.from==="weapon"&&(!fn||fn(a)));
+const CLASS_PKG={
+  Fighter:({e,cb})=>{
+    cb.pools.secondWind=1;
+    cb.actions.push({id:"f:second_wind",name:"Recupero Energie",cost:"bonus",kind:"heal",self:1,targets:1,dmg:[{d:"1d10",b:e.lv,t:""}],uses:{pool:"secondWind"},repeat:1});
+    if(e.lv>=2)cb.pools.surge=e.lv>=17?2:1},
+  Barbarian:({e,cb})=>{const lv=e.lv;
+    cb.pools.rage=lv>=20?99:lv>=17?6:lv>=12?5:lv>=6?4:lv>=3?3:2;
+    cb.actions.push({id:"f:rage",name:"Ira",cost:"bonus",kind:"setup",sets:"rage",uses:{pool:"rage"},dmg:[],repeat:1});
+    const bonus=lv>=16?4:lv>=9?3:2,brutal=lv>=17?3:lv>=13?2:lv>=9?1:0;
+    wpnActs(cb,a=>a.range==="melee").forEach(a=>{if(a.abil==="str")a.dmg.push({d:"",b:bonus,t:a.dmg[0].t,when:"rage"});if(brutal)a.critDice=brutal});
+    cb.resWhen=Object.assign(cb.resWhen||{},{rage:["bludgeoning","piercing","slashing"]})},
+  Rogue:({e,cb})=>{const n=Math.ceil(e.lv/2);
+    wpnActs(cb,a=>a.range==="ranged"||a.fin).forEach(a=>a.dmg.push({d:n+"d6",b:0,t:a.dmg[0].t,sneak:1}))},
+  Paladin:({e,cb})=>{if(e.lv<2)return;
+    wpnActs(cb,a=>a.range==="melee").forEach(a=>{a.smite=1;if(e.lv>=11)a.dmg.push({d:"1d8",b:0,t:"radiant"})})},
+  Monk:({e,f,pb,cb})=>{const lv=e.lv,die=lv>=17?10:lv>=11?8:lv>=5?6:4,ab=mod(f.dex)>=mod(f.str)?"dex":"str",m=mod(f[ab]),magic=lv>=6;
+    /* armi da monaco: dado delle Arti Marziali se più alto */
+    wpnActs(cb,a=>MONK_WPN.includes(a.wkey)).forEach(a=>{const x=/^1d(\d+)$/.exec(a.dmg[0].d);if(x&&+x[1]<die)a.dmg[0].d="1d"+die});
+    const strike={from:"weapon",kind:"attack",range:"melee",toHit:m+pb,dmg:[{d:"1d"+die,b:m,t:"bludgeoning"}],abil:ab,magic};
+    cb.actions.push(Object.assign({id:"f:unarmed",name:"Colpo senz'armi",cost:"action",repeat:extraAttacks()},JSON.parse(JSON.stringify(strike))));
+    cb.actions.push(Object.assign({id:"f:ma_bonus",name:"Arti Marziali: colpo senz'armi bonus",cost:"bonus",repeat:1},JSON.parse(JSON.stringify(strike))));
+    if(lv>=2){cb.pools.ki=lv;cb.actions.push(Object.assign({id:"f:flurry",name:"Raffica di Colpi",cost:"bonus",repeat:2,uses:{pool:"ki"}},JSON.parse(JSON.stringify(strike))))}},
+  Warlock:({e,f,cb})=>{const inv=((C.copts||{})["invoc@Warlock"]||[]),cha=mod(f.cha),pact=warlockPact();
+    const eb=cb.actions.find(a=>a.id==="s:Eldritch Blast");
+    if(eb&&inv.includes("Agonizing Blast"))eb.dmg[0].b+=cha;
+    if(pact==="Blade"&&inv.includes("Thirsting Blade")&&e.lv>=5)wpnActs(cb,a=>a.range==="melee").forEach(a=>{a.repeat=Math.max(a.repeat||1,2)});
+    if(pact==="Blade"&&inv.includes("Lifedrinker")&&e.lv>=12)wpnActs(cb,a=>a.range==="melee").forEach(a=>a.dmg.push({d:"",b:Math.max(1,cha),t:"necrotic"}))}};
+COMBAT_PKG["Fighter/Champion"]=({e,cb})=>{if(e.lv>=3)wpnActs(cb).forEach(a=>{a.critOn=e.lv>=15?18:19})};
+/* stili di combattimento */
+function cbStyles(cb){const st=chosenStyles();
+  if(st.includes("Archery"))wpnActs(cb,a=>a.range==="ranged").forEach(a=>{a.toHit+=2});
+  if(st.includes("Dueling"))wpnActs(cb,a=>a.range==="melee"&&!a.twoH).forEach(a=>{a.dmg[0].b+=2});
+  if(st.includes("Great Weapon Fighting"))wpnActs(cb,a=>a.range==="melee"&&(a.twoH||a.vers)).forEach(a=>{a.dmg[0].gwf=1;
+    if(a.vers&&!a.twoH){const v={"1d6":"1d8","1d8":"1d10","1d10":"1d12"}[a.dmg[0].d];if(v)a.dmg[0].d=v}});   /* versatile impugnata a due mani */
+  st.filter(x=>!["Archery","Dueling","Great Weapon Fighting","Defense"].includes(x)).forEach(x=>cb.missing.push((FSTYLES[x]||[x])[0]+" (stile)"))}
+/* Sortilegio e Marchio del Cacciatore: preparazione con azione bonus e uno slot, poi +1d6 a ogni colpo (concentrazione non simulata) */
+function cbMarkSpells(cb,known,byCls,sp,handled){
+  const castBy=n=>Object.keys(byCls).find(k=>byCls[k].includes(n)&&sp[k]);
+  [["Hex","hex",a=>a.kind==="attack","necrotic"],["Hunter's Mark","hm",a=>a.from==="weapon",null]].forEach(([n,flag,ok,type])=>{
+    const k=castBy(n);if(!k)return;handled.add(n);
+    const info=sp[k],pact=info.pact&&cb.pools.pact;
+    cb.actions.push({id:"s:"+n,name:spN(n),cls:k,from:"spell",cost:"bonus",kind:"setup",sets:flag,dmg:[],repeat:1,
+      uses:{pool:pact?"pact":"slots",lv:pact?cb.pools.pact.lv:1}});
+    cb.actions.filter(a=>ok(a)&&a.dmg.length).forEach(a=>a.dmg.push({d:"1d6",b:0,t:type||a.dmg[0].t,when:flag}))})}
 /* bonus d'attacco con incantesimi e CD per ogni classe incantatrice */
 function cbSpellInfo(f,pb){const out={};
   entries().forEach(e=>{const ci=casterInfoFor(e);if(!ci)return;const m=mod(f[ci.abil]);
@@ -2622,12 +2668,13 @@ function combatProfile(data){const saved=C;C=data;
     const ex=extraAttacks(),wpns=[];
     gear().weapons.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;
       const ab=wpnAbil(w,f),m=mod(f[ab]);
-      wpns.push({key:w[0],name:LANG==="it"?w[1]:w[0],d:cbDice(w[2]),t:dmgTypeOf(String(w[2]).replace(/^[\d\sd+]+/i,"")),m,range:w[3]==="r"?"ranged":"melee"})});
+      wpns.push({key:w[0],name:LANG==="it"?w[1]:w[0],d:cbDice(w[2]),t:dmgTypeOf(String(w[2]).replace(/^[\d\sd+]+/i,"")),m,ab,range:w[3]==="r"?"ranged":"melee",
+        fin:!!w[4],twoH:/due mani/.test(w[5]||""),vers:/versatile/.test(w[5]||"")})});
     if(!wpns.length)entries().forEach(e=>(clsOf(e.n).atk||[]).forEach(([nm,dmg,ab])=>{const m=mod(f[ab]),w=WEAPONS.find(x=>x[0]===nm);
       wpns.push({key:nm,name:w&&LANG==="it"?w[1]:nm,d:cbDice(dmg),t:dmgTypeOf(String(dmg).replace(/^[\d\sd+]+/i,"")),m,range:w&&w[3]==="r"?"ranged":"melee"})}));
     wpns.forEach(w=>{if(!w.d)return;
       cb.actions.push({id:"w:"+w.key,name:w.name,from:"weapon",cost:"action",kind:"attack",range:w.range,toHit:w.m+pb+ovW,
-        dmg:[{d:w.d,b:w.m+ovW,t:w.t}],repeat:ex})});
+        dmg:[{d:w.d,b:w.m+ovW,t:w.t}],repeat:ex,abil:w.ab||"str",fin:!!w.fin,twoH:!!w.twoH,vers:!!w.vers,wkey:w.key})});
     /* incantesimi conosciuti/preparati, per classe */
     const known=new Set(),tier=lv>=17?4:lv>=11?3:lv>=5?2:1;
     /* per classe: incantesimi scelti, sempre preparati (dominio, giuramento, sottoclasse…) e trucchetti del Patto del Tomo */
@@ -2650,9 +2697,14 @@ function combatProfile(data){const saved=C;C=data;
         const a=cbFromSpell(nm,k,info,lv,pb,slotLv);if(!a){cb.missing.push(spN(nm));return}
         if(a.kind==="attack")a.toHit+=ovS;
         cb.actions.push(a)})}
-    /* pacchetti */
-    entries().forEach(e=>{const p=COMBAT_PKG[e.n+"/"+(e.sub||"")]||null;if(p)p({e,f,pb,sp,cb});
+    /* pacchetti: prima la classe, poi la sottoclasse; poi stili e incantesimi che si preparano (Sortilegio, Marchio del Cacciatore) */
+    const ctxBase={f,pb,sp,cb,handled:new Set()};
+    entries().forEach(e=>{if(CLASS_PKG[e.n])CLASS_PKG[e.n](Object.assign({e},ctxBase))});
+    entries().forEach(e=>{const p=COMBAT_PKG[e.n+"/"+(e.sub||"")]||null;if(p)p(Object.assign({e},ctxBase));
       else if(e.sub)cb.missing.push(scN(e.sub)+" (sottoclasse)")});
+    cbStyles(cb,known);
+    cbMarkSpells(cb,known,byCls,sp,ctxBase.handled);
+    cb.missing=cb.missing.filter(m=>![...ctxBase.handled].some(n=>spN(n)===m));
     /* talenti: nessuno è ancora modellato */
     const feats=[C.feat,...(C.asi||[]).filter(x=>x&&x.type==="feat").map(x=>x.feat)].filter(Boolean);
     feats.forEach(ft=>{const o=FEATS.find(x=>x[0]===ft);cb.missing.push(o&&LANG==="it"?o[1]:ft)});
@@ -2670,13 +2722,17 @@ function combatProfileAll(){const off=C.combat&&C.combat.off;
   if(!off||!off.length)return combatProfile(C);
   const keep=C.combat.off;C.combat.off=[];try{const cb=combatProfile(C);cb.actions.forEach(a=>{if(keep.includes(a.id))a.off=true});return cb}finally{C.combat.off=keep}}
 /* testo breve di un'azione: "+8 · 3d8+1d8 freddo" */
+const CB_WHEN={rage:"in ira",hex:"con Sortilegio",hm:"con Marchio"};
 function cbActionText(a){
-  const dm=(a.dmg||[]).map(d=>d.d+(d.b?fm(d.b):"")).join("+")||"";
+  const tag=d=>d.when?` (${CB_WHEN[d.when]||d.when})`:d.sneak?" (furtivo, 1/turno)":d.once?" (1 volta)":"";
+  const dm=(a.dmg||[]).map(d=>(d.d||"")+(d.b?(d.d?fm(d.b):String(d.b)):"")+(d.gwf?" (ritira 1-2)":"")+tag(d)).join(" + ")||"";
   const ty=[...new Set((a.dmg||[]).map(d=>d.t).filter(Boolean))].map(t=>DMG_IT[t]||t).join("/");
   const head=a.kind==="attack"?fm(a.toHit):a.kind==="save"?`TS ${ABIL_IT[a.save]?ABIL_IT[a.save].slice(0,3):a.save} CD ${a.dc}${a.half?" (metà)":""}`
     :a.kind==="auto"?"colpisce sempre":a.kind==="heal"?"cura":a.kind==="thp"?"PF temporanei":a.kind==="setup"?"preparazione":"";
   const rep=a.repeat>1?` ×${a.repeat}`:"",tg=typeof a.targets==="number"&&a.targets>1?` · ${a.targets} bersagli`:a.targets==="allies"?" · alleati":"";
-  return[head,dm?dm+(ty?" "+ty:"")+rep:"",tg.replace(/^ · /,"")].filter(Boolean).join(" · ")}
+  const extra=[a.critOn?`critico con ${a.critOn}-20`:"",a.critDice?`+${a.critDice} dadi sui critici`:"",a.smite?"Punizione Divina":"",a.self?"su di sé":"",
+    a.uses&&a.uses.pool&&!["slots","pact","cannon"].includes(a.uses.pool)?({rage:"usa l'ira",ki:"1 ki",secondWind:"1 volta"}[a.uses.pool]||""):""].filter(Boolean);
+  return[head,dm?dm+(ty?" "+ty:"")+rep:"",tg.replace(/^ · /,""),...extra].filter(Boolean).join(" · ")}
 const CB_COST={action:"azione",bonus:"bonus",reaction:"reazione"};
 /* ---- riquadro "Profilo di combattimento" nella scheda (non va in stampa) ---- */
 function combatBox(){
@@ -3788,6 +3844,8 @@ function bestUnarmored(f){return unarmoredOpts(f).reduce((b,o)=>o.ac>b.ac?o:b)}
 /* caratteristica per attacco e danni di un'arma [voce di WEAPONS]: la migliore tra quelle consentite
    (accurata: For o Des; Lama del Sortilegio: Car con armi non a due mani; Fabbro da Guerra: Int; Monaco: Des con le armi da monaco) */
 const MONK_WPN=["Club","Dagger","Handaxe","Javelin","Light Hammer","Mace","Quarterstaff","Sickle","Spear","Shortsword"];
+/* stili di combattimento scelti (da classe o dal talento Rudimenti da Guerriero) */
+function chosenStyles(){const o=(C&&C.copts)||{};return Object.keys(o).filter(k=>/^fstyle@|^ft@fstyle$/.test(k)).flatMap(k=>o[k]||[])}
 function wpnAbil(w,f){const ens=entries(),opts=[w[3]==="r"?"dex":"str"];
   if(w[3]!=="r"&&w[4])opts.push("dex");
   if(ens.some(e=>e.n==="Warlock"&&e.sub==="The Hexblade")&&!/due mani/.test(w[5]||""))opts.push("cha");
@@ -3800,6 +3858,8 @@ function acOf(f){const a=armorObj(),dx=mod(f.dex);let ac;
   else if(a[2]==="med")ac=a[3]+Math.min(dx,a[4]);
   else ac=a[3];
   ac+=shieldBonus();
+  /* Stile di Combattimento Difesa: +1 con un'armatura */
+  if(a[2]!=="none"&&chosenStyles().includes("Defense"))ac+=1;
   /* Forgiato: Protezione Integrata +1 CA */
   if(hasRaceTrait("Integrated Protection"))ac+=1;
   return ac}
@@ -3886,8 +3946,10 @@ function buildSheet(){
   const gw=gear().weapons;
   if(gw.length)gw.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;
     const ab=wpnAbil(w,f);
-    const m=mod(f[ab]);const wnm=LANG==="it"?w[1]:w[0];
-    h+=`<div class="sh-line"><span class="${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll(${jsa("Attacco: "+wnm)},${m+pb})"`:""}>${htmlEsc(LANG==="it"?w[1]:w[0])}${PLAY?" 🎲":""}${w[5]?` <i style="color:#999;font-size:.74rem">(${htmlEsc(w[5])})</i>`:""}</span><b class="${PLAY?"rollable":""}" ${PLAY?`onclick="rollDmg(${jsa(wnm)},${jsa(w[2])},${m})"`:""}>${fm(m+pb)} · ${w[2]} ${fm(m)}${PLAY?" 🎲":""}</b></div>`});
+    /* stili Arcieria (+2 a distanza) e Duellare (+2 ai danni in mischia a una mano) */
+    const sty=chosenStyles(),hb=sty.includes("Archery")&&w[3]==="r"?2:0,db=sty.includes("Dueling")&&w[3]!=="r"&&!/due mani/.test(w[5]||"")?2:0;
+    const m=mod(f[ab]),th=m+pb+hb,dm=m+db;const wnm=LANG==="it"?w[1]:w[0];
+    h+=`<div class="sh-line"><span class="${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll(${jsa("Attacco: "+wnm)},${th})"`:""}>${htmlEsc(LANG==="it"?w[1]:w[0])}${PLAY?" 🎲":""}${w[5]?` <i style="color:#999;font-size:.74rem">(${htmlEsc(w[5])})</i>`:""}</span><b class="${PLAY?"rollable":""}" ${PLAY?`onclick="rollDmg(${jsa(wnm)},${jsa(w[2])},${dm})"`:""}>${fm(th)} · ${w[2]} ${fm(dm)}${PLAY?" 🎲":""}</b></div>`});
   else entries().forEach(e=>{clsOf(e.n).atk.forEach(([n,dmg,ab])=>{
     const m=mod(f[ab]);h+=`<div class="sh-line"><span>${n}</span><b>${fm(m+pb)} · ${dmg} ${fm(m)}</b></div>`})});
   h+=`</div>`;

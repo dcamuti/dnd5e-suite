@@ -2691,12 +2691,18 @@ function SIM_ENGINE(){
   const d=n=>1+Math.floor(R()*n);
   const ABIL_SH={str:"For",dex:"Des",con:"Cos",int:"Int",wis:"Sag",cha:"Car"};
   const parseDice=s=>{const m=/^(\d+)d(\d+)$/.exec(s||"");return m?[+m[1],+m[2]]:null};
-  const avgPart=p=>{const x=parseDice(p.d);return(x?x[0]*(x[1]+1)/2:0)+(+p.b||0)};
-  const rollPart=(p,crit)=>{const x=parseDice(p.d);let t=+p.b||0;if(x){const n=x[0]*(crit?2:1);for(let i=0;i<n;i++)t+=d(x[1])}return t};
+  /* gwf (Combattere con Armi Possenti): i dadi che fanno 1 o 2 si ritirano una volta */
+  const dieAvg=(f,gwf)=>gwf&&f>2?((f*(f+1)/2-3)+2*(f+1)/2)/f:(f+1)/2;
+  const avgPart=p=>{const x=parseDice(p.d);return(x?x[0]*dieAvg(x[1],p.gwf):0)+(+p.b||0)};
+  const rollPart=(p,crit,extra)=>{const x=parseDice(p.d);let t=+p.b||0;
+    if(x){const n=x[0]*(crit?2:1)+(extra||0);for(let i=0;i<n;i++){let r=d(x[1]);if(p.gwf&&r<=2)r=d(x[1]);t+=r}}return t};
   /* moltiplicatore per resistenze/immunità/vulnerabilità; ":nm" = solo armi non magiche */
   function typeMul(target,t,nonMagic){if(!t)return 1;const has=l=>l.includes(t)||(nonMagic&&l.includes(t+":nm"));
-    if(has(target.cb.imm||[]))return 0;let k=1;if(has(target.cb.res||[]))k*=.5;if(has(target.cb.vul||[]))k*=2;return k}
-  const isNonMagic=(u,a)=>u.side==="pc"&&a.from==="weapon"&&!OPT.pcMagic;
+    const rw=target.cb.resWhen||{},res=(target.cb.res||[]).concat(...Object.keys(rw).filter(f=>target.flags&&target.flags[f]).map(f=>rw[f]));
+    if(has(target.cb.imm||[]))return 0;let k=1;if(has(res))k*=.5;if(has(target.cb.vul||[]))k*=2;return k}
+  const isNonMagic=(u,a)=>u.side==="pc"&&a.from==="weapon"&&!a.magic&&!OPT.pcMagic;
+  /* parti di danno attive: "when" richiede uno stato (ira, Sortilegio…); "sneak" una volta per turno e con un alleato in piedi */
+  const partOn=(u,pt)=>!pt.when||!!u.flags[pt.when];
   let OPT={},U=[],LOG=null,ROUND=0;
   const log=s=>{if(LOG)LOG.push(s)};
   const alive=u=>!u.dead&&u.hp>0;
@@ -2709,9 +2715,11 @@ function SIM_ENGINE(){
   /* danno atteso contro un bersaglio, al massimo i suoi PF rimasti (inutile sprecare uno slot per finire un goblin) */
   function evVs(u,a,t){return Math.min(evRaw(u,a,t),Math.max(1,t.hp+t.thp))}
   function evRaw(u,a,t){
-    if(a.kind==="attack"){const p=pHit(a.toHit,t.cb.ac);let ev=0;
-      a.dmg.forEach((pt,i)=>{const crit=parseDice(pt.d)?avgPart({d:pt.d,b:0})*.05:0;ev+=(p*avgPart(pt)+crit)*typeMul(t,pt.t,isNonMagic(u,a))*(pt.once&&i?1/(a.repeat||1):1)});
-      return ev*(a.repeat||1)}
+    if(a.kind==="attack"){const p=pHit(a.toHit,t.cb.ac),pc=(21-(a.critOn||20))/20,rep=a.repeat||1;let ev=0,once=0;
+      a.dmg.forEach(pt=>{if(!partOn(u,pt))return;
+        const v=(p*avgPart(pt)+(parseDice(pt.d)?avgPart({d:pt.d,b:0,gwf:pt.gwf})*pc:0))*typeMul(t,pt.t,isNonMagic(u,a));
+        if(pt.sneak){if(friends(u).filter(alive).length>1)once+=v/p*(1-Math.pow(1-p,rep))}else if(pt.once)once+=v;else ev+=v});
+      return ev*rep+once}
     if(a.kind==="save"){const pf=pFail(a.dc,(t.cb.saves||{})[a.save]||0),k=pf+(a.half?(1-pf)*.5:0);
       return a.dmg.reduce((s,pt)=>s+avgPart(pt)*k*typeMul(t,pt.t,false),0)*(a.repeat||1)}
     if(a.kind==="auto")return a.dmg.reduce((s,pt)=>s+avgPart(pt)*typeMul(t,pt.t,false),0)*(a.repeat||1);
@@ -2726,6 +2734,9 @@ function SIM_ENGINE(){
     return l[Math.floor(R()*l.length)]}
   /* ---- risorse ---- */
   function slotFor(u,a){const us=a.uses;if(!us)return{ok:true};
+    /* risorse con nome (ira, ki, Recupero Energie…): contatori in u.pools */
+    if(us.pool&&!["slots","pact","cannon"].includes(us.pool)&&!us.perDay){const k=us.pool,n=us.n||1;
+      return(u.pools[k]||0)>=n?{ok:true,pay:()=>{u.pools[k]-=n;u.st.res[k]=(u.st.res[k]||0)+n}}:{ok:false}}
     if(us.pool==="slots"){const sl=u.slots;for(let lv=us.lv;lv<=sl.length;lv++)if(sl[lv-1]>0)return{ok:true,pay:()=>{sl[lv-1]--;u.st.slots[lv]=(u.st.slots[lv]||0)+1}};return{ok:false}}
     if(us.pool==="pact"){return u.pact>0?{ok:true,pay:()=>{u.pact--;u.st.pact++}}:{ok:false}}
     if(us.pool==="cannon"){if(u.pools.cannon>0)return{ok:true,pay:()=>{u.pools.cannon--;u.st.cannon++}};
@@ -2734,22 +2745,26 @@ function SIM_ENGINE(){
     if(us.perDay){return(u.perDay[a.id]||0)>0?{ok:true,pay:()=>{u.perDay[a.id]--}}:{ok:false}}
     return{ok:true}}
   const spendsSlot=a=>a.uses&&(a.uses.pool==="slots"||a.uses.pool==="pact");
+  /* «Prudente» non spende slot né ki */
+  const spendsRes=a=>spendsSlot(a)||(a.uses&&a.uses.pool==="ki");
   /* ---- scelta dell'azione: il danno atteso più alto, con cure e preparazioni ---- */
   function candidates(u,cost){return u.cb.actions.filter(a=>{
     if(a.cost!==cost||a.off)return false;
     if(a.needs&&!u.flags[a.needs])return false;
     if(a.kind==="setup"&&u.flags[a.sets])return false;
     if(a.recharge&&!u.ready[a.id])return false;
-    if(spendsSlot(a)&&OPT.resources==="none")return false;
+    if(spendsRes(a)&&OPT.resources==="none")return false;
     if(!["attack","save","auto","multi","heal","thp","setup"].includes(a.kind))return false;
     return slotFor(u,a).ok})}
   function choose(u,cost){const c=candidates(u,cost);if(!c.length)return null;
     const fr=friends(u);
     const needHeal=fr.filter(x=>x.hp<=0||x.hp<=x.maxHp*.25).sort((x,y)=>x.hp-y.hp);
-    const heals=c.filter(a=>a.kind==="heal");
+    /* cure solo su di sé (Recupero Energie): sotto metà dei PF */
+    const selfH=c.find(a=>a.kind==="heal"&&a.self);if(selfH&&u.hp>0&&u.hp<=u.maxHp*.5)return{a:selfH,heal:u};
+    const heals=c.filter(a=>a.kind==="heal"&&!a.self);
     if(needHeal.length&&heals.length){const h=heals.sort((x,y)=>(x.cost==="bonus"?-1:1)-(y.cost==="bonus"?-1:1))[0];return{a:h,heal:needHeal[0]}}
-    const setup=c.find(a=>a.kind==="setup");
-    if(setup&&u.cb.actions.some(x=>x.needs===setup.sets))return{a:setup};
+    const setup=c.find(a=>a.kind==="setup"&&(u.cb.actions.some(x=>x.needs===a.sets||(x.dmg||[]).some(p=>p.when===a.sets))||(u.cb.resWhen||{})[a.sets]));
+    if(setup&&foes(u).length)return{a:setup};
     const t0=pickTarget(u);if(!t0)return null;
     const nFoes=foes(u).length;
     const score=a=>{if(a.kind==="multi")return evMulti(u,a,t0);
@@ -2776,13 +2791,23 @@ function SIM_ENGINE(){
       else{t.dead=true;t.st.died=1;log(`  ${t.name} è morto.`)}}}
   function heal(src,t,amount){if(t.dead)return;if(t.hp<=0){t.hp=0;t.ds={s:0,f:0};t.out=false;t.stable=false;log(`  ${t.name} si rialza.`)}
     t.hp=Math.min(t.maxHp,t.hp+amount)}
-  function rollDmg(u,a,t,crit,first){let tot=0;
-    a.dmg.forEach(pt=>{if(pt.once&&!first)return;tot+=Math.floor(rollPart(pt,crit)*typeMul(t,pt.t,isNonMagic(u,a)))});return tot}
+  function rollDmg(u,a,t,crit,first){let tot=0,firstDice=true;
+    a.dmg.forEach(pt=>{if(pt.once&&!first||!partOn(u,pt))return;
+      if(pt.sneak){if(u.turn.sneak||friends(u).filter(alive).length<2)return;u.turn.sneak=true}
+      /* Critico Brutale: dadi in più sul primo dado dell'arma */
+      const extra=crit&&firstDice&&parseDice(pt.d)?(a.critDice||0):0;if(parseDice(pt.d))firstDice=false;
+      tot+=Math.floor(rollPart(pt,crit,extra)*typeMul(t,pt.t,isNonMagic(u,a)))});return tot}
+  /* Punizione Divina: «A tutto gas» a ogni colpo, «Equilibrato» solo sui critici, «Prudente» mai; lo slot più basso disponibile */
+  function smite(u,a,t,crit){if(!a.smite||OPT.resources==="none"||(OPT.resources==="balanced"&&!crit))return 0;
+    const lv=u.slots.findIndex(n=>n>0)+1;if(!lv)return 0;
+    u.slots[lv-1]--;u.st.slots[lv]=(u.st.slots[lv]||0)+1;u.st.res.smite=(u.st.res.smite||0)+1;
+    return Math.floor(rollPart({d:Math.min(5,lv+1)+"d8",b:0},crit)*typeMul(t,"radiant",false))}
   /* un attacco singolo (anche come pezzo di un multiattacco) */
   function attack(u,a,t,first){if(!t||!alive(t))t=pickTarget(u);if(!t)return;
-    const r=d(20),crit=r===20,hit=crit||(r!==1&&r+a.toHit>=t.cb.ac);
+    const r=d(20),crit=r>=(a.critOn||20),hit=crit||(r!==1&&r+a.toHit>=t.cb.ac);
     if(!hit){log(`  ${u.name}: ${a.name} contro ${t.name} — manca (${r}+${a.toHit}).`);return}
-    const dm=rollDmg(u,a,t,crit,first);log(`  ${u.name}: ${a.name} contro ${t.name} — ${crit?"critico! ":""}${dm} danni.`);hurt(u,t,dm,crit)}
+    const sm=smite(u,a,t,crit),dm=rollDmg(u,a,t,crit,first)+sm;
+    log(`  ${u.name}: ${a.name} contro ${t.name} — ${crit?"critico! ":""}${dm} danni${sm?` (Punizione Divina ${sm})`:""}.`);hurt(u,t,dm,crit)}
   function perform(u,ch){const a=ch.a;u.st.uses[a.id]=(u.st.uses[a.id]||0)+1;
     const pay=slotFor(u,a);if(pay.pay)pay.pay();
     if(a.recharge)u.ready[a.id]=false;
@@ -2819,10 +2844,11 @@ function SIM_ENGINE(){
     if(u.ds.f>=3){u.dead=true;u.st.died=1;log(`  ${u.name}: TS contro la morte falliti, muore.`)}
     else if(u.ds.s>=3){u.stable=true;log(`  ${u.name}: stabile, ma fuori combattimento.`)}
     return false}
-  function makeUnit(cb,side,i){const st={dealt:0,taken:0,down:0,died:0,slots:{},pact:0,cannon:0,uses:{}};
+  function makeUnit(cb,side,i){const st={dealt:0,taken:0,down:0,died:0,slots:{},pact:0,cannon:0,uses:{},res:{}};
     const u={cb,side,name:cb.name+(cb._tag||""),key:side+i,hp:cb.hpM,maxHp:cb.hpM,thp:0,dead:false,out:false,stable:false,ds:{s:0,f:0},
       slots:(cb.pools&&cb.pools.slots||[]).slice(),pact:(cb.pools&&cb.pools.pact&&cb.pools.pact.n)||0,
-      pools:{cannon:(cb.pools&&cb.pools.cannon)||0},perDay:{},flags:{},ready:{},legPts:(cb.pools&&cb.pools.legendary)||0,st};
+      pools:{},perDay:{},flags:{},ready:{},turn:{},legPts:(cb.pools&&cb.pools.legendary)||0,st};
+    for(const k in (cb.pools||{}))if(typeof cb.pools[k]==="number"&&k!=="legendary")u.pools[k]=cb.pools[k];
     cb.actions.forEach(a=>{if(a.uses&&a.uses.perDay)u.perDay[a.id]=a.uses.perDay;if(a.recharge)u.ready[a.id]=true});
     if(OPT.prepared)(cb.setup||[]).forEach(f=>{u.flags[f]=true;const a=cb.actions.find(x=>x.sets===f);if(a&&a.uses&&a.uses.pool==="cannon"&&u.pools.cannon>0){u.pools.cannon--;st.cannon++}});
     u.threat=threat(u);return u}
@@ -2839,8 +2865,14 @@ function SIM_ENGINE(){
         if(u.hp<=0){if(u.side==="pc"&&OPT.deathSaves&&!u.stable&&!u.out){if(!deathSave(u))continue}else continue}
         if(u.cb.pools&&u.cb.pools.legendary)u.legPts=u.cb.pools.legendary;
         Object.keys(u.ready).forEach(id=>{if(!u.ready[id]){const a=actOf(u,id);if(d(6)>=a.recharge)u.ready[id]=true}});
+        u.turn={};
+        /* le preparazioni con azione bonus (ira, Sortilegio, Marchio del Cacciatore) vengono prima degli attacchi */
+        let bonusUsed=false;const pre=choose(u,"bonus");if(pre&&pre.a.kind==="setup"){perform(u,pre);bonusUsed=true}
         const ch=choose(u,"action");if(ch)perform(u,ch);
-        const bo=choose(u,"bonus");if(bo)perform(u,bo);
+        /* Azione Impetuosa: un'altra azione, appena possibile (non con «Prudente») */
+        if(ch&&u.pools.surge>0&&OPT.resources!=="none"&&foes(u).length){const c2=choose(u,"action");
+          if(c2){u.pools.surge--;u.st.res.surge=(u.st.res.surge||0)+1;log(`  ${u.name}: Azione Impetuosa!`);perform(u,c2)}}
+        const bo=bonusUsed?null:choose(u,"bonus");if(bo)perform(u,bo);
         legendary(u);
         const pcsUp=U.some(x=>x.side==="pc"&&alive(x)),monsUp=U.some(x=>x.side==="mon"&&alive(x));
         if(!monsUp){winner="pc";break}
@@ -2857,6 +2889,7 @@ function SIM_ENGINE(){
       agg.n++;agg[r.winner]++;agg.rounds+=r.rounds;agg.hist[r.rounds]=(agg.hist[r.rounds]||0)+1;
       r.units.forEach(u=>{const a=agg.units[u.key]||(agg.units[u.key]={name:u.name,side:u.side,dealt:0,taken:0,down:0,died:0,slots:{},pact:0,cannon:0,uses:{}});
         a.dealt+=u.st.dealt;a.taken+=u.st.taken;a.down+=u.st.down;a.died+=u.st.died;a.pact+=u.st.pact;a.cannon+=u.st.cannon;
+        a.res=a.res||{};for(const k in u.st.res)a.res[k]=(a.res[k]||0)+u.st.res[k];
         for(const k in u.st.slots)a.slots[k]=(a.slots[k]||0)+u.st.slots[k];
         for(const k in u.st.uses)a.uses[k]=(a.uses[k]||0)+u.st.uses[k]})}
     return agg}
@@ -2867,7 +2900,8 @@ function SIM_ENGINE(){
     for(const k in b.hist)a.hist[k]=(a.hist[k]||0)+b.hist[k];
     for(const k in b.units){const x=a.units[k],y=b.units[k];if(!x){a.units[k]=y;continue}
       ["dealt","taken","down","died","pact","cannon"].forEach(f=>x[f]+=y[f]);
-      for(const s in y.slots)x.slots[s]=(x.slots[s]||0)+y.slots[s];for(const s in y.uses)x.uses[s]=(x.uses[s]||0)+y.uses[s]}
+      for(const s in y.slots)x.slots[s]=(x.slots[s]||0)+y.slots[s];for(const s in y.uses)x.uses[s]=(x.uses[s]||0)+y.uses[s];
+      x.res=x.res||{};for(const s in (y.res||{}))x.res[s]=(x.res[s]||0)+y.res[s]}
     return a}
   return{runMany,example,merge,ABIL_SH}}
 /* ---- finestra "Simula": party dal roster, mostri dall'incontro, opzioni, esecuzione in un Web Worker ---- */
@@ -2944,7 +2978,9 @@ function simReport(a,input,ex){
   const hist=Object.keys(a.hist).map(Number).sort((x,y)=>x-y).map(r=>`<div class="sim-bar" title="${a.hist[r]} combattimenti in ${r} round"><i style="height:${Math.max(4,Math.round(56*a.hist[r]/maxH))}px"></i><span>${r}</span></div>`).join("");
   const rows=Object.values(a.units).map(u=>{
     const sl=Object.keys(u.slots).sort().map(k=>`${k}°: ${avg(u.slots[k])}`).join(", ");
-    const res=[sl?"slot "+sl:"",u.pact?"patto "+avg(u.pact):"",u.cannon?"cannone "+avg(u.cannon):""].filter(Boolean).join(" · ");
+    const RES_IT={rage:"ira",ki:"ki",surge:"Azione Impetuosa",secondWind:"Recupero Energie",smite:"Punizioni"};
+    const named=Object.keys(u.res||{}).filter(k=>RES_IT[k]).map(k=>`${RES_IT[k]} ${avg(u.res[k])}`);
+    const res=[sl?"slot "+sl:"",u.pact?"patto "+avg(u.pact):"",u.cannon?"cannone "+avg(u.cannon):"",...named].filter(Boolean).join(" · ");
     return`<tr class="${u.side}"><td>${esc(u.name)}</td><td>${avg(u.dealt)}</td><td>${avg(u.taken)}</td><td>${u.side==="pc"?pct(u.down):"—"}</td><td>${u.side==="pc"?pct(u.died):pct(u.died)}</td><td>${res||"—"}</td></tr>`}).join("");
   return`<div class="sim-cards">
      <div class="sim-card win"><b>${pct(a.pc)}</b><span>vittorie del party</span></div>

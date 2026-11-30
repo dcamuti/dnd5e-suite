@@ -54,7 +54,16 @@ Il pulsante **Cerca** nella barra dei tool (da tastiera `/` oppure Ctrl+K) cerca
 Ogni PG salvato ha, accanto ai dati riassuntivi `st`, un profilo di combattimento `cb` (nei file esportati `_combat`): CA, PF, tiri salvezza, risorse e azioni con bonus e dadi già calcolati. Lo calcola il tool Schede PG (`combatProfile`), al salvataggio e a ogni apertura; servirà al simulatore degli Incontri, che così non deve conoscere le regole.
 
 - Incantesimi: solo quelli della tabella `SPELL_COMBAT` (trucchetti di danno, danni e cure dal 1° al 5° livello). Concentrazione continua e controllo non sono ancora modellati.
-- Privilegi: Attacco Extra e i pacchetti in `COMBAT_PKG` (per ora l'Artefice Artigliere).
+- Privilegi: Attacco Extra, i pacchetti di classe in `CLASS_PKG` e quelli di sottoclasse in `COMBAT_PKG`:
+  - Guerriero: Azione Impetuosa, Recupero Energie; Campione: critico con 19-20 (18-20 dal 15°);
+  - Barbaro: Ira (azione bonus, usi per livello, danni in più con armi da mischia di Forza, resistenza a contundenti/perforanti/taglienti), Critico Brutale;
+  - Ladro: Attacco Furtivo (una volta per turno, con armi accurate o a distanza, se un alleato è in piedi);
+  - Paladino: Punizione Divina (decisa dal simulatore secondo l'uso delle risorse) e Punizione Divina Migliorata;
+  - Monaco: Arti Marziali (dado per livello, anche sulle armi da monaco), colpo senz'armi bonus, Raffica di Colpi con il ki, colpi magici dal 6°;
+  - Warlock: Deflagrazione Agonizzante, Lama Assetata, Bevivita;
+  - Artefice Artigliere: Arma da Fuoco Arcana e Cannone Occulto;
+  - stili di combattimento Arcieria, Duellare, Combattere con Armi Possenti, Difesa (anche nella CA della scheda);
+  - Sortilegio e Marchio del Cacciatore: si preparano con l'azione bonus e uno slot, poi +1d6 a ogni colpo (la concentrazione non è simulata).
 - Il resto compare nella scheda, riquadro **Profilo di combattimento**, alla voce «Non simulati». Dallo stesso riquadro si escludono azioni, se ne aggiungono a mano e si indicano bonus fissi (CA, armi, attacchi con incantesimi), ad esempio per le infusioni attive. Queste scelte stanno nel PG, nel campo `combat`.
 
 Negli Incontri `monsterProfile(m)` produce lo stesso formato per i mostri del bestiario e per gli homebrew, leggendo il testo delle azioni: attacchi, TS con danni (con ricarica e usi al giorno), Multiattacco (ricostruito come sequenza di attacchi), reazioni e azioni leggendarie (anche «Fa un attacco con la coda»), resistenze e immunità (`bludgeoning:nm` = solo da armi non magiche). Controllo, incantesimi e azioni non riconosciute finiscono in `missing`. Un test controlla che resti riconosciuto almeno il 95% delle azioni con danni del bestiario.
@@ -65,6 +74,7 @@ Negli Incontri, il pulsante **📊 Simula** dell'incontro generato fa combattere
 
 - Il motore (`SIM_ENGINE`) è autonomo e gira in un Web Worker; se il browser non lo permette, gira nella pagina a blocchi. Con lo stesso seme e le stesse opzioni il risultato è identico.
 - Regole: iniziativa, attacchi contro CA (20 critico, 1 manca), TS con metà danni, resistenze, immunità e vulnerabilità (quelle «non magiche» valgono contro le armi dei PG, salvo l'opzione «armi magiche»), multiattacco, ricarica, usi al giorno, azioni leggendarie (3 punti per round, una alla fine del turno di un'altra creatura), slot e risorse dei PG, cure, PF temporanei, tiri contro la morte (opzionali) e morte sul colpo. Pareggio dopo 20 round.
+- Privilegi dei PG: Ira, Sortilegio e Marchio del Cacciatore si attivano con l'azione bonus prima di attaccare; Azione Impetuosa appena possibile; Recupero Energie sotto metà dei PF; Raffica di Colpi finché c'è ki; Punizione Divina sempre con «A tutto gas», solo sui critici con «Equilibrato», mai con «Prudente» (che non spende né slot né ki).
 - IA: ogni creatura sceglie l'azione con il danno atteso più alto (limitato ai PF del bersaglio), cura un alleato a terra o sotto il 25% dei PF, prepara il cannone se serve. Uso delle risorse: prudente, equilibrato (uno slot solo se rende almeno 1,5 volte l'opzione a volontà migliore) o a tutto gas. Bersagli: il più debole, casuale o il più pericoloso.
 - Non simulati: movimento e distanze, attacchi di opportunità e reazioni, concentrazione, controllo e condizioni, vantaggio e svantaggio, incantesimi lanciati a livello superiore (lo slot si spende ma il danno resta quello base). Le azioni non riconosciute di ogni creatura sono elencate nella finestra.
 - I PG partono con i PF massimi; i mostri con i PF medi del bestiario (o della variante élite/indebolita).
