@@ -622,9 +622,10 @@ dbMigrate();
 /* <<< COMUNE: storage */
 /* ================= DATABASE ================= */
 // asi: bonus fissi; flex:[[quante,valore],...] = bonus a scelta; dv: scurovisione
+// replaceAsi (sottorazza): i suoi bonus sostituiscono quelli della razza invece di sommarsi
 const RACES=[
 {n:"Human",src:"PHB",size:"Medium",spd:30,asi:{str:1,dex:1,con:1,int:1,wis:1,cha:1},traits:["Extra Language"],sub:[
- {n:"Variant Human",src:"PHB",asi:{},flex:[[2,1]],traits:["1 Skill a scelta","1 Feat a scelta"]}]},
+ {n:"Variant Human",src:"PHB",replaceAsi:true,asi:{},flex:[[2,1]],traits:["1 Skill a scelta","1 Feat a scelta"]}]},
 {n:"Dwarf",src:"PHB",size:"Medium",spd:25,dv:60,asi:{con:2},traits:["Dwarven Resilience (vantaggio vs veleno)","Dwarven Combat Training","Stonecunning","Tool Proficiency"],sub:[
  {n:"Hill Dwarf",src:"PHB",asi:{wis:1},traits:["Dwarven Toughness (+1 pf/liv)"]},
  {n:"Mountain Dwarf",src:"PHB",asi:{str:2},traits:["Dwarven Armor Training"]},
@@ -658,7 +659,7 @@ const RACES=[
  {n:"Mammon",src:"MToF",asi:{int:1},traits:["Legacy of Minauros"]},
  {n:"Mephistopheles",src:"MToF",asi:{int:1},traits:["Legacy of Cania"]},
  {n:"Zariel",src:"MToF",asi:{str:1},traits:["Legacy of Avernus"]},
- {n:"Feral (Variant)",src:"SCAG",asi:{dex:1},traits:["Variante: Devil's Tongue / Winged"]}]},
+ {n:"Feral (Variant)",src:"SCAG",replaceAsi:true,asi:{dex:2,int:1},traits:["Variante: Devil's Tongue / Winged"]}]},
 {n:"Dragonborn",src:"PHB",size:"Medium",spd:30,asi:{str:2,cha:1},traits:["Draconic Ancestry","Breath Weapon","Damage Resistance (tipo del drago)"],sub:[
  {n:"Chromatic",src:"FTD",asi:{},flex:[[1,2],[1,1]],traits:["Chromatic Warding","Breath Weapon potenziato"]},
  {n:"Metallic",src:"FTD",asi:{},flex:[[1,2],[1,1]],traits:["Metallic Breath Weapon"]},
@@ -2477,7 +2478,14 @@ function sanitizeChar(){
     for(const k in C.copts){const g=gs.find(x=>x.id===k);
       if(!g){delete C.copts[k];continue}
       C.copts[k]=C.copts[k].filter(n=>g.pool.some(p=>p[0]===n))}}
+  clampPlayHp(C);
 }
+/* PF attuali oltre il massimo (es. dopo una correzione del calcolo): il PG torna semplicemente a PF pieni */
+function clampPlayHp(data){if(!data||!data.race||!data.cls||!data.play||data.play.hp==null)return false;
+  const saved=C;C=data;
+  try{const m=hpOf(finalScores());if(typeof m==="number"&&data.play.hp>m){data.play.hp=null;return true}}catch(e){}
+  finally{C=saved}
+  return false}
 function refreshView(){
   if($("wizardView").style.display==="block"){
     if(C){if(!C.race)step=0;else if(!C.cls&&step>1)step=1;}
@@ -2669,13 +2677,15 @@ function raceObj(){return RACES.find(r=>r.n===C.race)}
 function subObj(){const r=raceObj();return r&&r.sub?r.sub.find(s=>s.n===C.sub):null}
 function clsObj(){return CLASSES.find(c=>c.n===C.cls)}
 function bgObj(){return BACKGROUNDS.find(b=>b.n===C.bg)}
+/* bonus fissi di razza e sottorazza che valgono davvero: una sottorazza con replaceAsi (Umano Variante, Tiefling Ferino)
+   prende il posto dei bonus della razza; altrimenti si sommano */
+function raceAsiParts(){const r=raceObj(),s=subObj();
+  if(s&&s.replaceAsi)return[s.asi||{}];
+  return[(r&&r.asi)||{},(s&&s.asi)||{}]}
+function raceFixedBonus(a){return raceAsiParts().reduce((t,o)=>t+(o[a]||0),0)}
 function finalScores(){
   const f={};ABILS.forEach(a=>f[a]=C.base[a]||8);
-  const r=raceObj(),s=subObj();
-  if(!(C&&C.customOrigin)){
-    if(r)for(const a in (r.asi||{}))f[a]+=r.asi[a];
-    if(s)for(const a in (s.asi||{}))f[a]+=s.asi[a];
-  }
+  if(!(C&&C.customOrigin))raceAsiParts().forEach(o=>{for(const a in o)if(f[a]!==undefined)f[a]+=o[a]});
   const fx=flexGroups();
   fx.forEach((g,i)=>{const pick=C.flexPick[i];if(pick&&f[pick]!==undefined)f[pick]+=g[1]});
   const featPlus=(name,ab)=>{if(name&&ab&&FEAT_ASI[name]&&FEAT_ASI[name].includes(ab))f[ab]=Math.min(20,f[ab]+1)};
@@ -2689,9 +2699,9 @@ function finalScores(){
 function flexGroups(){ // espande [[2,1]] in gruppi singoli [[1,1],[1,1]]
   const r=raceObj(),s=subObj();let out=[];
   if(C&&C.customOrigin){ // Origine personalizzata (Tasha): i bonus fissi diventano liberamente assegnabili
-    [(r&&r.asi)||{},(s&&s.asi)||{}].forEach(o=>{for(const a in o)out.push([1,o[a]])});
+    raceAsiParts().forEach(o=>{for(const a in o)out.push([1,o[a]])});
   }
-  [(r&&r.flex)||[],(s&&s.flex)||[]].forEach(fl=>fl.forEach(g=>{for(let i=0;i<g[0];i++)out.push([1,g[1]])}));
+  [(s&&s.replaceAsi?[]:(r&&r.flex))||[],(s&&s.flex)||[]].forEach(fl=>fl.forEach(g=>{for(let i=0;i<g[0];i++)out.push([1,g[1]])}));
   return out;
 }
 function speedOf(){const s=subObj();return (s&&s.spd)||raceObj().spd}
@@ -2788,7 +2798,7 @@ function stRace(){
   if(r){h+=`<div style="margin-top:16px"><b style="color:var(--gold-l)">${rN(r.n)}</b> — Taglia ${r.size}, Velocità ${r.spd} ft${r.dv?", Scurovisione "+r.dv+" ft":""}<div class="chipbar">${r.traits.map(t=>`<span class="tag" title="${(traitDet(t)||"").replace(/"/g,"&quot;")}">${trN(t)}</span>`).join("")}</div>`;
     const subs=subsAvail(r);
     if(subs&&subs.length){h+=`<h3 style="margin-top:10px;color:var(--gold-l)">Sottorazza</h3><div class="grid cols3" style="margin-top:8px">`;
-      subs.forEach(s=>{const asi=Object.entries(s.asi||{}).map(([a,v])=>`${ABIL_IT[a].slice(0,3)} +${v}`).join(", ")||(s.flex?"bonus a scelta":"");
+      subs.forEach(s=>{const asi=(Object.entries(s.asi||{}).map(([a,v])=>`${ABIL_IT[a].slice(0,3)} +${v}`).join(", ")||(s.flex?"bonus a scelta":""))+(s.replaceAsi?" (al posto dei bonus della razza)":"");
         h+=`<div class="card ${C.sub===s.n?"sel":""}" onclick="C.sub=${jsa(s.n)};renderStep()"><div class="csrc">${s.src}</div><div class="cname">${rN(s.n)}</div><div class="cinfo">${asi} · ${s.traits.map(trN).join("; ")}</div></div>`});
       h+=`</div>`}
     h+=`</div>`}
@@ -2851,9 +2861,9 @@ function stAbil(){
    <span class="chip ${C.hpMode==="roll"?"sel":""}" onclick="C.hpMode='roll';rollHp();renderStep()">Tirati 🎲</span>
    ${C.hpMode==="roll"?`<button class="btn small" onclick="rollHp();renderStep()">↻ Ritira</button> <span style="font-size:.78rem;color:var(--muted)">Tiri: ${(C.hpRolls||[]).join(", ")||"—"}</span>`:""}</div>`;
   h+=`<div class="abil-grid">`;
-  const fin=finalScores(),r=raceObj(),s=subObj();
+  const fin=finalScores();
   ABILS.forEach(a=>{
-    const rb=((r&&r.asi&&r.asi[a])||0)+((s&&s.asi&&s.asi[a])||0);
+    const rb=C.customOrigin?0:raceFixedBonus(a);
     let sel="";
     if(C.method==="pb"){sel=`<select onchange="C.base['${a}']=+this.value;renderStep()">${[8,9,10,11,12,13,14,15].map(v=>`<option ${C.base[a]===v?"selected":""}>${v}</option>`).join("")}</select>`}
     else{const opts=[...new Set(C.pool)].sort((x,y)=>y-x);
@@ -4037,9 +4047,10 @@ applyHB();
 srcBadge();
 /* ================= INTEGRAZIONE SUITE ================= */
 /* statistiche pronte (CA, PF, livello…) salvate accanto a ogni PG: le leggono tracker e diario,
-   che non contengono le regole di calcolo. Ricalcolate a ogni apertura del tool. */
+   che non contengono le regole di calcolo. Ricalcolate a ogni apertura del tool, così una correzione delle regole
+   (es. bonus razziali) arriva anche ai PG già salvati; PF attuali rimasti oltre il nuovo massimo tornano a "pieni". */
 function refreshRosterStats(){const list=roster();if(!list.length)return;
-  list.forEach(it=>{if(it&&it.data)it.st=partyStats(it.data)});dbSet("chars",list)}
+  list.forEach(it=>{if(it&&it.data){clampPlayHp(it.data);it.st=partyStats(it.data)}});dbSet("chars",list)}
 refreshRosterStats();
 /* il tracker può aggiornare PF, PF temporanei, condizioni e TS contro morte dei PG (con conferma del DM):
    se quel PG è aperto qui, lo stato di gioco viene allineato senza toccare le altre modifiche */
@@ -4062,7 +4073,7 @@ function checkLvupHash(){const m=/^#lvup=([\w-]+)(?:&to=(\d+))?/.exec(location.h
   startWizard(true);step=1;renderStep()}
 (function(){const b=$("langBadge");if(b)b.textContent=LANG.toUpperCase()})();
 (function(){const dr=dbGet("draft",null);
-  if(dr&&typeof dr==="object"&&(dr.race||dr.cls)){C=dr;
+  if(dr&&typeof dr==="object"&&(dr.race||dr.cls)){C=dr;clampPlayHp(C);
     const rb=$("resumeBtn");if(rb){rb.style.display="";rb.textContent="▶ Riprendi: "+(dr.name||rN(dr.race||"")||"bozza")}
     pullPlaySync()}})();
 /* aperto da un collegamento ↗ (es. un token sulla mappa): mostra la scheda del PG */
