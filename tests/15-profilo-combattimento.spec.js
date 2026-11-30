@@ -58,7 +58,8 @@ test("Attacco Extra, scaling dei trucchetti, slot del warlock e incantesimi di l
   expect(act(wiz, "s:Fireball")).toMatchObject({ kind: "save", save: "dex", dc: 14, half: true, area: "sphere20", targets: 3, uses: { pool: "slots", lv: 3 } });
   expect(act(wiz, "s:Fireball").dmg[0].d).toBe("8d6");
   expect(act(wiz, "s:Magic Missile")).toMatchObject({ kind: "auto", repeat: 3, dmg: [{ d: "1d4", b: 1, t: "force" }] });
-  expect(wiz.missing).toContain("Scudo");
+  expect(wiz.react.shield).toEqual({ pool: "slots", lv: 1 });   /* Scudo è una reazione, non un'azione */
+  expect(wiz.missing).not.toContain("Scudo");
 
   /* warlock 11: Deflagrazione Occulta a 3 raggi; Rimprovero Infernale lanciato con gli slot del patto (5°) */
   const wl = await prof(page, pc("Warlock", 11, { mag: { Warlock: { cants: ["Eldritch Blast"], spl: ["Hellish Rebuke"], sec: [] } } }));

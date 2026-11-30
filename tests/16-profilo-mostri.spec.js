@@ -60,7 +60,7 @@ test("casi campione: attacchi, multiattacco, soffio con ricarica, azioni leggend
   const lich = await get("Lich");
   expect(lich.res).toEqual(["cold", "lightning", "necrotic"]);
   expect(lich.imm).toEqual(["poison", "bludgeoning:nm", "piercing:nm", "slashing:nm"]);
-  expect(lich.missing).toContain("Incantesimi");
+  expect(lich.missing.some(m => m.startsWith("Incantesimi non simulati"))).toBe(true);
 
   /* "Tre attacchi in mischia: uno coi serpenti e due con la spada corta. Oppure due attacchi a distanza." */
   const med = await get("Medusa");

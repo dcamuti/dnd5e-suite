@@ -103,7 +103,9 @@ test("incantesimi nuovi, incantesimi sempre preparati delle sottoclassi e caratt
   expect(art.gr).toEqual(["Shield", "Thunderwave", "Scorching Ray", "Shatter", "Fireball", "Wind Wall"]);
   const fb = art.cb.actions.find(a => a.id === "s:Fireball");
   expect(fb.dmg.map(d => d.d)).toEqual(["8d6", "1d8"]);   // Arma da Fuoco Arcana
-  expect(art.cb.missing).toEqual(expect.arrayContaining(["Scudo", "Muro di Vento"]));
+  expect(art.cb.missing).toContain("Muro di Vento");
+  expect(art.cb.missing).not.toContain("Scudo");   // Scudo è una reazione simulata
+  expect(art.cb.react.shield).toEqual({ pool: "slots", lv: 1 });
   const spores = await withPc(page, { cls: "Druid", subclass: "Circle of Spores", level: 5 }, () => grantedSpells(entries()[0]).spells);
   expect(spores).toEqual(["Blindness/Deafness", "Gentle Repose", "Animate Dead", "Gaseous Form"]);
 
