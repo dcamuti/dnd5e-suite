@@ -119,6 +119,28 @@ table.lst tr.mrow:hover{background:#2c2216}
 /* modali */
 .modal{display:none; position:fixed; inset:0; background:rgba(10,7,4,.75); backdrop-filter:blur(3px); z-index:50; align-items:center; justify-content:center; padding:20px}
 .modal-box{background:linear-gradient(170deg,#261d12,#1d150c); border:1px solid #6a521f; border-radius:16px; max-width:780px; width:100%; max-height:88vh; overflow-y:auto; padding:24px; box-shadow:0 20px 60px rgba(0,0,0,.7); animation:fadeUp .22s ease}
+.sim-box{max-width:900px}
+.sim-box h3{font-family:var(--font-display); color:var(--gold-l); font-size:.9rem; margin:14px 0 6px}
+.sim-row{display:flex; gap:10px; align-items:flex-start; padding:6px 10px; border:1px solid var(--border); border-radius:9px; margin-bottom:5px}
+.sim-row.off{opacity:.55}
+.sim-sub{color:var(--muted); font-size:.8rem}
+.sim-miss{color:#c9a46a; font-size:.75rem; margin-top:2px}
+.sim-opts{display:flex; flex-wrap:wrap; gap:4px 12px}
+.sim-chk{display:block; font-size:.85rem; margin:4px 0; cursor:pointer}
+.sim-cards{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 8px}
+.sim-card{flex:1 1 120px; border:1px solid var(--border); border-radius:10px; padding:8px 10px; display:flex; flex-direction:column; gap:3px}
+.sim-card b{font-size:1.4rem; color:var(--gold-l)}
+.sim-card span{font-size:.75rem; color:var(--muted)}
+.sim-card.win b{color:#7fc97f}
+.sim-card.lose b{color:#e07a6a}
+.sim-hist{display:flex; align-items:flex-end; gap:3px; height:76px; margin:6px 0 10px}
+.sim-bar{display:flex; flex-direction:column; align-items:center; justify-content:flex-end; font-size:.65rem; color:var(--muted); height:100%}
+.sim-bar i{display:block; width:16px; background:var(--gold); border-radius:3px 3px 0 0}
+.sim-tab{width:100%; border-collapse:collapse; font-size:.82rem; margin-bottom:6px}
+.sim-tab th,.sim-tab td{padding:4px 6px; border-bottom:1px solid var(--border); text-align:right}
+.sim-tab th:first-child,.sim-tab td:first-child,.sim-tab td:last-child,.sim-tab th:last-child{text-align:left}
+.sim-tab tr.pc td:first-child{color:var(--gold-l)}
+.sim-log pre{white-space:pre-wrap; font-size:.76rem; max-height:320px; overflow:auto; background:#160f08; padding:8px; border-radius:8px}
 .modal-box.sbbox{background:transparent; border:none; box-shadow:none; padding:0; max-width:660px}
 .modal-box h2{color:var(--gold-l); font-size:1.2rem; margin-bottom:10px}
 .src-item{display:flex; align-items:center; gap:9px; background:linear-gradient(160deg,#2e2417,#251c11); border:1px solid var(--border); border-radius:9px; padding:9px 11px; cursor:pointer; transition:all .14s; font-size:.83rem; margin-bottom:6px}
@@ -358,6 +380,7 @@ select,input,textarea,.fld{max-width:100%}
       </div>
       <div class="toolbar">
         <button class="btn gold" onclick="encToTracker()">🗡 Invia al tracker</button>
+        <button class="btn" onclick="openSim()" title="Simula molti combattimenti tra il party salvato e questo incontro">📊 Simula</button>
         <button class="btn" id="reGenBtn" onclick="genEnc()">🎲 Rigenera</button>
         <span class="sep"></span>
         <button class="btn" onclick="openTreasure()">💰 Tesoro</button>
@@ -531,6 +554,14 @@ select,input,textarea,.fld{max-width:100%}
    <div class="hint" style="color:var(--muted);font-size:.85rem;margin-bottom:10px">Letti dal Generatore Schede in questo browser, con PF attuali, PF temporanei e condizioni. A fine combattimento potrai riportare sulle schede lo stato aggiornato.</div>
    <div id="rosterList"></div>
    <div class="toolbar"><button class="btn gold" onclick="rosterAdd()">➕ Aggiungi al tracker</button><button class="btn" onclick="closeRoster()">Chiudi</button></div>
+  </div>
+</div>
+<!-- modale simulatore -->
+<div class="modal" id="simModal" onclick="if(event.target===this)closeSim()">
+  <div class="modal-box sim-box"><h2>📊 Simulatore di combattimento</h2>
+   <div class="hint">Simula molti combattimenti tra i PG salvati e questo incontro, con le regole e i limiti descritti qui sotto. Nessun movimento né posizionamento; le azioni non simulate di ogni creatura sono indicate.</div>
+   <div id="simBody"></div>
+   <div class="toolbar"><button class="btn" onclick="closeSim()">Chiudi</button></div>
   </div>
 </div>
 <!-- modale incontri salvati -->
@@ -2648,6 +2679,284 @@ const pcCondIn=a=>(Array.isArray(a)?a:[]).map(c=>c==="Concentrazione"?"Conc.":c)
 const pcCondOut=(trk,old)=>{const mapped=(trk||[]).map(c=>c==="Conc."?"Concentrazione":c);
   const keep=(Array.isArray(old)?old:[]).filter(c=>c!=="Concentrazione"&&!CONDS.includes(c));return[...mapped,...keep]};
 function charRoster(){return dbGet("chars",[]).filter(it=>it&&it.id&&it.data)}
+/* ================= SIMULATORE DI COMBATTIMENTO =================
+   SIM_ENGINE è autonomo (niente variabili esterne): gira sia qui sia dentro un Web Worker, dove viene ricostruito dal suo testo.
+   Riceve i profili di combattimento già calcolati (cb dei PG, monsterProfile dei mostri) e simula N combattimenti.
+   Regole e semplificazioni sono quelle descritte nel README (sezione Simulatore). */
+function SIM_ENGINE(){
+  /* casualità con seme (stesso algoritmo di mkRng del motore comune) */
+  function mkRng(seed){let a=0;const s=String(seed);for(let i=0;i<s.length;i++)a=(Math.imul(a^s.charCodeAt(i),2654435761)+i)>>>0;
+    return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+  let R=Math.random;
+  const d=n=>1+Math.floor(R()*n);
+  const ABIL_SH={str:"For",dex:"Des",con:"Cos",int:"Int",wis:"Sag",cha:"Car"};
+  const parseDice=s=>{const m=/^(\d+)d(\d+)$/.exec(s||"");return m?[+m[1],+m[2]]:null};
+  const avgPart=p=>{const x=parseDice(p.d);return(x?x[0]*(x[1]+1)/2:0)+(+p.b||0)};
+  const rollPart=(p,crit)=>{const x=parseDice(p.d);let t=+p.b||0;if(x){const n=x[0]*(crit?2:1);for(let i=0;i<n;i++)t+=d(x[1])}return t};
+  /* moltiplicatore per resistenze/immunità/vulnerabilità; ":nm" = solo armi non magiche */
+  function typeMul(target,t,nonMagic){if(!t)return 1;const has=l=>l.includes(t)||(nonMagic&&l.includes(t+":nm"));
+    if(has(target.cb.imm||[]))return 0;let k=1;if(has(target.cb.res||[]))k*=.5;if(has(target.cb.vul||[]))k*=2;return k}
+  const isNonMagic=(u,a)=>u.side==="pc"&&a.from==="weapon"&&!OPT.pcMagic;
+  let OPT={},U=[],LOG=null,ROUND=0;
+  const log=s=>{if(LOG)LOG.push(s)};
+  const alive=u=>!u.dead&&u.hp>0;
+  const foes=u=>U.filter(x=>x.side!==u.side&&alive(x));
+  const friends=u=>U.filter(x=>x.side===u.side&&!x.dead);
+  const actOf=(u,id)=>u.cb.actions.find(a=>a.id===id);
+  /* ---- probabilità e danno atteso ---- */
+  const pHit=(toHit,ac)=>Math.min(.95,Math.max(.05,(21-(ac-toHit))/20));
+  const pFail=(dc,save)=>Math.min(1,Math.max(0,(dc-1-save)/20));
+  /* danno atteso contro un bersaglio, al massimo i suoi PF rimasti (inutile sprecare uno slot per finire un goblin) */
+  function evVs(u,a,t){return Math.min(evRaw(u,a,t),Math.max(1,t.hp+t.thp))}
+  function evRaw(u,a,t){
+    if(a.kind==="attack"){const p=pHit(a.toHit,t.cb.ac);let ev=0;
+      a.dmg.forEach((pt,i)=>{const crit=parseDice(pt.d)?avgPart({d:pt.d,b:0})*.05:0;ev+=(p*avgPart(pt)+crit)*typeMul(t,pt.t,isNonMagic(u,a))*(pt.once&&i?1/(a.repeat||1):1)});
+      return ev*(a.repeat||1)}
+    if(a.kind==="save"){const pf=pFail(a.dc,(t.cb.saves||{})[a.save]||0),k=pf+(a.half?(1-pf)*.5:0);
+      return a.dmg.reduce((s,pt)=>s+avgPart(pt)*k*typeMul(t,pt.t,false),0)*(a.repeat||1)}
+    if(a.kind==="auto")return a.dmg.reduce((s,pt)=>s+avgPart(pt)*typeMul(t,pt.t,false),0)*(a.repeat||1);
+    return 0}
+  function evMulti(u,a,t){return(a.seq||[]).reduce((s,x)=>{const r=actOf(u,x.ref);return s+(r?evVs(u,r,t)*x.n:0)},0)}
+  /* ---- scelta del bersaglio ---- */
+  function threat(u){return Math.max(0,...u.cb.actions.filter(a=>a.cost==="action").map(a=>a.kind==="multi"?(a.seq||[]).reduce((s,x)=>{const r=actOf(u,x.ref);return s+(r?r.dmg.reduce((t,p)=>t+avgPart(p),0)*x.n*(r.repeat||1):0)},0):a.dmg.reduce((t,p)=>t+avgPart(p),0)*(a.repeat||1)))}
+  function pickTarget(u,exclude){const l=foes(u).filter(x=>!(exclude||[]).includes(x));if(!l.length)return null;
+    const pol=u.side==="pc"?OPT.pcTarget:OPT.monTarget;
+    if(pol==="weak")return l.reduce((b,x)=>x.hp<b.hp?x:b);
+    if(pol==="threat")return l.reduce((b,x)=>x.threat>b.threat?x:b);
+    return l[Math.floor(R()*l.length)]}
+  /* ---- risorse ---- */
+  function slotFor(u,a){const us=a.uses;if(!us)return{ok:true};
+    if(us.pool==="slots"){const sl=u.slots;for(let lv=us.lv;lv<=sl.length;lv++)if(sl[lv-1]>0)return{ok:true,pay:()=>{sl[lv-1]--;u.st.slots[lv]=(u.st.slots[lv]||0)+1}};return{ok:false}}
+    if(us.pool==="pact"){return u.pact>0?{ok:true,pay:()=>{u.pact--;u.st.pact++}}:{ok:false}}
+    if(us.pool==="cannon"){if(u.pools.cannon>0)return{ok:true,pay:()=>{u.pools.cannon--;u.st.cannon++}};
+      if(us.alt==="slots"&&OPT.resources!=="none"){for(let lv=1;lv<=u.slots.length;lv++)if(u.slots[lv-1]>0)return{ok:true,pay:()=>{u.slots[lv-1]--;u.st.slots[lv]=(u.st.slots[lv]||0)+1;u.st.cannon++}}}
+      return{ok:false}}
+    if(us.perDay){return(u.perDay[a.id]||0)>0?{ok:true,pay:()=>{u.perDay[a.id]--}}:{ok:false}}
+    return{ok:true}}
+  const spendsSlot=a=>a.uses&&(a.uses.pool==="slots"||a.uses.pool==="pact");
+  /* ---- scelta dell'azione: il danno atteso più alto, con cure e preparazioni ---- */
+  function candidates(u,cost){return u.cb.actions.filter(a=>{
+    if(a.cost!==cost||a.off)return false;
+    if(a.needs&&!u.flags[a.needs])return false;
+    if(a.kind==="setup"&&u.flags[a.sets])return false;
+    if(a.recharge&&!u.ready[a.id])return false;
+    if(spendsSlot(a)&&OPT.resources==="none")return false;
+    if(!["attack","save","auto","multi","heal","thp","setup"].includes(a.kind))return false;
+    return slotFor(u,a).ok})}
+  function choose(u,cost){const c=candidates(u,cost);if(!c.length)return null;
+    const fr=friends(u);
+    const needHeal=fr.filter(x=>x.hp<=0||x.hp<=x.maxHp*.25).sort((x,y)=>x.hp-y.hp);
+    const heals=c.filter(a=>a.kind==="heal");
+    if(needHeal.length&&heals.length){const h=heals.sort((x,y)=>(x.cost==="bonus"?-1:1)-(y.cost==="bonus"?-1:1))[0];return{a:h,heal:needHeal[0]}}
+    const setup=c.find(a=>a.kind==="setup");
+    if(setup&&u.cb.actions.some(x=>x.needs===setup.sets))return{a:setup};
+    const t0=pickTarget(u);if(!t0)return null;
+    const nFoes=foes(u).length;
+    const score=a=>{if(a.kind==="multi")return evMulti(u,a,t0);
+      if(a.kind==="thp")return .3*a.dmg.reduce((s,p)=>s+avgPart(p),0)*(a.repeat||1)*fr.filter(alive).length;
+      if(a.kind==="heal"||a.kind==="setup")return-1;
+      const n=typeof a.targets==="number"?Math.min(a.targets,nFoes):1;return evVs(u,a,t0)*n};
+    let best=null,bestV=0;const atWill=Math.max(0,...c.filter(a=>!spendsSlot(a)).map(score));
+    c.forEach(a=>{let v=score(a);
+      if(spendsSlot(a)&&OPT.resources==="balanced"&&v<atWill*1.5)v=-1;
+      if(v>bestV){best=a;bestV=v}});
+    return best?{a:best,t:t0}:null}
+  /* ---- applicazione di danni e cure ---- */
+  /* danni effettivi: le statistiche contano solo i PF davvero tolti (niente eccesso oltre lo 0) */
+  function hurt(src,t,amount,crit){if(amount<=0||!alive(t)&&t.side!=="pc")return;
+    if(t.thp){const a=Math.min(t.thp,amount);t.thp-=a;amount-=a}
+    const eff=Math.min(amount,Math.max(0,t.hp));src.st.dealt+=eff;t.st.taken+=eff;
+    if(t.hp<=0&&t.side==="pc"&&!t.dead){t.ds.f+=crit?2:1;if(t.ds.f>=3){t.dead=true;t.st.died=1;log(`  ${t.name} muore.`)}return}
+    t.hp-=amount;
+    if(t.hp<=0){
+      if(t.side==="pc"){const over=-t.hp;t.hp=0;t.st.down=1;
+        if(over>=t.maxHp){t.dead=true;t.st.died=1;log(`  ${t.name} muore sul colpo.`)}
+        else if(!OPT.deathSaves){t.out=true;log(`  ${t.name} è a terra.`)}
+        else{t.ds={s:0,f:0};log(`  ${t.name} è a terra.`)}}
+      else{t.dead=true;t.st.died=1;log(`  ${t.name} è morto.`)}}}
+  function heal(src,t,amount){if(t.dead)return;if(t.hp<=0){t.hp=0;t.ds={s:0,f:0};t.out=false;t.stable=false;log(`  ${t.name} si rialza.`)}
+    t.hp=Math.min(t.maxHp,t.hp+amount)}
+  function rollDmg(u,a,t,crit,first){let tot=0;
+    a.dmg.forEach(pt=>{if(pt.once&&!first)return;tot+=Math.floor(rollPart(pt,crit)*typeMul(t,pt.t,isNonMagic(u,a)))});return tot}
+  /* un attacco singolo (anche come pezzo di un multiattacco) */
+  function attack(u,a,t,first){if(!t||!alive(t))t=pickTarget(u);if(!t)return;
+    const r=d(20),crit=r===20,hit=crit||(r!==1&&r+a.toHit>=t.cb.ac);
+    if(!hit){log(`  ${u.name}: ${a.name} contro ${t.name} — manca (${r}+${a.toHit}).`);return}
+    const dm=rollDmg(u,a,t,crit,first);log(`  ${u.name}: ${a.name} contro ${t.name} — ${crit?"critico! ":""}${dm} danni.`);hurt(u,t,dm,crit)}
+  function perform(u,ch){const a=ch.a;u.st.uses[a.id]=(u.st.uses[a.id]||0)+1;
+    const pay=slotFor(u,a);if(pay.pay)pay.pay();
+    if(a.recharge)u.ready[a.id]=false;
+    effect(u,ch)}
+  function effect(u,ch){const a=ch.a;
+    if(a.kind==="setup"){u.flags[a.sets]=true;log(`  ${u.name}: ${a.name}.`);return}
+    if(a.kind==="heal"){const tg=[ch.heal,...friends(u).filter(x=>x!==ch.heal&&x.hp<x.maxHp)].slice(0,a.targets||1);
+      tg.forEach(t=>{const v=a.dmg.reduce((s,p)=>s+rollPart(p,false),0);log(`  ${u.name}: ${a.name} su ${t.name} — +${v} PF.`);heal(u,t,v)});return}
+    if(a.kind==="thp"){for(let k=0;k<(a.repeat||1);k++){const v=a.dmg.reduce((s,p)=>s+rollPart(p,false),0);friends(u).filter(alive).forEach(t=>{t.thp=Math.max(t.thp,v)});log(`  ${u.name}: ${a.name} — ${v} PF temporanei agli alleati.`)}return}
+    if(a.kind==="multi"){let t=ch.t;(a.seq||[]).forEach(x=>{const r=actOf(u,x.ref);if(!r)return;for(let k=0;k<x.n;k++){if(!t||!alive(t))t=pickTarget(u);attack(u,r,t,true)}});return}
+    if(a.kind==="attack"){let t=ch.t;for(let k=0;k<(a.repeat||1);k++){if(!t||!alive(t))t=pickTarget(u);attack(u,a,t,k===0)}return}
+    for(let k=0;k<(a.repeat||1);k++){   /* save / auto: un tiro di danni per tutti i bersagli dell'area */
+      const n=typeof a.targets==="number"?a.targets:1,tg=[];let t=ch.t&&alive(ch.t)?ch.t:pickTarget(u);
+      while(t&&tg.length<n){tg.push(t);const l=foes(u).filter(x=>!tg.includes(x));t=l.length?l[Math.floor(R()*l.length)]:null}
+      if(!tg.length)return;
+      const base=a.dmg.map(pt=>rollPart(pt,false));
+      tg.forEach(t=>{let k2=1,txt="";
+        if(a.kind==="save"){const r=d(20)+((t.cb.saves||{})[a.save]||0),ok=r>=a.dc;k2=ok?(a.half?.5:0):1;txt=ok?" (TS riuscito)":" (TS fallito)"}
+        const dm=a.dmg.reduce((s,pt,i)=>s+Math.floor(Math.floor(base[i]*k2)*typeMul(t,pt.t,false)),0);
+        log(`  ${u.name}: ${a.name} su ${t.name}${txt} — ${dm} danni.`);hurt(u,t,dm,false)})}}
+  /* azione leggendaria alla fine del turno di un'altra creatura */
+  function legendary(after){U.forEach(m=>{if(m===after||!alive(m)||!m.legPts)return;
+    const opts=m.cb.actions.filter(a=>a.cost==="legendary"&&(a.legCost||1)<=m.legPts);if(!opts.length)return;
+    const t=pickTarget(m);if(!t)return;
+    const val=a=>{const r=a.kind==="ref"?actOf(m,a.ref):a;return r?evVs(m,r,t)/(a.legCost||1):0};
+    const a=opts.reduce((b,x)=>val(x)>val(b)?x:b);if(val(a)<=0)return;
+    m.legPts-=a.legCost||1;m.st.uses[a.id]=(m.st.uses[a.id]||0)+1;
+    const r=a.kind==="ref"?actOf(m,a.ref):a;if(!r)return;
+    log(`  (leggendaria) ${m.name}: ${a.name}`);
+    if(r.kind==="attack")attack(m,r,t,true);else effect(m,{a:r,t})})}
+  function deathSave(u){const r=d(20);
+    if(r===20){u.hp=1;u.ds={s:0,f:0};log(`  ${u.name}: TS contro la morte 20, si rialza con 1 PF.`);return true}
+    if(r===1)u.ds.f+=2;else if(r>=10)u.ds.s++;else u.ds.f++;
+    if(u.ds.f>=3){u.dead=true;u.st.died=1;log(`  ${u.name}: TS contro la morte falliti, muore.`)}
+    else if(u.ds.s>=3){u.stable=true;log(`  ${u.name}: stabile, ma fuori combattimento.`)}
+    return false}
+  function makeUnit(cb,side,i){const st={dealt:0,taken:0,down:0,died:0,slots:{},pact:0,cannon:0,uses:{}};
+    const u={cb,side,name:cb.name+(cb._tag||""),key:side+i,hp:cb.hpM,maxHp:cb.hpM,thp:0,dead:false,out:false,stable:false,ds:{s:0,f:0},
+      slots:(cb.pools&&cb.pools.slots||[]).slice(),pact:(cb.pools&&cb.pools.pact&&cb.pools.pact.n)||0,
+      pools:{cannon:(cb.pools&&cb.pools.cannon)||0},perDay:{},flags:{},ready:{},legPts:(cb.pools&&cb.pools.legendary)||0,st};
+    cb.actions.forEach(a=>{if(a.uses&&a.uses.perDay)u.perDay[a.id]=a.uses.perDay;if(a.recharge)u.ready[a.id]=true});
+    if(OPT.prepared)(cb.setup||[]).forEach(f=>{u.flags[f]=true;const a=cb.actions.find(x=>x.sets===f);if(a&&a.uses&&a.uses.pool==="cannon"&&u.pools.cannon>0){u.pools.cannon--;st.cannon++}});
+    u.threat=threat(u);return u}
+  /* un combattimento completo */
+  function fight(party,enemies,withLog){
+    LOG=withLog?[]:null;U=[...party.map((c,i)=>makeUnit(c,"pc",i)),...enemies.map((c,i)=>makeUnit(c,"mon",i))];
+    U.forEach(u=>{u.init=d(20)+(u.cb.init||0);u.tb=R()});
+    U.sort((a,b)=>b.init-a.init||(b.cb.init||0)-(a.cb.init||0)||a.tb-b.tb);
+    log("Iniziativa: "+U.map(u=>`${u.name} ${u.init}`).join(", "));
+    let winner=null;
+    for(ROUND=1;ROUND<=OPT.maxRounds&&!winner;ROUND++){log(`— Round ${ROUND} —`);
+      for(const u of U){
+        if(u.dead)continue;
+        if(u.hp<=0){if(u.side==="pc"&&OPT.deathSaves&&!u.stable&&!u.out){if(!deathSave(u))continue}else continue}
+        if(u.cb.pools&&u.cb.pools.legendary)u.legPts=u.cb.pools.legendary;
+        Object.keys(u.ready).forEach(id=>{if(!u.ready[id]){const a=actOf(u,id);if(d(6)>=a.recharge)u.ready[id]=true}});
+        const ch=choose(u,"action");if(ch)perform(u,ch);
+        const bo=choose(u,"bonus");if(bo)perform(u,bo);
+        legendary(u);
+        const pcsUp=U.some(x=>x.side==="pc"&&alive(x)),monsUp=U.some(x=>x.side==="mon"&&alive(x));
+        if(!monsUp){winner="pc";break}
+        if(!pcsUp){winner="mon";break}}}
+    const rounds=Math.min(ROUND-1,OPT.maxRounds);
+    if(!winner)log(`Pareggio dopo ${OPT.maxRounds} round.`);else log(winner==="pc"?`Vince il party in ${rounds} round.`:`Vincono i mostri in ${rounds} round.`);
+    return{winner:winner||"draw",rounds,units:U.map(u=>({key:u.key,side:u.side,name:u.name,st:u.st,hp:u.hp})),log:LOG}}
+  /* profili ripuliti: ogni azione ha almeno un elenco di danni vuoto */
+  const norm=list=>(list||[]).map(cb=>Object.assign({},cb,{actions:(cb.actions||[]).map(a=>Array.isArray(a.dmg)?a:Object.assign({},a,{dmg:[]}))}));
+  /* N combattimenti, statistiche aggregate */
+  function runMany(input,from,to){input={party:norm(input.party),enemies:norm(input.enemies),opts:input.opts};OPT=Object.assign({n:1000,seed:"1",resources:"balanced",pcTarget:"weak",monTarget:"random",deathSaves:true,pcMagic:false,prepared:true,maxRounds:20},input.opts||{});
+    const agg={n:0,pc:0,mon:0,draw:0,rounds:0,hist:{},units:{}};
+    for(let i=from;i<to;i++){R=mkRng(OPT.seed+":"+i);const r=fight(input.party,input.enemies,false);
+      agg.n++;agg[r.winner]++;agg.rounds+=r.rounds;agg.hist[r.rounds]=(agg.hist[r.rounds]||0)+1;
+      r.units.forEach(u=>{const a=agg.units[u.key]||(agg.units[u.key]={name:u.name,side:u.side,dealt:0,taken:0,down:0,died:0,slots:{},pact:0,cannon:0,uses:{}});
+        a.dealt+=u.st.dealt;a.taken+=u.st.taken;a.down+=u.st.down;a.died+=u.st.died;a.pact+=u.st.pact;a.cannon+=u.st.cannon;
+        for(const k in u.st.slots)a.slots[k]=(a.slots[k]||0)+u.st.slots[k];
+        for(const k in u.st.uses)a.uses[k]=(a.uses[k]||0)+u.st.uses[k]})}
+    return agg}
+  function example(input){input={party:norm(input.party),enemies:norm(input.enemies),opts:input.opts};OPT=Object.assign({seed:"1",resources:"balanced",pcTarget:"weak",monTarget:"random",deathSaves:true,pcMagic:false,prepared:true,maxRounds:20},input.opts||{});
+    R=mkRng(OPT.seed+":0");return fight(input.party,input.enemies,true)}
+  /* somma di risultati parziali (blocchi del worker) */
+  function merge(a,b){if(!a)return b;["n","pc","mon","draw","rounds"].forEach(k=>a[k]+=b[k]);
+    for(const k in b.hist)a.hist[k]=(a.hist[k]||0)+b.hist[k];
+    for(const k in b.units){const x=a.units[k],y=b.units[k];if(!x){a.units[k]=y;continue}
+      ["dealt","taken","down","died","pact","cannon"].forEach(f=>x[f]+=y[f]);
+      for(const s in y.slots)x.slots[s]=(x.slots[s]||0)+y.slots[s];for(const s in y.uses)x.uses[s]=(x.uses[s]||0)+y.uses[s]}
+    return a}
+  return{runMany,example,merge,ABIL_SH}}
+/* ---- finestra "Simula": party dal roster, mostri dall'incontro, opzioni, esecuzione in un Web Worker ---- */
+const SIM_DEF={n:1000,resources:"balanced",pcTarget:"weak",monTarget:"random",deathSaves:true,pcMagic:false,prepared:true,maxRounds:20};
+let SIM_RUN=0,SIM_LAST={};   /* SIM_LAST: ultime opzioni usate (solo per la sessione) */   /* identificativo dell'esecuzione in corso: una nuova la annulla */
+function simParty(){return charRoster().filter(it=>it.cb&&!it.cb.error&&Array.isArray(it.cb.actions))}
+function simEnemies(){const out=[];
+  ENC.forEach(r=>{const m=variantOf(MONSTERS[r.i],r.v||0),cb=monsterProfile(m);
+    for(let k=1;k<=r.q;k++)out.push(Object.assign({},cb,{name:cb.name+(r.q>1?" "+k:"")}))});
+  return out}
+function openSim(){
+  if(!ENC.length){toast("Prima crea un incontro");return}
+  const all=charRoster(),ok=simParty(),en=simEnemies(),o=Object.assign({},SIM_DEF,SIM_LAST);
+  const sel=(id,v,opts)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${k}" ${String(v)===String(k)?"selected":""}>${l}</option>`).join("")}</select>`;
+  const chk=(id,v,l)=>`<label class="sim-chk"><input type="checkbox" id="${id}" ${v?"checked":""}> ${l}</label>`;
+  const miss=cb=>cb.missing&&cb.missing.length?`<div class="sim-miss">Non simulati: ${cb.missing.map(esc).join(", ")}</div>`:"";
+  $("simBody").innerHTML=`
+   <h3>Party</h3>
+   ${all.length?all.map(it=>{const good=ok.some(x=>x.id===it.id);it=ok.find(x=>x.id===it.id)||it;
+     return`<label class="sim-row${good?"":" off"}"><input type="checkbox" class="simPc" value="${esc(it.id)}" ${good?"checked":"disabled"}>
+       <span><b>${esc(it.name)}</b> <span class="sim-sub">${esc(it.info||"")}${good?` · CA ${it.cb.ac} · PF ${it.cb.hpM}`:" · apri le Schede PG una volta per calcolare il profilo"}</span>${good?miss(it.cb):""}</span></label>`}).join("")
+     :`<p class="sim-sub">Nessun personaggio salvato nelle Schede PG di questo browser.</p>`}
+   <h3>Nemici</h3>
+   ${ENC.map(r=>{const m=variantOf(MONSTERS[r.i],r.v||0),cb=monsterProfile(m);
+     return`<div class="sim-row"><span><b>${r.q}× ${esc(cb.name)}</b> <span class="sim-sub">CA ${cb.ac} · PF ${cb.hpM} · GS ${esc(cb.cr)}</span>${miss(cb)}</span></div>`}).join("")}
+   <h3>Opzioni</h3>
+   <div class="sim-opts">
+    <label class="fld"><span>Combattimenti</span>${sel("simN",o.n,[[100,"100"],[1000,"1.000"],[5000,"5.000"],[10000,"10.000"]])}</label>
+    <label class="fld"><span>Risorse dei PG</span>${sel("simRes",o.resources,[["none","Prudente (solo a volontà)"],["balanced","Equilibrato"],["all","A tutto gas"]])}</label>
+    <label class="fld"><span>Bersagli dei PG</span>${sel("simPcT",o.pcTarget,[["weak","Il più debole"],["random","Casuale"],["threat","Il più pericoloso"]])}</label>
+    <label class="fld"><span>Bersagli dei mostri</span>${sel("simMonT",o.monTarget,[["random","Casuale"],["weak","Il più debole"],["threat","Il più pericoloso"]])}</label>
+    <label class="fld"><span>Seme</span><input type="text" id="simSeed" value="${esc(newSeed())}" size="8"></label>
+   </div>
+   ${chk("simDs",o.deathSaves,"Tiri salvezza contro la morte")}
+   ${chk("simMagic",o.pcMagic,"Armi dei PG magiche (superano le resistenze «non magiche»)")}
+   ${chk("simPrep",o.prepared,"Preparazioni già pronte (es. cannone dell'Artigliere)")}
+   <div class="toolbar"><button class="btn gold" id="simGo" onclick="runSim()">▶ Avvia</button><span id="simProg" class="sim-sub"></span></div>
+   <div id="simOut"></div>`;
+  $("simModal").style.display="flex";
+}
+function closeSim(){SIM_RUN++;$("simModal").style.display="none"}
+function simOpts(){const o={n:+$("simN").value||1000,resources:$("simRes").value,pcTarget:$("simPcT").value,monTarget:$("simMonT").value,
+  deathSaves:$("simDs").checked,pcMagic:$("simMagic").checked,prepared:$("simPrep").checked,maxRounds:SIM_DEF.maxRounds};
+  SIM_LAST=Object.assign({},o);o.seed=String($("simSeed").value||"1").slice(0,30);return o}
+/* esegue la simulazione a blocchi: in un Web Worker se possibile, altrimenti nella pagina */
+function simCompute(input,onProgress){
+  const n=input.opts.n,step=500,E=SIM_ENGINE();
+  return new Promise(res=>{let w=null,agg=null,from=0;const run=++SIM_RUN;
+    try{w=new Worker(URL.createObjectURL(new Blob([`const E=(${SIM_ENGINE.toString()})();onmessage=e=>postMessage(E.runMany(e.data.input,e.data.from,e.data.to));`],{type:"text/javascript"})))}catch(e){w=null}
+    const next=()=>{if(run!==SIM_RUN){if(w)w.terminate();return}
+      if(from>=n){if(w)w.terminate();res(agg);return}
+      const to=Math.min(n,from+step),job={input,from,to};from=to;
+      if(w)w.postMessage(job);else setTimeout(()=>done(E.runMany(job.input,job.from,job.to)),0)};
+    const done=part=>{agg=E.merge(agg,part);onProgress(agg.n/n);next()};
+    if(w){w.onmessage=e=>done(e.data);w.onerror=()=>{w.terminate();w=null;from=agg?agg.n:0;next()}}
+    next()})}
+async function runSim(){
+  const ids=[...document.querySelectorAll(".simPc:checked")].map(c=>c.value);
+  const party=simParty().filter(it=>ids.includes(it.id)).map(it=>it.cb);
+  if(!party.length){uiAlert("Scegli almeno un personaggio del party.");return}
+  const input={party,enemies:simEnemies(),opts:simOpts()};
+  $("simGo").disabled=true;$("simOut").innerHTML="";
+  const agg=await simCompute(input,p=>{$("simProg").textContent=`Simulazione… ${Math.round(p*100)}%`});
+  $("simGo").disabled=false;$("simProg").textContent="";
+  if(!agg)return;
+  const ex=SIM_ENGINE().example(input);
+  $("simOut").innerHTML=simReport(agg,input,ex);
+}
+function simReport(a,input,ex){
+  const pct=x=>{const v=100*x/a.n;return(Number.isInteger(v)?v:v.toFixed(1))+"%"},avg=x=>(x/a.n).toFixed(1);
+  const {adj}=encTotals(),t=partyTh();let dd=0;for(let i=0;i<4;i++)if(adj>=t[i])dd=i+1;
+  const names=["Banale","Facile","Media","Difficile","Mortale"];
+  const maxH=Math.max(...Object.values(a.hist));
+  const hist=Object.keys(a.hist).map(Number).sort((x,y)=>x-y).map(r=>`<div class="sim-bar" title="${a.hist[r]} combattimenti in ${r} round"><i style="height:${Math.max(4,Math.round(56*a.hist[r]/maxH))}px"></i><span>${r}</span></div>`).join("");
+  const rows=Object.values(a.units).map(u=>{
+    const sl=Object.keys(u.slots).sort().map(k=>`${k}°: ${avg(u.slots[k])}`).join(", ");
+    const res=[sl?"slot "+sl:"",u.pact?"patto "+avg(u.pact):"",u.cannon?"cannone "+avg(u.cannon):""].filter(Boolean).join(" · ");
+    return`<tr class="${u.side}"><td>${esc(u.name)}</td><td>${avg(u.dealt)}</td><td>${avg(u.taken)}</td><td>${u.side==="pc"?pct(u.down):"—"}</td><td>${u.side==="pc"?pct(u.died):pct(u.died)}</td><td>${res||"—"}</td></tr>`}).join("");
+  return`<div class="sim-cards">
+     <div class="sim-card win"><b>${pct(a.pc)}</b><span>vittorie del party</span></div>
+     <div class="sim-card lose"><b>${pct(a.mon)}</b><span>vittorie dei mostri</span></div>
+     <div class="sim-card"><b>${pct(a.draw)}</b><span>pareggi (${input.opts.maxRounds} round)</span></div>
+     <div class="sim-card"><b>${avg(a.rounds)}</b><span>round in media</span></div>
+     <div class="sim-card"><span class="diffbadge d${dd}">${names[dd]}</span><span>difficoltà secondo la guida del DM (party del pannello «Il party»)</span></div></div>
+   <div class="sim-sub">Durata dei combattimenti (numero di round):</div>
+   <div class="sim-hist">${hist}</div>
+   <table class="sim-tab"><thead><tr><th>Creatura</th><th>Danni inflitti</th><th>Danni subiti</th><th>A terra</th><th>Morto</th><th>Risorse usate (media)</th></tr></thead><tbody>${rows}</tbody></table>
+   <div class="sim-sub">${a.n.toLocaleString("it-IT")} combattimenti · seme «${esc(input.opts.seed)}» (stesso seme e stesse opzioni = stesso risultato). Valori medi per combattimento.</div>
+   <details class="sim-log"><summary>Un combattimento d'esempio</summary><pre>${esc(ex.log.join("\n"))}</pre></details>`}
 function openRoster(){
   const list=charRoster();
   $("rosterList").innerHTML=list.length?list.map(it=>{const st=it.st,inT=TRK.list.some(u=>u.charId===it.id);

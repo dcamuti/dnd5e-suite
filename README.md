@@ -59,6 +59,16 @@ Ogni PG salvato ha, accanto ai dati riassuntivi `st`, un profilo di combattiment
 
 Negli Incontri `monsterProfile(m)` produce lo stesso formato per i mostri del bestiario e per gli homebrew, leggendo il testo delle azioni: attacchi, TS con danni (con ricarica e usi al giorno), Multiattacco (ricostruito come sequenza di attacchi), reazioni e azioni leggendarie (anche «Fa un attacco con la coda»), resistenze e immunità (`bludgeoning:nm` = solo da armi non magiche). Controllo, incantesimi e azioni non riconosciute finiscono in `missing`. Un test controlla che resti riconosciuto almeno il 95% delle azioni con danni del bestiario.
 
+## Simulatore di combattimento
+
+Negli Incontri, il pulsante **📊 Simula** dell'incontro generato fa combattere molte volte (100–10.000) i PG salvati contro i mostri dell'incontro e riassume i risultati: vittorie, sconfitte e pareggi, durata in round, e per ogni creatura danni inflitti e subiti, probabilità di finire a terra o morire, risorse usate. Mostra anche un combattimento d'esempio round per round e, accanto, la difficoltà secondo la guida del DM.
+
+- Il motore (`SIM_ENGINE`) è autonomo e gira in un Web Worker; se il browser non lo permette, gira nella pagina a blocchi. Con lo stesso seme e le stesse opzioni il risultato è identico.
+- Regole: iniziativa, attacchi contro CA (20 critico, 1 manca), TS con metà danni, resistenze, immunità e vulnerabilità (quelle «non magiche» valgono contro le armi dei PG, salvo l'opzione «armi magiche»), multiattacco, ricarica, usi al giorno, azioni leggendarie (3 punti per round, una alla fine del turno di un'altra creatura), slot e risorse dei PG, cure, PF temporanei, tiri contro la morte (opzionali) e morte sul colpo. Pareggio dopo 20 round.
+- IA: ogni creatura sceglie l'azione con il danno atteso più alto (limitato ai PF del bersaglio), cura un alleato a terra o sotto il 25% dei PF, prepara il cannone se serve. Uso delle risorse: prudente, equilibrato (uno slot solo se rende almeno 1,5 volte l'opzione a volontà migliore) o a tutto gas. Bersagli: il più debole, casuale o il più pericoloso.
+- Non simulati: movimento e distanze, attacchi di opportunità e reazioni, concentrazione, controllo e condizioni, vantaggio e svantaggio, incantesimi lanciati a livello superiore (lo slot si spende ma il danno resta quello base). Le azioni non riconosciute di ogni creatura sono elencate nella finestra.
+- I PG partono con i PF massimi; i mostri con i PF medi del bestiario (o della variante élite/indebolita).
+
 ## Codice comune
 
 Storage, backup, finestre, menu e stile di base sono uguali in tutti i tool. La loro unica fonte è la cartella `common/`: uno script li copia dentro i 7 tool e nella home, tra i marcatori `>>> COMUNE` e `<<< COMUNE`. I file pubblicati restano autonomi: `common/` non viene caricata dal sito.
