@@ -62,6 +62,8 @@ Ogni PG salvato ha, accanto ai dati riassuntivi `st`, un profilo di combattiment
   - Monaco: Arti Marziali (dado per livello, anche sulle armi da monaco), colpo senz'armi bonus, Raffica di Colpi con il ki, colpi magici dal 6°;
   - Warlock: Deflagrazione Agonizzante, Lama Assetata, Bevivita;
   - Artefice Artigliere: Arma da Fuoco Arcana e Cannone Occulto;
+  - Druido: Forma Selvatica (GS massimo, volo e nuoto per livello); nel simulatore solo per il Circolo della Luna;
+  - Maestro di Battaglia e stile Tecnica Superiore: dadi di superiorità, manovre che aggiungono danni (Atterrare, Spingere, Disarmare…) e Attacco di Precisione; le altre manovre finiscono tra i non simulati;
   - stili di combattimento Arcieria, Duellare, Combattere con Armi Possenti, Difesa (anche nella CA della scheda);
   - Sortilegio e Marchio del Cacciatore: si preparano con l'azione bonus e uno slot, poi +1d6 a ogni colpo (la concentrazione non è simulata).
 - Il resto compare nella scheda, riquadro **Profilo di combattimento**, alla voce «Non simulati». Dallo stesso riquadro si escludono azioni, se ne aggiungono a mano e si indicano bonus fissi (CA, armi, attacchi con incantesimi), ad esempio per le infusioni attive. Queste scelte stanno nel PG, nel campo `combat`.
@@ -74,6 +76,8 @@ Negli Incontri, il pulsante **📊 Simula** dell'incontro generato fa combattere
 
 - Il motore (`SIM_ENGINE`) è autonomo e gira in un Web Worker; se il browser non lo permette, gira nella pagina a blocchi. Con lo stesso seme e le stesse opzioni il risultato è identico.
 - Regole: iniziativa, attacchi contro CA (20 critico, 1 manca), TS con metà danni, resistenze, immunità e vulnerabilità (quelle «non magiche» valgono contro le armi dei PG, salvo l'opzione «armi magiche»), multiattacco, ricarica, usi al giorno, azioni leggendarie (3 punti per round, una alla fine del turno di un'altra creatura), slot e risorse dei PG, cure, PF temporanei, tiri contro la morte (opzionali) e morte sul colpo. Pareggio dopo 20 round.
+- Forma Selvatica (Circolo della Luna): il simulatore sceglie dal bestiario la bestia consentita più forte (PF × danni attesi), il druido si trasforma con l'azione bonus, a 0 PF torna normale e il danno in eccesso passa a lui; nella forma usa gli attacchi della bestia e non lancia incantesimi.
+- Manovre: «A tutto gas» a ogni attacco, «Equilibrato» una per turno, «Prudente» mai; l'Attacco di Precisione si usa solo se il dado può bastare a colpire.
 - Privilegi dei PG: Ira, Sortilegio e Marchio del Cacciatore si attivano con l'azione bonus prima di attaccare; Azione Impetuosa appena possibile; Recupero Energie sotto metà dei PF; Raffica di Colpi finché c'è ki; Punizione Divina sempre con «A tutto gas», solo sui critici con «Equilibrato», mai con «Prudente» (che non spende né slot né ki).
 - IA: ogni creatura sceglie l'azione con il danno atteso più alto (limitato ai PF del bersaglio), cura un alleato a terra o sotto il 25% dei PF, prepara il cannone se serve. Uso delle risorse: prudente, equilibrato (uno slot solo se rende almeno 1,5 volte l'opzione a volontà migliore) o a tutto gas. Bersagli: il più debole, casuale o il più pericoloso.
 - Non simulati: movimento e distanze, attacchi di opportunità e reazioni, concentrazione, controllo e condizioni, vantaggio e svantaggio, incantesimi lanciati a livello superiore (lo slot si spende ma il danno resta quello base). Le azioni non riconosciute di ogni creatura sono elencate nella finestra.

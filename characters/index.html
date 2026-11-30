@@ -2602,6 +2602,23 @@ const CLASS_PKG={
     if(eb&&inv.includes("Agonizing Blast"))eb.dmg[0].b+=cha;
     if(pact==="Blade"&&inv.includes("Thirsting Blade")&&e.lv>=5)wpnActs(cb,a=>a.range==="melee").forEach(a=>{a.repeat=Math.max(a.repeat||1,2)});
     if(pact==="Blade"&&inv.includes("Lifedrinker")&&e.lv>=12)wpnActs(cb,a=>a.range==="melee").forEach(a=>a.dmg.push({d:"",b:Math.max(1,cha),t:"necrotic"}))}};
+/* Forma Selvatica: il profilo dice cosa si può diventare; la bestia la sceglie il simulatore dal bestiario degli Incontri.
+   Simulata solo per il Circolo della Luna (azione bonus, combattimento); gli altri druidi di solito lanciano incantesimi */
+CLASS_PKG.Druid=({e,cb})=>{if(e.lv<2)return;const moon=e.sub==="Circle of the Moon";
+  cb.wildShape={moon,cr:moon?(e.lv>=6?Math.floor(e.lv/3):1):(e.lv>=8?1:e.lv>=4?.5:.25),fly:e.lv>=8,swim:e.lv>=4,magic:moon&&e.lv>=6};
+  cb.pools.ws=e.lv>=20?99:2;
+  if(!moon)cb.missing.push("Forma Selvatica (simulata solo per il Circolo della Luna)")};
+COMBAT_PKG["Druid/Circle of the Moon"]=()=>{};
+/* Maestro di Battaglia (e Tecnica Superiore): dadi di superiorità; le manovre che aggiungono danni e l'Attacco di Precisione */
+const MANV_DMG=["Trip Attack","Pushing Attack","Disarming Attack","Menacing Attack","Goading Attack","Distracting Strike","Sweeping Attack","Lunging Attack","Maneuvering Attack"];
+function cbManeuvers(cb){const o=(C.copts||{}),bm=entries().find(e=>e.n==="Fighter"&&e.sub==="Battle Master"&&e.lv>=3);
+  const st=Object.keys(o).filter(k=>/^manvst@/.test(k)).flatMap(k=>o[k]||[]);
+  const known=[...((bm&&o["manv@Fighter"])||[]),...st];if(!known.length)return;
+  const lv=bm?bm.lv:0;
+  cb.pools.sup=(bm?(lv>=15?6:lv>=7?5:4):0)+(st.length?1:0);
+  cb.maneuvers={die:bm?(lv>=18?"1d12":lv>=10?"1d10":"1d8"):"1d6",dmg:known.some(m=>MANV_DMG.includes(m)),precision:known.includes("Precision Attack")};
+  known.filter(m=>!MANV_DMG.includes(m)&&m!=="Precision Attack").forEach(m=>cb.missing.push(((MANEUVERS.find(x=>x[0]===m)||[])[1]||m)+" (manovra)"))}
+COMBAT_PKG["Fighter/Battle Master"]=()=>{};
 COMBAT_PKG["Fighter/Champion"]=({e,cb})=>{if(e.lv>=3)wpnActs(cb).forEach(a=>{a.critOn=e.lv>=15?18:19})};
 /* stili di combattimento */
 function cbStyles(cb){const st=chosenStyles();
@@ -2703,6 +2720,7 @@ function combatProfile(data){const saved=C;C=data;
     entries().forEach(e=>{const p=COMBAT_PKG[e.n+"/"+(e.sub||"")]||null;if(p)p(Object.assign({e},ctxBase));
       else if(e.sub)cb.missing.push(scN(e.sub)+" (sottoclasse)")});
     cbStyles(cb,known);
+    cbManeuvers(cb);
     cbMarkSpells(cb,known,byCls,sp,ctxBase.handled);
     cb.missing=cb.missing.filter(m=>![...ctxBase.handled].some(n=>spN(n)===m));
     /* talenti: nessuno è ancora modellato */
