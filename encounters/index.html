@@ -647,6 +647,20 @@ function forPlayers(t,o){if(!o||visOf(t,o)!=="all")return null;const c=JSON.pars
       if(h.endsWith("[]")){const a=obj[h.slice(0,-2)];if(Array.isArray(a))a.forEach(x=>del(x,r));return}
       if(!r.length)delete obj[h];else del(obj[h],r)};del(c,path.split("."))});
   return c}
+/* ---- profilo di combattimento: parti comuni a Schede PG (PG) e Incontri (mostri, simulatore) ---- */
+const CB_VERSION=1;
+/* Tipi di danno: chiavi inglesi brevi; DMG_IT li traduce per la visualizzazione */
+const DMG_IT={acid:"acido",bludgeoning:"contundente",cold:"freddo",fire:"fuoco",force:"forza",lightning:"fulmine",necrotic:"necrotico",
+  piercing:"perforante",poison:"veleno",psychic:"psichico",radiant:"radioso",slashing:"tagliente",thunder:"tuono"};
+/* da testo italiano alla chiave: basta l'inizio della parola ("perf.", "contundenti", "da fuoco", "necrotici") */
+function dmgTypeOf(txt){const t=String(txt||"").toLowerCase().trim().replace(/^da\s+/,"");if(!t)return"";
+  if(DMG_IT[t])return t;
+  const pre={acid:"acid",cont:"bludgeoning",fredd:"cold",fuoc:"fire",forz:"force",fulm:"lightning",necro:"necrotic",perf:"piercing",
+    vele:"poison",psich:"psychic",radi:"radiant",tagl:"slashing",tuon:"thunder"};
+  for(const k in pre)if(t.startsWith(k))return pre[k];
+  return""}
+/* numero di bersagli stimato per le aree dei PG (il simulatore lo può cambiare) */
+const AREA_N={pair:2,burst5:2,cone15:2,cube15:2,sphere10:2,cyl10:2,line30:2,sphere20:3,cube20:3,cyl20:3,line100:3,cone60:4};
 /* <<< COMUNE: dati */
 /* >>> COMUNE: motore (generato da common/ con tools/build-common.js: non modificare qui) */
 /* ==== MOTORE SUITE v1 ==== */
@@ -1133,6 +1147,128 @@ const MONSTERS=[
 /*@M*/];
 /* ================= HOMEBREW ================= */
 const BASE_COUNT=MONSTERS.length;
+/* ================= PROFILO DI COMBATTIMENTO DEI MOSTRI =================
+   monsterProfile(m) legge una voce del bestiario (o un homebrew) e produce lo stesso formato del profilo dei PG
+   (cb, vedi Schede PG): numeri pronti per il simulatore. Le azioni sono testo italiano molto regolare
+   ("Attacco con arma da mischia: +4 al colpire… Colpito: 5 (1d6+2) danni taglienti."), quindi bastano poche espressioni regolari.
+   Quello che non si riconosce, o che non fa danni (controllo, utilità), finisce in "missing". */
+const MP_NUM={un:1,uno:1,una:1,"un'":1,due:2,tre:3,quattro:4,cinque:5,sei:6,sette:7,otto:8};
+const MP_ABIL={forza:"str",destrezza:"dex",costituzione:"con",intelligenza:"int",saggezza:"wis",carisma:"cha",
+  for:"str",des:"dex",cos:"con",int:"int",sag:"wis",car:"cha"};
+const mpMod=v=>Math.floor((v-10)/2);
+const mpInt=v=>{const m=/-?\d+/.exec(String(v??""));return m?+m[0]:0};
+/* metri del bestiario → piedi come nelle schede (9 m = 30 ft); con più velocità ("1,5 m, volo 18 m") la più alta */
+const mpFeet=s=>{const v=(String(s).match(/\d+(?:,\d+)?/g)||["9"]).map(x=>parseFloat(x.replace(",",".")));return Math.round(Math.max(...v)/0.3/5)*5};
+/* "acido, freddo; contundenti, perforanti e taglienti non magici" → ["acid","cold","bludgeoning:nm",…] */
+function mpDmgList(txt){const out=[];
+  String(txt||"").split(";").forEach(part=>{const nm=/non magic/i.test(part);
+    if(/armi magiche|impugnat/i.test(part))return;   /* casi particolari (es. "perforanti da armi magiche impugnate da creature buone") */
+    part.split(/,|\se\s/).forEach(w=>{const t=dmgTypeOf(w);
+      if(t)out.push(nm&&["bludgeoning","piercing","slashing"].includes(t)?t+":nm":t)})});
+  return[...new Set(out)]}
+/* danni nel testo: "5 (1d6+2) danni taglienti più 7 (2d6) danni da fuoco"; anche danni fissi ("1 danno perforante") */
+function mpDamage(txt){const out=[],re=/(\d+)\s*(?:\(([\dd+\-−\s]+)\))?\s+dann[oi]\s+(?:da\s+)?([a-zàèéìòù]+)/gi;let m;
+  while((m=re.exec(txt))){const t=dmgTypeOf(m[3]);if(!t)continue;
+    if(m[2]){const dm=/^\s*(\d+d\d+)\s*(?:([+\-−])\s*(\d+))?\s*$/i.exec(m[2]);
+      if(dm){out.push({d:dm[1].toLowerCase(),b:dm[3]?(dm[2]==="+"?1:-1)*+dm[3]:0,t});continue}}
+    out.push({d:"",b:+m[1],t})}
+  return out}
+/* bersagli stimati di un'area descritta in metri */
+function mpTargets(txt){
+  if(/^(?:contro\s+)?una creatura|un bersaglio/i.test(txt.trim()))return 1;
+  const m=/(?:cono|linea|raggio|cubo|cilindro|sfera|entro)\s+(?:di\s+)?(\d+(?:,\d+)?)\s*m/i.exec(txt);
+  if(!m||!/cono|linea|raggio|cubo|cilindro|sfera|ogni creatura|creature entro/i.test(txt))return 1;
+  const r=parseFloat(m[1].replace(",","."));return r<=4.5?2:r<=9?3:4}
+/* nome dell'azione → ricarica, usi al giorno, costo leggendario */
+function mpNameTags(name){const o={name:String(name).replace(/\s*\((?:Ricarica|Costa|\d+\/giorno)[^)]*\)/gi,"").trim()};
+  let m=/Ricarica (\d)/i.exec(name);if(m)o.recharge=+m[1];
+  m=/(\d+)\/giorno/i.exec(name);if(m)o.perDay=+m[1];
+  m=/Costa (\d+) Azioni/i.exec(name);if(m)o.legCost=+m[1];
+  return o}
+/* una singola azione: attacco, TS con danni, oppure null */
+function mpAction(name,txt,id,cost){const tg=mpNameTags(name);
+  const base={id,name:tg.name,cost,from:"monster",dmg:[],repeat:1};
+  if(tg.recharge)base.recharge=tg.recharge;if(tg.perDay)base.uses={pool:id,perDay:tg.perDay};if(tg.legCost)base.legCost=tg.legCost;
+  let m=/Attacco con (?:arma|incantesimo) (da mischia o a distanza|da mischia|a distanza)[^:]*:\s*([+\-−]\s*\d+) al colpire/i.exec(txt);
+  if(m){const hit=txt.slice(txt.search(/Colpito:/i)+8);const dm=mpDamage(hit.split(/\.\s+(?=[A-Z])/)[0]);
+    if(!dm.length)return null;
+    return Object.assign(base,{kind:"attack",toHit:+m[2].replace(/[−\s]/g,c=>c==="−"?"-":""),range:/distanza/.test(m[1])&&!/mischia/.test(m[1])?"ranged":"melee",dmg:dm})}
+  m=/TS su (\w+) CD (\d+)/i.exec(txt)||/TS (For|Des|Cos|Int|Sag|Car)\w* CD (\d+)/i.exec(txt);
+  if(m){const ab=MP_ABIL[m[1].toLowerCase()];const after=txt.slice(m.index);
+    const dm=mpDamage(after.split(/\.\s+(?=[A-Z])/)[0]);if(!ab||!dm.length)return null;
+    return Object.assign(base,{kind:"save",save:ab,dc:+m[2],half:/dimezzat|metà/i.test(after),dmg:dm,targets:mpTargets(txt)})}
+  return null}
+/* parole-chiave di un attacco per riconoscerlo nel testo del Multiattacco: "Artiglio" → "artigl", "Spada Lunga" → "spad… lung…" */
+const mpStemW=w=>w.length>4?w.replace(/[aeiou]+$/,""):w;
+const mpStems=n=>{const ws=String(n).toLowerCase().replace(/\(.*?\)/g,"").replace(/[^a-zàèéìòù' ]/g," ").trim().split(/\s+/).filter(Boolean);
+  const esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),out=[];
+  if(ws.length>1)out.push(ws.slice(0,2).map(w=>esc(mpStemW(w))).join("[a-zàèéìòù]*\\s+(?:d[ie]l?l?[ao']?\\s*)?"));
+  if(ws[0]&&ws[0].length>=3)out.push(esc(mpStemW(ws[0])));
+  return out};
+const mpStem=n=>mpStemW(String(n).toLowerCase().replace(/\(.*?\)/g,"").trim().split(/\s+/)[0]||"");
+/* Multiattacco → sequenza di attacchi [{ref,n}]; approx se il testo non torna del tutto (alternative, attacchi non modellati) */
+function mpMulti(txt,attacks){
+  let low=txt.toLowerCase();
+  /* le alternative ("oppure…", "può usare X al posto di…") non contano: si tiene la prima scelta */
+  const cut=low.search(/[,;.]?\s*(?:oppure|può (?:usare|sostituire)|al posto|se ha |in volo|in forma)/);if(cut>0)low=low.slice(0,cut);
+  const numRe="(un'|uno|una|un|due|tre|quattro|cinque|sei|sette|otto)";
+  const tm=new RegExp("^\\s*(?:usa [^:.]*? e fa\\s+)?"+numRe+"\\s+attacch").exec(low);const total=tm?MP_NUM[tm[1]]:0;
+  const found=[],claimed=[];
+  attacks.forEach(a=>{for(const st of mpStems(a.name)){
+      const re=new RegExp("(?:"+numRe+"\\s+(?:attacch[io]\\s+)?)?(?:(?:con|col|coi|per)\\s+)?(?:(?:il|lo|la|l'|gli|le|i)\\s*)?"+st+"[a-zàèéìòù]*","gi");
+      let m,hit=null;
+      while((m=re.exec(low))){const end=m.index+m[0].length,before=low.slice(Math.max(0,m.index-3),m.index);
+        if(/\so\s$/.test(before)||claimed.some(([x,y])=>m.index<y&&end>x))continue;
+        hit=m;claimed.push([m.index,end]);break}
+      if(hit){found.push({ref:a.id,at:hit.index,n:hit[1]?MP_NUM[hit[1]]:0});return}}});
+  found.sort((x,y)=>x.at-y.at);
+  const seq=found.map(f=>({ref:f.ref,n:f.n}));
+  if(seq.length===1&&!seq[0].n)seq[0].n=total||1;
+  seq.forEach(s=>{if(!s.n)s.n=1});
+  const sum=seq.reduce((t,s)=>t+s.n,0);let approx=false;
+  if(total&&sum<total){   /* "Due attacchi, solo uno con le zanne": il resto con l'attacco migliore tra gli altri */
+    const melee=/mischia/.test(low),pool=attacks.filter(a=>!seq.some(s=>s.ref===a.id)&&(!melee||a.range==="melee"));
+    const best=pool.sort((x,y)=>mpAvg(y)-mpAvg(x))[0];
+    if(best)seq.push({ref:best.id,n:total-sum});
+    else if(found.length)approx=true;
+    else return null}
+  if(!seq.length)return null;
+  return{seq,approx}}
+const mpAvg=a=>(a.dmg||[]).reduce((t,d)=>{const m=/^(\d+)d(\d+)$/.exec(d.d);return t+(m?m[1]*(+m[2]+1)/2:0)+d.b},0);
+function monsterProfile(m){
+  try{
+    const ab=Array.isArray(m.ab)&&m.ab.length===6?m.ab.map(v=>+v||10):[10,10,10,10,10,10];
+    const keys=["str","dex","con","int","wis","cha"],saves={};keys.forEach((k,i)=>saves[k]=mpMod(ab[i]));
+    String(m.sv||"").split(",").forEach(p=>{const x=/^\s*(For|Des|Cos|Int|Sag|Car)\w*\s*([+\-−]\s*\d+)/i.exec(p);
+      if(x)saves[MP_ABIL[x[1].toLowerCase()]]=+x[2].replace(/−/g,"-").replace(/\s/g,"")});
+    const hpD=/\(([^)]*\d+d\d+[^)]*)\)/.exec(String(m.hp||""));
+    const cb={v:CB_VERSION,name:m.it||m.n||"?",cr:m.cr||"",ac:mpInt(m.ac),hpM:mpInt(m.hp),hpDice:hpD?hpD[1].replace(/\s/g,""):"",
+      init:mpMod(ab[1]),spd:mpFeet(m.spd||"9"),saves,res:mpDmgList(m.res),imm:mpDmgList(m.imm),vul:mpDmgList(m.vul),
+      condImm:String(m.cim||"").split(",").map(s=>s.trim()).filter(Boolean),pools:{},setup:[],actions:[],missing:[]};
+    const rows=v=>(Array.isArray(v)?v:[]).filter(x=>Array.isArray(x)&&x[0]!=null);
+    const acts=rows(m.act),multis=[];
+    acts.forEach(([name,txt],i)=>{if(/^Multiattacco/i.test(name)){multis.push(txt);return}
+      const a=mpAction(name,String(txt||""),"a"+i,"action");
+      if(a){cb.actions.push(a);if(a.uses)cb.pools[a.id]=a.uses.perDay}else cb.missing.push(mpNameTags(name).name)});
+    const attacks=cb.actions.filter(a=>a.kind==="attack");
+    multis.forEach((txt,i)=>{const r=mpMulti(String(txt||""),attacks);
+      if(!r){cb.missing.push("Multiattacco");return}
+      cb.actions.push({id:"multi"+(i||""),name:"Multiattacco",cost:"action",kind:"multi",from:"monster",seq:r.seq,approx:r.approx,dmg:[],repeat:1})});
+    rows(m.rea).forEach(([name,txt],i)=>{const a=mpAction(name,String(txt||""),"r"+i,"reaction");
+      if(a)cb.actions.push(a);else cb.missing.push(mpNameTags(name).name+" (reazione)")});
+    const leg=rows(m.leg);
+    if(leg.length){cb.pools.legendary=3;
+      leg.forEach(([name,txt],i)=>{const tg=mpNameTags(name),t=String(txt||"");
+        const a=mpAction(name,t,"l"+i,"legendary");
+        if(a){a.legCost=tg.legCost||1;cb.actions.push(a);return}
+        /* "Fa un attacco con la coda." → riferimento a un attacco già noto */
+        const ref=(/attacco|^\s*fa un/i.test(t))&&attacks.find(x=>{const st=mpStem(x.name);return st.length>=3&&t.toLowerCase().includes(st)});
+        if(ref)cb.actions.push({id:"l"+i,name:tg.name,cost:"legendary",kind:"ref",ref:ref.id,legCost:tg.legCost||1,from:"monster",dmg:[],repeat:1});
+        else cb.missing.push(tg.name+" (leggendaria)")})}
+    if(rows(m.tr).some(([n])=>/incantesimi|spellcasting/i.test(n)))cb.missing.push("Incantesimi");
+    cb.missing=[...new Set(cb.missing)];
+    return cb}
+  catch(err){return{v:CB_VERSION,name:(m&&(m.it||m.n))||"?",error:true,actions:[],missing:[]}}}
 function hbAll(){return dbGet("encHb",[])}
 function loadHB(){MONSTERS.splice(BASE_COUNT);
   /* voci malformate (es. da versioni precedenti o link incompleti) vengono riparate o scartate,

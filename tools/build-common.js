@@ -18,7 +18,7 @@ const PAGES = TOOLS.concat("home"), fileOf = p => p === "home" ? "index.html" : 
 const REGIONS = [
   { name: "stile", files: ["stile-base.css", "stile-intestazione.css", "stile-finestre.css", "stile-sezioni.css", "stile-icone.css"] },
   { name: "storage", files: ["storage.js"] },
-  { name: "dati", files: ["dati-esterni.js", "id-visibilita.js"] },
+  { name: "dati", files: ["dati-esterni.js", "id-visibilita.js", "combattimento.js"] },   // combattimento.js: solo Schede PG e Incontri
   { name: "motore", files: ["motore.js", "diario.js"], skip: ["characters", "home"] },   // Schede PG e home non generano contenuti e non scrivono nel Diario
   { name: "interfaccia", files: ["immagini.js", "backup.js", "campagne.js", "finestre.js", "menu.js", "interfaccia.js", "icone.js", "ricerca.js", "pwa.js"] },
 ];

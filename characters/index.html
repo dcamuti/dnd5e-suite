@@ -2137,6 +2137,20 @@ function forPlayers(t,o){if(!o||visOf(t,o)!=="all")return null;const c=JSON.pars
       if(h.endsWith("[]")){const a=obj[h.slice(0,-2)];if(Array.isArray(a))a.forEach(x=>del(x,r));return}
       if(!r.length)delete obj[h];else del(obj[h],r)};del(c,path.split("."))});
   return c}
+/* ---- profilo di combattimento: parti comuni a Schede PG (PG) e Incontri (mostri, simulatore) ---- */
+const CB_VERSION=1;
+/* Tipi di danno: chiavi inglesi brevi; DMG_IT li traduce per la visualizzazione */
+const DMG_IT={acid:"acido",bludgeoning:"contundente",cold:"freddo",fire:"fuoco",force:"forza",lightning:"fulmine",necrotic:"necrotico",
+  piercing:"perforante",poison:"veleno",psychic:"psichico",radiant:"radioso",slashing:"tagliente",thunder:"tuono"};
+/* da testo italiano alla chiave: basta l'inizio della parola ("perf.", "contundenti", "da fuoco", "necrotici") */
+function dmgTypeOf(txt){const t=String(txt||"").toLowerCase().trim().replace(/^da\s+/,"");if(!t)return"";
+  if(DMG_IT[t])return t;
+  const pre={acid:"acid",cont:"bludgeoning",fredd:"cold",fuoc:"fire",forz:"force",fulm:"lightning",necro:"necrotic",perf:"piercing",
+    vele:"poison",psich:"psychic",radi:"radiant",tagl:"slashing",tuon:"thunder"};
+  for(const k in pre)if(t.startsWith(k))return pre[k];
+  return""}
+/* numero di bersagli stimato per le aree dei PG (il simulatore lo può cambiare) */
+const AREA_N={pair:2,burst5:2,cone15:2,cube15:2,sphere10:2,cyl10:2,line30:2,sphere20:3,cube20:3,cyl20:3,line100:3,cone60:4};
 /* <<< COMUNE: dati */
 function roster(){return dbGet("chars",[])}
 function autosave(){if(C&&(C.race||C.cls))dbSet("draft",C)}
@@ -2370,18 +2384,6 @@ function hbImport(inp){const fl=inp.files&&inp.files[0];if(!fl)return;
    con bonus e dadi già calcolati. Viene salvato come "cb" accanto a "st" in ogni PG e come "_combat" nei JSON esportati:
    gli Incontri lo leggono senza conoscere le regole. Ciò che non è (ancora) modellato finisce in "missing".
    Tipi di danno: chiavi inglesi brevi (fire, cold…); DMG_IT le traduce per la visualizzazione. */
-const CB_VERSION=1;
-const DMG_IT={acid:"acido",bludgeoning:"contundente",cold:"freddo",fire:"fuoco",force:"forza",lightning:"fulmine",necrotic:"necrotico",
-  piercing:"perforante",poison:"veleno",psychic:"psichico",radiant:"radioso",slashing:"tagliente",thunder:"tuono"};
-/* da testo italiano (armi, azioni manuali) alla chiave: basta l'inizio della parola ("perf.", "contundenti", "fuoco") */
-function dmgTypeOf(txt){const t=String(txt||"").toLowerCase().trim();if(!t)return"";
-  if(DMG_IT[t])return t;
-  const pre={acid:"acid",cont:"bludgeoning",fredd:"cold",fuoc:"fire",forz:"force",fulm:"lightning",necro:"necrotic",perf:"piercing",
-    vele:"poison",psich:"psychic",radi:"radiant",tagl:"slashing",tuon:"thunder"};
-  for(const k in pre)if(t.startsWith(k))return pre[k];
-  return""}
-/* numero di bersagli stimato per le aree (il simulatore lo può cambiare) */
-const AREA_N={pair:2,burst5:2,cone15:2,cube15:2,sphere10:2,cyl10:2,line30:2,sphere20:3,cube20:3,cyl20:3,line100:3,cone60:4};
 /* Incantesimi modellati. k: atk (attacco con incantesimo, r: "m" mischia / "r" distanza) | save | auto (colpisce sempre) | heal | wpn (trucchetto con arma)
    d: dadi · t: tipo · cant: scala come trucchetto (×1/×2/×3/×4 ai livelli 1/5/11/17) · beams: raggi in più ai livelli dei trucchetti
    s: TS · h: metà se riesce · a: area (vedi AREA_N) · up: dadi in più per livello di slot · n: ripetizioni (dardi, raggi) · upN: ripetizioni per slot

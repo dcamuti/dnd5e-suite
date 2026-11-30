@@ -48,6 +48,8 @@ Ogni PG salvato ha, accanto ai dati riassuntivi `st`, un profilo di combattiment
 - Privilegi: Attacco Extra e i pacchetti in `COMBAT_PKG` (per ora l'Artefice Artigliere).
 - Il resto compare nella scheda, riquadro **Profilo di combattimento**, alla voce «Non simulati». Dallo stesso riquadro si escludono azioni, se ne aggiungono a mano e si indicano bonus fissi (CA, armi, attacchi con incantesimi), ad esempio per le infusioni attive. Queste scelte stanno nel PG, nel campo `combat`.
 
+Negli Incontri `monsterProfile(m)` produce lo stesso formato per i mostri del bestiario e per gli homebrew, leggendo il testo delle azioni: attacchi, TS con danni (con ricarica e usi al giorno), Multiattacco (ricostruito come sequenza di attacchi), reazioni e azioni leggendarie (anche «Fa un attacco con la coda»), resistenze e immunità (`bludgeoning:nm` = solo da armi non magiche). Controllo, incantesimi e azioni non riconosciute finiscono in `missing`. Un test controlla che resti riconosciuto almeno il 95% delle azioni con danni del bestiario.
+
 ## Codice comune
 
 Storage, backup, finestre, menu e stile di base sono uguali in tutti i tool. La loro unica fonte è la cartella `common/`: uno script li copia dentro i 7 tool e nella home, tra i marcatori `>>> COMUNE` e `<<< COMUNE`. I file pubblicati restano autonomi: `common/` non viene caricata dal sito.
@@ -62,7 +64,7 @@ Per cambiare il codice comune:
 |---|---|---|
 | `stile` | `stile-*.css` | focus e controlli touch, intestazione e menu, finestre, sezioni comprimibili, icone |
 | `storage` | `storage.js` | chiavi dei dati, lettura e scrittura, migrazioni |
-| `dati` | `dati-esterni.js`, `id-visibilita.js` | pulizia di ciò che viene importato, ID, visibilità e proprietà |
+| `dati` | `dati-esterni.js`, `id-visibilita.js`, `combattimento.js` | pulizia di ciò che viene importato, ID, visibilità e proprietà; tipi di danno e aree del profilo di combattimento (solo Schede PG e Incontri) |
 | `motore` | `motore.js`, `diario.js` | generatore casuale, profilo di campagna, invio al Diario (assente nelle Schede PG) |
 | `interfaccia` | `immagini.js`, `backup.js`, `campagne.js`, `finestre.js`, `menu.js`, `interfaccia.js`, `icone.js`, `ricerca.js`, `pwa.js` | libreria immagini, backup e ripristino, campagne, finestre e Annulla, menu Dati, preferenze e accessibilità, icone dei pulsanti, ricerca nella campagna, uso senza connessione |
 
