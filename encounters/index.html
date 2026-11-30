@@ -691,7 +691,7 @@ function dmgTypeOf(txt){const t=String(txt||"").toLowerCase().trim().replace(/^d
   for(const k in pre)if(t.startsWith(k))return pre[k];
   return""}
 /* numero di bersagli stimato per le aree dei PG (il simulatore lo può cambiare) */
-const AREA_N={pair:2,burst5:2,cone15:2,cube15:2,sphere10:2,cyl10:2,line30:2,sphere20:3,cube20:3,cyl20:3,line100:3,cone60:4};
+const AREA_N={pair:2,burst5:2,cone15:2,cube15:2,sphere10:2,cyl10:2,line30:2,sphere20:3,cube20:3,cyl20:3,line100:3,cone60:4,cube30:4};
 /* <<< COMUNE: dati */
 /* >>> COMUNE: motore (generato da common/ con tools/build-common.js: non modificare qui) */
 /* ==== MOTORE SUITE v1 ==== */
@@ -1290,7 +1290,7 @@ function monsterProfile(m){
     String(m.sv||"").split(",").forEach(p=>{const x=/^\s*(For|Des|Cos|Int|Sag|Car)\w*\s*([+\-−]\s*\d+)/i.exec(p);
       if(x)saves[MP_ABIL[x[1].toLowerCase()]]=+x[2].replace(/−/g,"-").replace(/\s/g,"")});
     const hpD=/\(([^)]*\d+d\d+[^)]*)\)/.exec(String(m.hp||""));
-    const cb={v:CB_VERSION,name:m.it||m.n||"?",cr:m.cr||"",ac:mpInt(m.ac),hpM:mpInt(m.hp),hpDice:hpD?hpD[1].replace(/\s/g,""):"",
+    const cb={v:CB_VERSION,name:m.it||m.n||"?",cr:m.cr||"",tp:String(m.tp||""),ac:mpInt(m.ac),hpM:mpInt(m.hp),hpDice:hpD?hpD[1].replace(/\s/g,""):"",
       init:mpMod(ab[1]),spd:mpFeet(m.spd||"9"),saves,res:mpDmgList(m.res),imm:mpDmgList(m.imm),vul:mpDmgList(m.vul),
       condImm:String(m.cim||"").split(",").map(s=>s.trim()).filter(Boolean),pools:{},setup:[],actions:[],missing:[]};
     const rows=v=>(Array.isArray(v)?v:[]).filter(x=>Array.isArray(x)&&x[0]!=null);
@@ -2721,28 +2721,49 @@ function SIM_ENGINE(){
   /* parti di danno attive: "when" richiede uno stato (ira, Sortilegio…); "sneak" una volta per turno e con un alleato in piedi */
   const partOn=(u,pt)=>!pt.when||!!u.flags[pt.when];
   /* ---- condizioni ---- */
-  const COND_IT={paralyzed:"paralizzato",stunned:"stordito",restrained:"trattenuto",blinded:"accecato",frightened:"spaventato",poisoned:"avvelenato",prone:"prono",guided:"illuminato dal Dardo Guidato",reckless:"scoperto (Attacco Irruento)"};
-  const COND_W={paralyzed:1.5,stunned:1.2,restrained:.5,blinded:.5,frightened:.3,poisoned:.3,prone:.2,guided:.3};
+  const COND_IT={paralyzed:"paralizzato",stunned:"stordito",restrained:"trattenuto",blinded:"accecato",frightened:"spaventato",poisoned:"avvelenato",prone:"prono",guided:"illuminato dal Dardo Guidato",reckless:"scoperto (Attacco Irruento)",
+    outlined:"illuminato (Fuoco Fatato)",incapacitated:"incapacitato",blessed:"benedetto",baned:"colpito da Anatema"};
+  const COND_W={paralyzed:1.5,stunned:1.2,incapacitated:1,restrained:.5,blinded:.5,outlined:.4,frightened:.3,poisoned:.3,baned:.3,prone:.2,guided:.3};
   const has=(u,c)=>!!(u.conds&&u.conds[c]);
-  const incap=u=>has(u,"paralyzed")||has(u,"stunned");
+  const incap=u=>has(u,"paralyzed")||has(u,"stunned")||has(u,"incapacitated");
+  /* Benedizione / Anatema: ±1d4 a tiri per colpire e TS */
+  const d4mod=u=>(has(u,"blessed")?d(4):0)-(has(u,"baned")?d(4):0);
+  const d4avg=u=>(has(u,"blessed")?2.5:0)-(has(u,"baned")?2.5:0);
+  const onlyOk=(t,cd)=>!cd.only||cd.only!=="humanoid"||t.side==="pc"||/umanoide/i.test(t.cb.tp||"");
   const immune=(t,c)=>(t.cb.condImm||[]).some(x=>String(x).toLowerCase().startsWith((COND_IT[c]||"").slice(0,7)));
   /* vantaggio (1), svantaggio (-1) o nessuno (0) per un attacco: se ci sono entrambi si annullano */
   function advOf(u,t,a){let adv=!!a.reck,dis=false;
     if(["poisoned","frightened","restrained","blinded","prone"].some(c=>has(u,c)))dis=true;
-    if(["restrained","blinded","paralyzed","stunned","reckless","guided"].some(c=>has(t,c)))adv=true;
+    if(["restrained","blinded","paralyzed","stunned","incapacitated","reckless","guided","outlined"].some(c=>has(t,c)))adv=true;
     if(has(t,"prone")){if(a.range==="ranged")dis=true;else adv=true}
     return adv&&!dis?1:dis&&!adv?-1:0}
   const d20=adv=>{const x=d(20);if(!adv)return x;const y=d(20);return adv>0?Math.max(x,y):Math.min(x,y)};
   const withAdv=(p,adv)=>adv>0?1-(1-p)*(1-p):adv<0?p*p:p;
   /* TS: paralizzato o stordito falliscono For e Des; trattenuto ha svantaggio su Des */
   const autoFail=(t,ab)=>incap(t)&&(ab==="str"||ab==="dex");
-  function saveRoll(t,ab,dc){if(autoFail(t,ab))return false;return d20(ab==="dex"&&has(t,"restrained")?-1:0)+((t.cb.saves||{})[ab]||0)>=dc}
+  function saveRoll(t,ab,dc){if(autoFail(t,ab))return false;return d20(ab==="dex"&&has(t,"restrained")?-1:0)+((t.cb.saves||{})[ab]||0)+d4mod(t)>=dc}
   /* applica una condizione; noSave: il TS è già stato tirato dall'azione */
-  function applyCond(src,t,cd,noSave){if(!alive(t)||immune(t,cd.c))return;
+  function applyCond(src,t,cd,noSave,conc){if(!alive(t)||immune(t,cd.c)||!onlyOk(t,cd))return;
     if(cd.save&&!noSave&&saveRoll(t,cd.save.ab,cd.save.dc))return;
     const fresh=!has(t,cd.c);
-    t.conds[cd.c]={dur:cd.dur||"turn",src,end:src.turns+1,save:cd.save,escape:cd.escape,exp:ROUND+10};
+    t.conds[cd.c]={dur:cd.dur||"turn",src,end:src.turns+1,save:cd.save,escape:cd.escape,exp:ROUND+10,conc:!!conc};
+    if(conc&&src.conc)src.conc.conds.push({t,c:cd.c});
     if(fresh){t.st.conds[cd.c]=(t.st.conds[cd.c]||0)+1;log(`    ${t.name} è ${COND_IT[cd.c]||cd.c}.`)}}
+  /* ---- concentrazione: un solo effetto alla volta; TS su Cos (CD 10 o metà danni) quando si subiscono danni ---- */
+  function endConc(u,why){const c=u.conc;if(!c)return;u.conc=null;
+    c.flags.forEach(f=>{delete u.flags[f]});
+    c.conds.forEach(({t,c:k})=>{const x=t.conds[k];if(x&&x.src===u&&x.conc)delete t.conds[k]});
+    log(`  ${u.name} perde la concentrazione su ${c.name}${why?` (${why})`:""}.`)}
+  function concCheck(u,amount){if(!u.conc||amount<=0)return;
+    const dc=Math.max(10,Math.floor(amount/2)),r=d20(u.cb.concAdv?1:0)+((u.cb.saves||{}).con||0)+d4mod(u);
+    if(r<dc){u.st.res.concLost=(u.st.res.concLost||0)+1;endConc(u,"TS di concentrazione fallito")}}
+  /* aure (Guardiani Spirituali, Raggio di Luna): danni a inizio turno dei nemici nell'area */
+  function auraTick(x){U.forEach(u=>{const au=u.conc&&u.conc.aura;if(!au||u===x||!au.targets.includes(x)||!alive(x))return;
+    const a=au.a,ok=saveRoll(x,a.save,a.dc),k=ok?(a.half?.5:0):1;
+    const dm=a.dmg.reduce((s,pt)=>s+Math.floor(Math.floor(rollPart(pt,false)*k)*typeMul(x,pt.t,false)),0);
+    log(`  ${a.name} di ${u.name} su ${x.name}${ok?" (TS riuscito)":""} — ${dm} danni.`);if(dm)hurt(u,x,dm,false)})}
+  function auraRefill(u){const au=u.conc&&u.conc.aura;if(!au)return;au.targets=au.targets.filter(alive);
+    const l=foes(u).filter(x=>!au.targets.includes(x));while(au.targets.length<(au.a.targets||1)&&l.length)au.targets.push(l.splice(Math.floor(R()*l.length),1)[0])}
   function condsAtStart(u){for(const c in u.conds){const x=u.conds[c];
     if(x.dur==="stand"&&!incap(u)||x.dur==="own"||x.dur==="min"&&ROUND>=x.exp){delete u.conds[c];continue}
     if(x.dur==="escape"){if(x.src.dead||x.src.hp<=0||!incap(u)&&d20(0)+((u.cb.saves||{}).str||0)>=x.escape){delete u.conds[c];log(`  ${u.name} si libera.`)}}}}
@@ -2750,7 +2771,7 @@ function SIM_ENGINE(){
       if(x.dur==="save"&&x.save&&saveRoll(u,x.save.ab,x.save.dc)){delete u.conds[c];log(`  ${u.name}: TS riuscito, non è più ${COND_IT[c]}.`)}}
     U.forEach(o=>{for(const c in o.conds){const x=o.conds[c];if(x.dur==="turn"&&x.src===u&&u.turns>=x.end)delete o.conds[c]}})}
   /* valore di una condizione inflitta, in "danni equivalenti": peso × danni a round del bersaglio */
-  const condVal=(t,list,p)=>(list||[]).reduce((s,cd)=>s+(has(t,cd.c)||immune(t,cd.c)?0:(COND_W[cd.c]||0)*Math.max(3,t.threat)*p*(cd.save?Math.max(0,1-(autoFail(t,cd.save.ab)?0:Math.min(1,Math.max(0,(21-(cd.save.dc-((t.cb.saves||{})[cd.save.ab]||0)))/20)))):1)),0);
+  const condVal=(t,list,p)=>(list||[]).reduce((s,cd)=>s+(has(t,cd.c)||immune(t,cd.c)||!onlyOk(t,cd)?0:(cd.dur==="save"||cd.dur==="conc"||cd.dur==="escape"?2:1)*(COND_W[cd.c]||0)*Math.max(3,t.threat)*p*(cd.save?Math.max(0,1-(autoFail(t,cd.save.ab)?0:Math.min(1,Math.max(0,(21-(cd.save.dc-((t.cb.saves||{})[cd.save.ab]||0)))/20)))):1)),0);
   let OPT={},U=[],LOG=null,ROUND=0;
   const log=s=>{if(LOG)LOG.push(s)};
   const alive=u=>!u.dead&&u.hp>0;
@@ -2763,7 +2784,7 @@ function SIM_ENGINE(){
   /* danno atteso contro un bersaglio, al massimo i suoi PF rimasti (inutile sprecare uno slot per finire un goblin) */
   function evVs(u,a,t){return Math.min(evRaw(u,a,t),Math.max(1,t.hp+t.thp))}
   function evRaw(u,a,t){
-    if(a.kind==="attack"){const adv=advOf(u,t,a),p=withAdv(pHit(a.toHit,t.cb.ac),adv),pc=withAdv((21-(a.critOn||20))/20,adv),rep=a.repeat||1;let ev=0,once=0;
+    if(a.kind==="attack"){const adv=advOf(u,t,a),p=withAdv(pHit(a.toHit+d4avg(u),t.cb.ac),adv),pc=withAdv((21-(a.critOn||20))/20,adv),rep=a.repeat||1;let ev=0,once=0;
       a.dmg.forEach(pt=>{if(!partOn(u,pt))return;
         const v=(p*avgPart(pt)+(parseDice(pt.d)?avgPart({d:pt.d,b:0,gwf:pt.gwf})*pc:0))*typeMul(t,pt.t,isNonMagic(u,a));
         if(pt.sneak){if(friends(u).filter(alive).length>1)once+=v/p*(1-Math.pow(1-p,rep))}else if(pt.once)once+=v;else ev+=v});
@@ -2771,6 +2792,8 @@ function SIM_ENGINE(){
     if(a.kind==="save"){const pf=autoFail(t,a.save)?1:pFail(a.dc,(t.cb.saves||{})[a.save]||0),k=pf+(a.half?(1-pf)*.5:0);
       return a.dmg.reduce((s,pt)=>s+avgPart(pt)*k*typeMul(t,pt.t,false),0)*(a.repeat||1)+condVal(t,(a.conds||[]).map(c=>Object.assign({},c,{save:null})),pf)}
     if(a.kind==="auto")return a.dmg.reduce((s,pt)=>s+avgPart(pt)*typeMul(t,pt.t,false),0)*(a.repeat||1);
+    /* aura: danni per round sul bersaglio, per circa 3 round */
+    if(a.kind==="aura"){const pf=pFail(a.dc,(t.cb.saves||{})[a.save]||0),k=pf+(a.half?(1-pf)*.5:0);return a.dmg.reduce((s,pt)=>s+avgPart(pt)*k*typeMul(t,pt.t,false),0)*3}
     return 0}
   function evMulti(u,a,t){return(a.seq||[]).reduce((s,x)=>{const r=actOf(u,x.ref);return s+(r?evVs(u,r,t)*x.n:0)},0)}
   /* ---- scelta del bersaglio ---- */
@@ -2802,7 +2825,9 @@ function SIM_ENGINE(){
     if(a.kind==="setup"&&u.flags[a.sets])return false;
     if(a.recharge&&!u.ready[a.id])return false;
     if(spendsRes(a)&&OPT.resources==="none")return false;
-    if(!["attack","save","auto","multi","heal","thp","setup"].includes(a.kind))return false;
+    if(!["attack","save","auto","multi","heal","thp","setup","buff","aura"].includes(a.kind))return false;
+    if(a.conc&&u.conc)return false;   /* già concentrato su altro: non lo interrompe */
+    if(a.sets&&a.kind!=="setup"&&u.flags[a.sets])return false;
     return slotFor(u,a).ok})}
   function choose(u,cost){const c=candidates(u,cost);if(!c.length)return null;
     const fr=friends(u);
@@ -2818,6 +2843,8 @@ function SIM_ENGINE(){
     const score=a=>{if(a.kind==="multi")return evMulti(u,a,t0);
       if(a.kind==="thp")return .3*a.dmg.reduce((s,p)=>s+avgPart(p),0)*(a.repeat||1)*fr.filter(alive).length;
       if(a.kind==="heal"||a.kind==="setup")return-1;
+      /* Benedizione: +1d4 per colpire di ogni alleato, valutato su 3 round */
+      if(a.kind==="buff")return fr.filter(x=>alive(x)&&!has(x,a.conds[0].c)).slice(0,a.targets||1).reduce((s,x)=>s+.125*Math.max(3,x.threat)*3,0);
       const n=typeof a.targets==="number"?Math.min(a.targets,nFoes):1;return evVs(u,a,t0)*n};
     let best=null,bestV=0;const atWill=Math.max(0,...c.filter(a=>!spendsSlot(a)).map(score));
     c.forEach(a=>{let v=score(a);
@@ -2831,9 +2858,11 @@ function SIM_ENGINE(){
     const eff=Math.min(amount,Math.max(0,t.hp));src.st.dealt+=eff;t.st.taken+=eff;
     if(t.hp<=0&&t.side==="pc"&&!t.dead){t.ds.f+=crit?2:1;if(t.ds.f>=3){t.dead=true;t.st.died=1;log(`  ${t.name} muore.`)}return}
     t.hp-=amount;
+    if(t.conds.incapacitated&&t.conds.incapacitated.dur==="conc")delete t.conds.incapacitated;   /* Trama Ipnotica: chi subisce danni si riprende */
+    if(t.hp>0)concCheck(t,amount);
     /* Forma Selvatica: a 0 PF la bestia svanisce e il danno in eccesso passa al druido */
     if(t.hp<=0&&t.form){const over=-t.hp;revert(t);t.hp-=over}
-    if(t.hp<=0){
+    if(t.hp<=0){endConc(t);
       if(t.side==="pc"){const over=-t.hp;t.hp=0;t.st.down=1;
         if(over>=t.maxHp){t.dead=true;t.st.died=1;log(`  ${t.name} muore sul colpo.`)}
         else if(!OPT.deathSaves){t.out=true;log(`  ${t.name} è a terra.`)}
@@ -2862,7 +2891,7 @@ function SIM_ENGINE(){
   function attack(u,a,t,first){if(!t||!alive(t))t=pickTarget(u);if(!t)return;
     const adv=advOf(u,t,a);if(has(t,"guided"))delete t.conds.guided;
     if(a.reck&&!u.turn.reck){u.turn.reck=true;u.conds.reckless={dur:"own"};log(`  ${u.name}: Attacco Irruento.`)}
-    const r=d20(adv);let crit=r>=(a.critOn||20),hit=crit||(r!==1&&r+a.toHit>=t.cb.ac),note=adv>0?" [vantaggio]":adv<0?" [svantaggio]":"";
+    const r=d20(adv),bb=d4mod(u);let crit=r>=(a.critOn||20),hit=crit||(r!==1&&r+a.toHit+bb>=t.cb.ac),note=adv>0?" [vantaggio]":adv<0?" [svantaggio]":"";
     /* in mischia contro un paralizzato ogni colpo è un critico */
     if(hit&&!crit&&has(t,"paralyzed")&&a.range!=="ranged")crit=true;
     /* Attacco di Precisione: se il dado di superiorità può bastare a colpire */
@@ -2890,9 +2919,13 @@ function SIM_ENGINE(){
   function perform(u,ch){const a=ch.a;u.st.uses[a.id]=(u.st.uses[a.id]||0)+1;
     const pay=slotFor(u,a);if(pay.pay)pay.pay();
     if(a.recharge)u.ready[a.id]=false;
+    if(a.conc){endConc(u);u.conc={name:a.name,flags:[],conds:[],aura:null}}
+    if(a.sets&&a.kind!=="setup"){u.flags[a.sets]=true;if(a.conc)u.conc.flags.push(a.sets)}
     effect(u,ch)}
   function effect(u,ch){const a=ch.a;
-    if(a.kind==="setup"){u.flags[a.sets]=true;log(`  ${u.name}: ${a.name}.`);return}
+    if(a.kind==="setup"){u.flags[a.sets]=true;if(a.conc&&u.conc)u.conc.flags.push(a.sets);log(`  ${u.name}: ${a.name}.`);return}
+    if(a.kind==="buff"){log(`  ${u.name}: ${a.name}.`);friends(u).filter(x=>alive(x)&&!has(x,a.conds[0].c)).slice(0,a.targets||1).forEach(x=>applyCond(u,x,Object.assign({},a.conds[0],{dur:"conc"}),true,a.conc));return}
+    if(a.kind==="aura"){u.conc=u.conc||{name:a.name,flags:[],conds:[]};u.conc.aura={a,targets:[]};auraRefill(u);log(`  ${u.name}: ${a.name} (${u.conc.aura.targets.map(x=>x.name).join(", ")||"nessuno"} nell'area).`);return}
     if(a.kind==="heal"){const tg=[ch.heal,...friends(u).filter(x=>x!==ch.heal&&x.hp<x.maxHp)].slice(0,a.targets||1);
       tg.forEach(t=>{const v=a.dmg.reduce((s,p)=>s+rollPart(p,false),0);log(`  ${u.name}: ${a.name} su ${t.name} — +${v} PF.`);heal(u,t,v)});return}
     if(a.kind==="thp"){for(let k=0;k<(a.repeat||1);k++){const v=a.dmg.reduce((s,p)=>s+rollPart(p,false),0);friends(u).filter(alive).forEach(t=>{t.thp=Math.max(t.thp,v)});log(`  ${u.name}: ${a.name} — ${v} PF temporanei agli alleati.`)}return}
@@ -2907,7 +2940,7 @@ function SIM_ENGINE(){
         let ok=true;if(a.kind==="save"){ok=saveRoll(t,a.save,a.dc);k2=ok?(a.half?.5:0):1;txt=ok?" (TS riuscito)":" (TS fallito)"}
         const dm=a.dmg.reduce((s,pt,i)=>s+Math.floor(Math.floor(base[i]*k2)*typeMul(t,pt.t,false)),0);
         log(`  ${u.name}: ${a.name} su ${t.name}${txt}${a.dmg.length?` — ${dm} danni`:""}.`);if(dm)hurt(u,t,dm,false);
-        if(a.kind==="save"&&!ok)(a.conds||[]).forEach(cd=>applyCond(u,t,Object.assign({},cd,{save:cd.save||{ab:a.save,dc:a.dc}}),true))})}}
+        if(a.kind==="save"&&!ok)(a.conds||[]).forEach(cd=>applyCond(u,t,Object.assign({},cd,{save:cd.save||{ab:a.save,dc:a.dc}}),true,a.conc))})}}
   /* azione leggendaria alla fine del turno di un'altra creatura */
   function legendary(after){U.forEach(m=>{if(m===after||!alive(m)||!m.legPts||incap(m))return;
     const opts=m.cb.actions.filter(a=>a.cost==="legendary"&&(a.legCost||1)<=m.legPts);if(!opts.length)return;
@@ -2928,7 +2961,7 @@ function SIM_ENGINE(){
     const u={cb,side,name:cb.name+(cb._tag||""),key:side+i,hp:cb.hpM,maxHp:cb.hpM,thp:0,dead:false,out:false,stable:false,ds:{s:0,f:0},
       slots:(cb.pools&&cb.pools.slots||[]).slice(),pact:(cb.pools&&cb.pools.pact&&cb.pools.pact.n)||0,
       pools:{},perDay:{},flags:{},ready:{},turn:{},legPts:(cb.pools&&cb.pools.legendary)||0,st,
-      ws:cb.wsForm?{form:cb.wsForm,magic:!!(cb.wildShape&&cb.wildShape.magic)}:null,form:false,conds:{},turns:0};
+      ws:cb.wsForm?{form:cb.wsForm,magic:!!(cb.wildShape&&cb.wildShape.magic)}:null,form:false,conds:{},turns:0,conc:null};
     for(const k in (cb.pools||{}))if(typeof cb.pools[k]==="number"&&k!=="legendary")u.pools[k]=cb.pools[k];
     cb.actions.forEach(a=>{if(a.uses&&a.uses.perDay)u.perDay[a.id]=a.uses.perDay;if(a.recharge)u.ready[a.id]=true});
     if(OPT.prepared)(cb.setup||[]).forEach(f=>{u.flags[f]=true;const a=cb.actions.find(x=>x.sets===f);if(a&&a.uses&&a.uses.pool==="cannon"&&u.pools.cannon>0){u.pools.cannon--;st.cannon++}});
@@ -2946,7 +2979,9 @@ function SIM_ENGINE(){
         if(u.hp<=0){if(u.side==="pc"&&OPT.deathSaves&&!u.stable&&!u.out){if(!deathSave(u))continue}else continue}
         if(u.cb.pools&&u.cb.pools.legendary)u.legPts=u.cb.pools.legendary;
         Object.keys(u.ready).forEach(id=>{if(!u.ready[id]){const a=actOf(u,id);if(d(6)>=a.recharge)u.ready[id]=true}});
-        u.turn={};u.turns++;condsAtStart(u);
+        u.turn={};u.turns++;auraTick(u);if(!alive(u))continue;condsAtStart(u);auraRefill(u);
+        if(u.conc&&!u.conc.aura&&!u.conc.flags.length&&!u.conc.conds.some(({t,c})=>t.conds[c]&&t.conds[c].src===u))u.conc=null;   /* effetto già finito */
+        if(incap(u))endConc(u,"incapacitato");
         if(incap(u))log(`  ${u.name} è ${has(u,"paralyzed")?"paralizzato":"stordito"} e perde il turno.`);
         else{
         /* le preparazioni con azione bonus (ira, Sortilegio, Marchio del Cacciatore) vengono prima degli attacchi */
@@ -3077,7 +3112,7 @@ function simReport(a,input,ex){const E0=SIM_ENGINE();
   const hist=Object.keys(a.hist).map(Number).sort((x,y)=>x-y).map(r=>`<div class="sim-bar" title="${a.hist[r]} combattimenti in ${r} round"><i style="height:${Math.max(4,Math.round(56*a.hist[r]/maxH))}px"></i><span>${r}</span></div>`).join("");
   const rows=Object.values(a.units).map(u=>{
     const sl=Object.keys(u.slots).sort().map(k=>`${k}°: ${avg(u.slots[k])}`).join(", ");
-    const RES_IT={rage:"ira",ki:"ki",surge:"Azione Impetuosa",secondWind:"Recupero Energie",smite:"Punizioni",sup:"dadi di superiorità",ws:"Forma Selvatica"};
+    const RES_IT={rage:"ira",ki:"ki",surge:"Azione Impetuosa",secondWind:"Recupero Energie",smite:"Punizioni",sup:"dadi di superiorità",ws:"Forma Selvatica",concLost:"concentrazioni perse"};
     const named=Object.keys(u.res||{}).filter(k=>RES_IT[k]).map(k=>`${RES_IT[k]} ${avg(u.res[k])}`);
     const res=[sl?"slot "+sl:"",u.pact?"patto "+avg(u.pact):"",u.cannon?"cannone "+avg(u.cannon):"",...named].filter(Boolean).join(" · ");
     return`<tr class="${u.side}"><td>${esc(u.name)}</td><td>${avg(u.dealt)}</td><td>${avg(u.taken)}</td><td>${u.side==="pc"?pct(u.down):"—"}</td><td>${u.side==="pc"?pct(u.died):pct(u.died)}</td><td>${res||"—"}</td><td>${Object.keys(u.conds||{}).filter(k=>k!=="guided").map(k=>`${E0.COND_IT[k]||k} ${avg(u.conds[k])}`).join(", ")||"—"}</td></tr>`}).join("");

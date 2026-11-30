@@ -12,5 +12,5 @@ function dmgTypeOf(txt){const t=String(txt||"").toLowerCase().trim().replace(/^d
   for(const k in pre)if(t.startsWith(k))return pre[k];
   return""}
 /* numero di bersagli stimato per le aree dei PG (il simulatore lo può cambiare) */
-const AREA_N={pair:2,burst5:2,cone15:2,cube15:2,sphere10:2,cyl10:2,line30:2,sphere20:3,cube20:3,cyl20:3,line100:3,cone60:4};
+const AREA_N={pair:2,burst5:2,cone15:2,cube15:2,sphere10:2,cyl10:2,line30:2,sphere20:3,cube20:3,cyl20:3,line100:3,cone60:4,cube30:4};
 /*#endif*/

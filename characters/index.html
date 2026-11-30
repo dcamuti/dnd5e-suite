@@ -2249,7 +2249,7 @@ function dmgTypeOf(txt){const t=String(txt||"").toLowerCase().trim().replace(/^d
   for(const k in pre)if(t.startsWith(k))return pre[k];
   return""}
 /* numero di bersagli stimato per le aree dei PG (il simulatore lo può cambiare) */
-const AREA_N={pair:2,burst5:2,cone15:2,cube15:2,sphere10:2,cyl10:2,line30:2,sphere20:3,cube20:3,cyl20:3,line100:3,cone60:4};
+const AREA_N={pair:2,burst5:2,cone15:2,cube15:2,sphere10:2,cyl10:2,line30:2,sphere20:3,cube20:3,cyl20:3,line100:3,cone60:4,cube30:4};
 /* <<< COMUNE: dati */
 function roster(){return dbGet("chars",[])}
 function autosave(){if(C&&(C.race||C.cls))dbSet("draft",C)}
@@ -2542,7 +2542,27 @@ const SPELL_COMBAT={
 "Wither and Bloom":{k:"save",s:"con",d:"2d6",t:"necrotic",h:1,a:"sphere10",up:"1d6"},
 "Pulse Wave":{k:"save",s:"con",d:"6d6",t:"force",h:1,a:"cube20",up:"1d6"},
 "Gravity Sinkhole":{k:"save",s:"con",d:"5d10",t:"force",h:1,a:"sphere20",up:"1d10"},
-"Gravity Fissure":{k:"save",s:"con",d:"8d8",t:"force",h:1,a:"line100",up:"1d8"}};
+"Gravity Fissure":{k:"save",s:"con",d:"8d8",t:"force",h:1,a:"line100",up:"1d8"},
+/* concentrazione e controllo. conc: richiede concentrazione · cond/cdur: condizione inflitta e durata (save = TS a fine turno,
+   escape = prova di Forza contro la CD a inizio turno, conc = finché dura la concentrazione) · tg/upTg: bersagli e bersagli per slot
+   only: solo umanoidi · buff: su alleati · aura: danni a inizio turno dei nemici nell'area · sets/follow: dopo il lancio,
+   un'azione dei turni successivi (follow.cost) finché dura l'effetto */
+"Bless":{k:"buff",cond:"blessed",tg:3,upTg:1,conc:1},
+"Bane":{k:"save",s:"cha",cond:"baned",cdur:"conc",tg:3,upTg:1,conc:1},
+"Hold Person":{k:"save",s:"wis",cond:"paralyzed",cdur:"save",tg:1,upTg:1,conc:1,only:"humanoid"},
+"Hold Monster":{k:"save",s:"wis",cond:"paralyzed",cdur:"save",tg:1,upTg:1,conc:1},
+"Web":{k:"save",s:"dex",cond:"restrained",cdur:"escape",a:"cube20",conc:1},
+"Entangle":{k:"save",s:"str",cond:"restrained",cdur:"escape",a:"cube20",conc:1},
+"Faerie Fire":{k:"save",s:"dex",cond:"outlined",cdur:"conc",a:"cube20",conc:1},
+"Hypnotic Pattern":{k:"save",s:"wis",cond:"incapacitated",cdur:"conc",a:"cube30",conc:1},
+"Tasha's Hideous Laughter":{k:"save",s:"wis",cond:"incapacitated",cdur:"save",tg:1,conc:1},
+"Blindness/Deafness":{k:"save",s:"con",cond:"blinded",cdur:"save",tg:1,upTg:1},
+"Spirit Guardians":{k:"aura",s:"wis",d:"3d8",t:"radiant",h:1,tg:3,up:"1d8",conc:1},
+"Moonbeam":{k:"aura",s:"con",d:"2d10",t:"radiant",h:1,tg:1,up:"1d10",conc:1},
+"Spiritual Weapon":{k:"atk",r:"m",d:"1d8",mod:1,t:"force",cost:"bonus",sets:"sweapon",follow:{cost:"bonus"}},
+"Flaming Sphere":{k:"save",s:"dex",d:"2d6",t:"fire",h:1,up:"1d6",conc:1,sets:"fsphere",follow:{cost:"bonus"}},
+"Call Lightning":{k:"save",s:"dex",d:"3d10",t:"lightning",h:1,up:"1d10",conc:1,sets:"clight",follow:{cost:"action"}},
+"Heat Metal":{k:"auto",d:"2d8",t:"fire",up:"1d8",conc:1,sets:"hmetal",follow:{cost:"bonus"}}};
 /* Attacco Extra: attacchi per azione di Attacco, il più alto tra le classi (non si sommano) */
 function extraAttacks(){let n=1;
   entries().forEach(e=>{
@@ -2637,7 +2657,7 @@ function cbMarkSpells(cb,known,byCls,sp,handled){
   [["Hex","hex",a=>a.kind==="attack","necrotic"],["Hunter's Mark","hm",a=>a.from==="weapon",null]].forEach(([n,flag,ok,type])=>{
     const k=castBy(n);if(!k)return;handled.add(n);
     const info=sp[k],pact=info.pact&&cb.pools.pact;
-    cb.actions.push({id:"s:"+n,name:spN(n),cls:k,from:"spell",cost:"bonus",kind:"setup",sets:flag,dmg:[],repeat:1,
+    cb.actions.push({id:"s:"+n,name:spN(n),cls:k,from:"spell",cost:"bonus",kind:"setup",sets:flag,dmg:[],repeat:1,conc:1,
       uses:{pool:pact?"pact":"slots",lv:pact?cb.pools.pact.lv:1}});
     cb.actions.filter(a=>ok(a)&&a.dmg.length).forEach(a=>a.dmg.push({d:"1d6",b:0,t:type||a.dmg[0].t,when:flag}))})}
 /* bonus d'attacco con incantesimi e CD per ogni classe incantatrice */
@@ -2652,10 +2672,10 @@ function cbFromSpell(name,cls,sp,lv,pb,slotLv){
   const a={id:"s:"+name,name:spN(name),cls,from:"spell",cost:S.cost||"action",kind:"",dmg:[],repeat:1};
   if(base>0)a.uses={pool:sp.pact?"pact":"slots",lv:cast};
   if(S.k==="wpn")return null;   /* i trucchetti con arma si aggiungono alle armi (vedi sotto) */
-  let d=S.d;if(S.cant)d=cbMul(d,tier);
+  let d=S.d||"";if(S.cant)d=cbMul(d,tier);
   if(S.up&&extra){const u=/^(\d+)d(\d+)$/.exec(S.up),m=/^(\d+)d(\d+)$/.exec(d);
     if(u&&m&&u[2]===m[2])d=`${+m[1]+extra*u[1]}d${m[2]}`;else for(let i=0;i<extra;i++)a.dmg.push({d:S.up,b:0,t:S.t||""})}
-  a.dmg.unshift({d,b:(S.b||0)+(S.mod?sp.mod:0),t:S.t||""});
+  if(d||S.b||S.mod)a.dmg.unshift({d,b:(S.b||0)+(S.mod?sp.mod:0),t:S.t||""});
   if(S.x)a.dmg.push({d:S.x[0],b:0,t:S.x[1]});
   a.repeat=(S.n||1)+(S.upN?S.upN*extra:0);
   if(S.beams)a.repeat=tier;
@@ -2663,8 +2683,14 @@ function cbFromSpell(name,cls,sp,lv,pb,slotLv){
   else if(S.k==="save"){a.kind="save";a.save=S.s;a.dc=sp.dc;a.half=!!S.h}
   else if(S.k==="auto")a.kind="auto";
   else if(S.k==="heal"){a.kind="heal";a.targets=S.tg||1}
+  else if(S.k==="buff"){a.kind="buff";a.targets=S.tg||1}
+  else if(S.k==="aura"){a.kind="aura";a.save=S.s;a.dc=sp.dc;a.half=!!S.h;a.targets=S.tg||1}
+  if(S.k==="save"&&S.tg)a.targets=S.tg;
+  if(S.upTg&&extra)a.targets=(a.targets||1)+S.upTg*extra;
   if(S.a){a.area=S.a;a.targets=AREA_N[S.a]||2}
-  if(S.cond)a.conds=[{c:S.cond,dur:"turn"}];
+  if(S.cond)a.conds=[Object.assign({c:S.cond,dur:S.cdur||"turn"},S.cdur==="escape"?{escape:sp.dc}:{},S.only?{only:S.only}:{})];
+  if(S.conc)a.conc=1;
+  if(S.sets)a.sets=S.sets;
   return a}
 /* il profilo completo; data = dati del PG (come in dnd5e_chars[].data) */
 function combatProfile(data){const saved=C;C=data;
@@ -2718,7 +2744,9 @@ function combatProfile(data){const saved=C;C=data;
         const slotLv=info.pact&&cb.pools.pact?cb.pools.pact.lv:0;
         const a=cbFromSpell(nm,k,info,lv,pb,slotLv);if(!a){cb.missing.push(spN(nm));return}
         if(a.kind==="attack")a.toHit+=ovS;
-        cb.actions.push(a)})}
+        cb.actions.push(a);
+        if(S.follow)cb.actions.push(Object.assign(JSON.parse(JSON.stringify(a)),{id:a.id+":f",name:a.name+" (turni successivi)",cost:S.follow.cost,
+          uses:undefined,sets:undefined,conc:undefined,needs:S.sets}))})}
     /* pacchetti: prima la classe, poi la sottoclasse; poi stili e incantesimi che si preparano (Sortilegio, Marchio del Cacciatore) */
     const ctxBase={f,pb,sp,cb,handled:new Set()};
     entries().forEach(e=>{if(CLASS_PKG[e.n])CLASS_PKG[e.n](Object.assign({e},ctxBase))});
@@ -2728,9 +2756,10 @@ function combatProfile(data){const saved=C;C=data;
     cbManeuvers(cb);
     cbMarkSpells(cb,known,byCls,sp,ctxBase.handled);
     cb.missing=cb.missing.filter(m=>![...ctxBase.handled].some(n=>spN(n)===m));
-    /* talenti: nessuno è ancora modellato */
+    /* talenti: Incantatore da Guerra (vantaggio ai TS di concentrazione); gli altri non sono ancora modellati */
     const feats=[C.feat,...(C.asi||[]).filter(x=>x&&x.type==="feat").map(x=>x.feat)].filter(Boolean);
-    feats.forEach(ft=>{const o=FEATS.find(x=>x[0]===ft);cb.missing.push(o&&LANG==="it"?o[1]:ft)});
+    if(feats.includes("War Caster")||((C.copts||{})["invoc@Warlock"]||[]).includes("Eldritch Mind")||((C.copts||{})["ft@eadept"]||[]).includes("Eldritch Mind"))cb.concAdv=1;
+    feats.filter(ft=>ft!=="War Caster").forEach(ft=>{const o=FEATS.find(x=>x[0]===ft);cb.missing.push(o&&LANG==="it"?o[1]:ft)});
     /* azioni aggiunte a mano ed escluse */
     (Array.isArray(ov.add)?ov.add:[]).forEach(a=>{if(a&&a.id&&a.name)cb.actions.push(Object.assign({},a,{from:"manual"}))});
     const off=new Set(Array.isArray(ov.off)?ov.off:[]);
@@ -2751,9 +2780,11 @@ function cbActionText(a){
   const dm=(a.dmg||[]).map(d=>(d.d||"")+(d.b?(d.d?fm(d.b):String(d.b)):"")+(d.gwf?" (ritira 1-2)":"")+tag(d)).join(" + ")||"";
   const ty=[...new Set((a.dmg||[]).map(d=>d.t).filter(Boolean))].map(t=>DMG_IT[t]||t).join("/");
   const head=a.kind==="attack"?fm(a.toHit):a.kind==="save"?`TS ${ABIL_IT[a.save]?ABIL_IT[a.save].slice(0,3):a.save} CD ${a.dc}${a.half?" (metà)":""}`
-    :a.kind==="auto"?"colpisce sempre":a.kind==="heal"?"cura":a.kind==="thp"?"PF temporanei":a.kind==="setup"?"preparazione":"";
+    :a.kind==="auto"?"colpisce sempre":a.kind==="heal"?"cura":a.kind==="thp"?"PF temporanei":a.kind==="setup"?"preparazione"
+    :a.kind==="buff"?"alleati":a.kind==="aura"?`area: TS ${ABIL_IT[a.save]?ABIL_IT[a.save].slice(0,3):a.save} CD ${a.dc}${a.half?" (metà)":""} a inizio turno dei nemici`:"";
   const rep=a.repeat>1?` ×${a.repeat}`:"",tg=typeof a.targets==="number"&&a.targets>1?` · ${a.targets} bersagli`:a.targets==="allies"?" · alleati":"";
-  const extra=[a.reck?"Attacco Irruento":"",a.stun?"Pugno Stordente":"",(a.conds||[]).some(c=>c.c==="guided")?"vantaggio al prossimo attacco":"",a.critOn?`critico con ${a.critOn}-20`:"",a.critDice?`+${a.critDice} dadi sui critici`:"",a.smite?"Punizione Divina":"",a.self?"su di sé":"",
+  const CBC={paralyzed:"paralizza",restrained:"trattiene",blinded:"acceca",outlined:"svela (vantaggio contro)",incapacitated:"incapacita",baned:"−1d4 ai tiri",blessed:"+1d4 ai tiri",frightened:"spaventa",prone:"atterra"};
+  const extra=[a.conc?"concentrazione":"",...(a.conds||[]).filter(c=>CBC[c.c]).map(c=>CBC[c.c]),a.reck?"Attacco Irruento":"",a.stun?"Pugno Stordente":"",(a.conds||[]).some(c=>c.c==="guided")?"vantaggio al prossimo attacco":"",a.critOn?`critico con ${a.critOn}-20`:"",a.critDice?`+${a.critDice} dadi sui critici`:"",a.smite?"Punizione Divina":"",a.self?"su di sé":"",
     a.uses&&a.uses.pool&&!["slots","pact","cannon"].includes(a.uses.pool)?({rage:"usa l'ira",ki:"1 ki",secondWind:"1 volta"}[a.uses.pool]||""):""].filter(Boolean);
   return[head,dm?dm+(ty?" "+ty:"")+rep:"",tg.replace(/^ · /,""),...extra].filter(Boolean).join(" · ")}
 const CB_COST={action:"azione",bonus:"bonus",reaction:"reazione"};
