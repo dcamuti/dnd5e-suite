@@ -52,7 +52,10 @@ test("casi campione: attacchi, multiattacco, soffio con ricarica, azioni leggend
   expect(dr.actions.find(a => a.name === "Colpo di Coda")).toMatchObject({ cost: "legendary", kind: "ref", legCost: 1 });
   expect(name(dr, dr.actions.find(a => a.name === "Colpo di Coda").ref)).toBe("Coda");
   expect(dr.actions.find(a => a.name === "Attacco d'Ala")).toMatchObject({ cost: "legendary", kind: "save", legCost: 2, dc: 22 });
-  expect(dr.missing).toEqual(expect.arrayContaining(["Presenza Terrificante", "Individuare (leggendaria)"]));
+  expect(dr.missing).toContain("Individuare (leggendaria)");
+  /* azioni che infliggono solo una condizione */
+  expect(dr.actions.find(a => a.name === "Presenza Terrificante")).toMatchObject({ kind: "save", save: "wis", dc: 19, dmg: [],
+    conds: [{ c: "frightened", save: { ab: "wis", dc: 19 }, dur: "min" }] });
 
   const lich = await get("Lich");
   expect(lich.res).toEqual(["cold", "lightning", "necrotic"]);

@@ -21,13 +21,13 @@ test("profilo: Forma Selvatica per livello e circolo; dadi e manovre del Maestro
   const bm = await prof(page, { cls: "Fighter", subclass: "Battle Master", level: 10,
     copts: { "manv@Fighter": ["Trip Attack", "Precision Attack", "Parry", "Riposte", "Rally"] } });
   expect(bm.pools.sup).toBe(5);
-  expect(bm.maneuvers).toEqual({ die: "1d10", dmg: true, precision: true });
+  expect(bm.maneuvers).toEqual({ die: "1d10", dmg: true, precision: true, dc: 15, trip: true, menacing: false });
   expect(bm.missing).toEqual(expect.arrayContaining(["Parata (manovra)", "Risposta (manovra)", "Incitare (manovra)"]));
   expect(bm.missing.some(m => /Maestro di Battaglia/.test(m))).toBe(false);
   /* Tecnica Superiore (stile): 1 dado d6 */
   const st = await prof(page, { cls: "Fighter", level: 1, copts: { "fstyle@Fighter": ["Superior Technique"], "manvst@Fighter": ["Precision Attack"] } });
   expect(st.pools.sup).toBe(1);
-  expect(st.maneuvers).toEqual({ die: "1d6", dmg: false, precision: true });
+  expect(st.maneuvers).toMatchObject({ die: "1d6", dmg: false, precision: true, trip: false });
 });
 
 const unit = (name, o = {}) => Object.assign({ name, ac: 10, hpM: 30, init: 0, saves: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },

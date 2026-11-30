@@ -2517,7 +2517,7 @@ const SPELL_COMBAT={
 "Chromatic Orb":{k:"atk",r:"r",d:"3d8",t:"fire",up:"1d8"},
 "Cure Wounds":{k:"heal",d:"1d8",mod:1,up:"1d8"},
 "Dissonant Whispers":{k:"save",s:"wis",d:"3d6",t:"psychic",h:1,up:"1d6"},
-"Guiding Bolt":{k:"atk",r:"r",d:"4d6",t:"radiant",up:"1d6"},
+"Guiding Bolt":{k:"atk",r:"r",d:"4d6",t:"radiant",up:"1d6",cond:"guided"},
 "Healing Word":{k:"heal",d:"1d4",mod:1,up:"1d4",cost:"bonus"},
 "Hellish Rebuke":{k:"save",s:"dex",d:"2d10",t:"fire",h:1,up:"1d10",cost:"reaction"},
 "Ice Knife":{k:"atk",r:"r",d:"1d10",t:"piercing",x:["2d6","cold"],up:"1d6"},
@@ -2584,7 +2584,7 @@ const CLASS_PKG={
     cb.pools.rage=lv>=20?99:lv>=17?6:lv>=12?5:lv>=6?4:lv>=3?3:2;
     cb.actions.push({id:"f:rage",name:"Ira",cost:"bonus",kind:"setup",sets:"rage",uses:{pool:"rage"},dmg:[],repeat:1});
     const bonus=lv>=16?4:lv>=9?3:2,brutal=lv>=17?3:lv>=13?2:lv>=9?1:0;
-    wpnActs(cb,a=>a.range==="melee").forEach(a=>{if(a.abil==="str")a.dmg.push({d:"",b:bonus,t:a.dmg[0].t,when:"rage"});if(brutal)a.critDice=brutal});
+    wpnActs(cb,a=>a.range==="melee").forEach(a=>{if(a.abil==="str"){a.dmg.push({d:"",b:bonus,t:a.dmg[0].t,when:"rage"});if(lv>=2)a.reck=1}if(brutal)a.critDice=brutal});
     cb.resWhen=Object.assign(cb.resWhen||{},{rage:["bludgeoning","piercing","slashing"]})},
   Rogue:({e,cb})=>{const n=Math.ceil(e.lv/2);
     wpnActs(cb,a=>a.range==="ranged"||a.fin).forEach(a=>a.dmg.push({d:n+"d6",b:0,t:a.dmg[0].t,sneak:1}))},
@@ -2596,7 +2596,9 @@ const CLASS_PKG={
     const strike={from:"weapon",kind:"attack",range:"melee",toHit:m+pb,dmg:[{d:"1d"+die,b:m,t:"bludgeoning"}],abil:ab,magic};
     cb.actions.push(Object.assign({id:"f:unarmed",name:"Colpo senz'armi",cost:"action",repeat:extraAttacks()},JSON.parse(JSON.stringify(strike))));
     cb.actions.push(Object.assign({id:"f:ma_bonus",name:"Arti Marziali: colpo senz'armi bonus",cost:"bonus",repeat:1},JSON.parse(JSON.stringify(strike))));
-    if(lv>=2){cb.pools.ki=lv;cb.actions.push(Object.assign({id:"f:flurry",name:"Raffica di Colpi",cost:"bonus",repeat:2,uses:{pool:"ki"}},JSON.parse(JSON.stringify(strike))))}},
+    if(lv>=2){cb.pools.ki=lv;cb.actions.push(Object.assign({id:"f:flurry",name:"Raffica di Colpi",cost:"bonus",repeat:2,uses:{pool:"ki"}},JSON.parse(JSON.stringify(strike))))}
+    /* Pugno Stordente: con i colpi da monaco (senz'armi e armi da monaco) */
+    if(lv>=5){cb.stun={dc:8+pb+mod(f.wis)};cb.actions.filter(a=>/^f:(unarmed|ma_bonus|flurry)$/.test(a.id)||a.from==="weapon"&&MONK_WPN.includes(a.wkey)).forEach(a=>{a.stun=1})}},
   Warlock:({e,f,cb})=>{const inv=((C.copts||{})["invoc@Warlock"]||[]),cha=mod(f.cha),pact=warlockPact();
     const eb=cb.actions.find(a=>a.id==="s:Eldritch Blast");
     if(eb&&inv.includes("Agonizing Blast"))eb.dmg[0].b+=cha;
@@ -2616,7 +2618,9 @@ function cbManeuvers(cb){const o=(C.copts||{}),bm=entries().find(e=>e.n==="Fight
   const known=[...((bm&&o["manv@Fighter"])||[]),...st];if(!known.length)return;
   const lv=bm?bm.lv:0;
   cb.pools.sup=(bm?(lv>=15?6:lv>=7?5:4):0)+(st.length?1:0);
-  cb.maneuvers={die:bm?(lv>=18?"1d12":lv>=10?"1d10":"1d8"):"1d6",dmg:known.some(m=>MANV_DMG.includes(m)),precision:known.includes("Precision Attack")};
+  const f=finalScores(),pb=prof(totLevel());
+  cb.maneuvers={die:bm?(lv>=18?"1d12":lv>=10?"1d10":"1d8"):"1d6",dmg:known.some(m=>MANV_DMG.includes(m)),precision:known.includes("Precision Attack"),
+    dc:8+pb+Math.max(mod(f.str),mod(f.dex)),trip:known.includes("Trip Attack"),menacing:known.includes("Menacing Attack")};
   known.filter(m=>!MANV_DMG.includes(m)&&m!=="Precision Attack").forEach(m=>cb.missing.push(((MANEUVERS.find(x=>x[0]===m)||[])[1]||m)+" (manovra)"))}
 COMBAT_PKG["Fighter/Battle Master"]=()=>{};
 COMBAT_PKG["Fighter/Champion"]=({e,cb})=>{if(e.lv>=3)wpnActs(cb).forEach(a=>{a.critOn=e.lv>=15?18:19})};
@@ -2660,6 +2664,7 @@ function cbFromSpell(name,cls,sp,lv,pb,slotLv){
   else if(S.k==="auto")a.kind="auto";
   else if(S.k==="heal"){a.kind="heal";a.targets=S.tg||1}
   if(S.a){a.area=S.a;a.targets=AREA_N[S.a]||2}
+  if(S.cond)a.conds=[{c:S.cond,dur:"turn"}];
   return a}
 /* il profilo completo; data = dati del PG (come in dnd5e_chars[].data) */
 function combatProfile(data){const saved=C;C=data;
@@ -2748,7 +2753,7 @@ function cbActionText(a){
   const head=a.kind==="attack"?fm(a.toHit):a.kind==="save"?`TS ${ABIL_IT[a.save]?ABIL_IT[a.save].slice(0,3):a.save} CD ${a.dc}${a.half?" (metà)":""}`
     :a.kind==="auto"?"colpisce sempre":a.kind==="heal"?"cura":a.kind==="thp"?"PF temporanei":a.kind==="setup"?"preparazione":"";
   const rep=a.repeat>1?` ×${a.repeat}`:"",tg=typeof a.targets==="number"&&a.targets>1?` · ${a.targets} bersagli`:a.targets==="allies"?" · alleati":"";
-  const extra=[a.critOn?`critico con ${a.critOn}-20`:"",a.critDice?`+${a.critDice} dadi sui critici`:"",a.smite?"Punizione Divina":"",a.self?"su di sé":"",
+  const extra=[a.reck?"Attacco Irruento":"",a.stun?"Pugno Stordente":"",(a.conds||[]).some(c=>c.c==="guided")?"vantaggio al prossimo attacco":"",a.critOn?`critico con ${a.critOn}-20`:"",a.critDice?`+${a.critDice} dadi sui critici`:"",a.smite?"Punizione Divina":"",a.self?"su di sé":"",
     a.uses&&a.uses.pool&&!["slots","pact","cannon"].includes(a.uses.pool)?({rage:"usa l'ira",ki:"1 ki",secondWind:"1 volta"}[a.uses.pool]||""):""].filter(Boolean);
   return[head,dm?dm+(ty?" "+ty:"")+rep:"",tg.replace(/^ · /,""),...extra].filter(Boolean).join(" · ")}
 const CB_COST={action:"azione",bonus:"bonus",reaction:"reazione"};
