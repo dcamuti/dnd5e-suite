@@ -168,6 +168,14 @@ label.fld span{display:block; font-size:.72rem; color:var(--muted); margin-botto
 .sh-trait{font-size:.85rem; margin-bottom:6px}
 .sh-trait b{color:#5a4a2e}
 .sh-spells .lvlblock{margin-bottom:9px}
+.sh-cbprof .cb-act label{cursor:pointer}
+.sh-cbprof .cb-act b{text-align:right}
+.sh-cbprof .cb-act.off{opacity:.5}
+.sh-cbprof .cb-act.off b{text-decoration:line-through}
+.sh-cbprof .cb-hint{font-size:.72rem; color:#8a7a5a; margin:2px 0 6px}
+.sh-cbprof .cb-ov{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; font-size:.76rem}
+.sh-cbprof .cb-ov input{width:52px; margin-left:4px}
+.sh-cbprof .cb-miss{font-size:.76rem; margin-top:8px; color:#6b5636}
 .sh-spells .lvlblock h4{font-family:var(--font-display); font-size:.76rem; color:#8b2e2e; border-bottom:1px dotted #d8ccb2; letter-spacing:1px; padding-bottom:2px; margin-bottom:3px}
 .sh-spells .spl{font-size:.84rem; line-height:1.5}
 .sh-spells .sp-row{margin-bottom:5px}
@@ -198,7 +206,7 @@ label.fld span{display:block; font-size:.72rem; color:var(--muted); margin-botto
 @media print{
   .suite-nav{display:none !important}
   body{background:#fff}
-  .app-header,#wizardView,#homeView,.sheetbar,.footer-note,#srcModal,#charModal,#partyModal,#hbModal,#diceBar,.pm-btn{display:none !important}
+  .app-header,#wizardView,#homeView,.sheetbar,.footer-note,#srcModal,#charModal,#partyModal,#hbModal,#diceBar,.pm-btn,.sh-cbprof{display:none !important}
   .sheet::before,.sheet::after{display:none}
   main{max-width:none; padding:0}
   #sheetWrap{display:block !important}
@@ -2138,7 +2146,7 @@ function saveChar(){
   const list=roster().filter(x=>x.id!==C.id);
   const prevE=roster().find(x=>x.id===C.id);
   list.unshift({id:C.id,name:C.name||"Senza nome",info:`${rN(C.race)} · ${entries().map(e=>cN(e.n)+" "+e.lv).join(" / ")}`,ts:Date.now(),
-    syncTs:Math.max(C._syncTs||0,(prevE&&prevE.syncTs)||0),data:C,st:partyStats(C)});
+    syncTs:Math.max(C._syncTs||0,(prevE&&prevE.syncTs)||0),data:C,st:partyStats(C),cb:combatProfile(C)});
   if(LVUP&&LVUP.id===C.id&&totLevel()>LVUP.from)LVUP=null;
   dbSet("chars",list.slice(0,60));
   const cm=document.getElementById("charModal");
@@ -2153,7 +2161,7 @@ function exportChar(id){
   let name,data;
   if(id){const it=roster().find(x=>x.id===id);if(!it)return;name=it.name;data=it.data}
   else{if(!C)return;name=C.name||"personaggio";data=C}
-  const out=Object.assign({},data,{_stats:partyStats(data)});
+  const out=Object.assign({},data,{_stats:partyStats(data),_combat:combatProfile(data)});
   const blob=new Blob([JSON.stringify(out,null,1)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);
   a.download=(name||"personaggio").replace(/[^\w\- àèéìòù]/gi,"").trim().replace(/ +/g,"_")+".json";
@@ -2163,7 +2171,7 @@ function importChar(inp){const f=inp.files&&inp.files[0];if(!f)return;
   const rd=new FileReader();
   rd.onload=()=>{try{const d=safeParse(rd.result,PZ_ALLOW);
       if(typeof d!=="object"||(!d.cls&&!d.race))throw new Error("shape");
-      d.id=newId("pc");C=d;sanitizeChar();saveChar();
+      delete d._stats;delete d._combat;d.id=newId("pc");C=d;sanitizeChar();saveChar();
       if(C.race&&C.cls){closeCharModal();buildSheet()}else{closeCharModal();startWizard(true)}
     }catch(e){uiAlert("File non valido: non è un personaggio esportato da questo tool.")}};
   rd.readAsText(f);inp.value="";
@@ -2357,6 +2365,270 @@ function hbImport(inp){const fl=inp.files&&inp.files[0];if(!fl)return;
   rd.readAsText(fl);inp.value="";
 }
 /* ---- vista party (dal roster salvato) ---- */
+/* ================= PROFILO DI COMBATTIMENTO (per il simulatore degli Incontri) =================
+   combatProfile(data) traduce la scheda in numeri pronti per il motore: CA, PF, TS, risorse e un elenco di azioni
+   con bonus e dadi già calcolati. Viene salvato come "cb" accanto a "st" in ogni PG e come "_combat" nei JSON esportati:
+   gli Incontri lo leggono senza conoscere le regole. Ciò che non è (ancora) modellato finisce in "missing".
+   Tipi di danno: chiavi inglesi brevi (fire, cold…); DMG_IT le traduce per la visualizzazione. */
+const CB_VERSION=1;
+const DMG_IT={acid:"acido",bludgeoning:"contundente",cold:"freddo",fire:"fuoco",force:"forza",lightning:"fulmine",necrotic:"necrotico",
+  piercing:"perforante",poison:"veleno",psychic:"psichico",radiant:"radioso",slashing:"tagliente",thunder:"tuono"};
+/* da testo italiano (armi, azioni manuali) alla chiave: basta l'inizio della parola ("perf.", "contundenti", "fuoco") */
+function dmgTypeOf(txt){const t=String(txt||"").toLowerCase().trim();if(!t)return"";
+  if(DMG_IT[t])return t;
+  const pre={acid:"acid",cont:"bludgeoning",fredd:"cold",fuoc:"fire",forz:"force",fulm:"lightning",necro:"necrotic",perf:"piercing",
+    vele:"poison",psich:"psychic",radi:"radiant",tagl:"slashing",tuon:"thunder"};
+  for(const k in pre)if(t.startsWith(k))return pre[k];
+  return""}
+/* numero di bersagli stimato per le aree (il simulatore lo può cambiare) */
+const AREA_N={pair:2,burst5:2,cone15:2,cube15:2,sphere10:2,cyl10:2,line30:2,sphere20:3,cube20:3,cyl20:3,line100:3,cone60:4};
+/* Incantesimi modellati. k: atk (attacco con incantesimo, r: "m" mischia / "r" distanza) | save | auto (colpisce sempre) | heal | wpn (trucchetto con arma)
+   d: dadi · t: tipo · cant: scala come trucchetto (×1/×2/×3/×4 ai livelli 1/5/11/17) · beams: raggi in più ai livelli dei trucchetti
+   s: TS · h: metà se riesce · a: area (vedi AREA_N) · up: dadi in più per livello di slot · n: ripetizioni (dardi, raggi) · upN: ripetizioni per slot
+   mod: aggiunge il modificatore da incantatore · x: danni aggiuntivi [dadi, tipo] · cost: bonus | reaction (altrimenti azione)
+   Approssimazioni volute (scritte qui per non dimenticarle): Rintocco dei Morti usa sempre 1d8; Coltello di Ghiaccio somma l'esplosione al colpo;
+   Freccia Acida somma i danni del turno dopo; Lama di Fiamme Verdi ignora il secondo bersaglio; Lama Tonante ignora i danni se il bersaglio si muove. */
+const SPELL_COMBAT={
+"Acid Splash":{k:"save",s:"dex",d:"1d6",t:"acid",cant:1,a:"pair"},
+"Chill Touch":{k:"atk",r:"r",d:"1d8",t:"necrotic",cant:1},
+"Eldritch Blast":{k:"atk",r:"r",d:"1d10",t:"force",beams:1},
+"Fire Bolt":{k:"atk",r:"r",d:"1d10",t:"fire",cant:1},
+"Frostbite":{k:"save",s:"con",d:"1d6",t:"cold",cant:1},
+"Infestation":{k:"save",s:"con",d:"1d6",t:"poison",cant:1},
+"Lightning Lure":{k:"save",s:"str",d:"1d8",t:"lightning",cant:1},
+"Mind Sliver":{k:"save",s:"int",d:"1d6",t:"psychic",cant:1},
+"Poison Spray":{k:"save",s:"con",d:"1d12",t:"poison",cant:1},
+"Primal Savagery":{k:"atk",r:"m",d:"1d10",t:"acid",cant:1},
+"Produce Flame":{k:"atk",r:"r",d:"1d8",t:"fire",cant:1},
+"Ray of Frost":{k:"atk",r:"r",d:"1d8",t:"cold",cant:1},
+"Sacred Flame":{k:"save",s:"dex",d:"1d8",t:"radiant",cant:1},
+"Shocking Grasp":{k:"atk",r:"m",d:"1d8",t:"lightning",cant:1},
+"Sword Burst":{k:"save",s:"dex",d:"1d6",t:"force",cant:1,a:"burst5"},
+"Thorn Whip":{k:"atk",r:"m",d:"1d6",t:"piercing",cant:1},
+"Toll the Dead":{k:"save",s:"wis",d:"1d8",t:"necrotic",cant:1},
+"Vicious Mockery":{k:"save",s:"wis",d:"1d4",t:"psychic",cant:1},
+"Word of Radiance":{k:"save",s:"con",d:"1d6",t:"radiant",cant:1,a:"burst5"},
+"Booming Blade":{k:"wpn",t:"thunder",xcant:1},
+"Green-Flame Blade":{k:"wpn",t:"fire",xcant:1},
+"Burning Hands":{k:"save",s:"dex",d:"3d6",t:"fire",h:1,a:"cone15",up:"1d6"},
+"Catapult":{k:"save",s:"dex",d:"3d8",t:"bludgeoning",up:"1d8"},
+"Chaos Bolt":{k:"atk",r:"r",d:"2d8",t:"fire",x:["1d6","fire"],up:"1d6"},
+"Chromatic Orb":{k:"atk",r:"r",d:"3d8",t:"fire",up:"1d8"},
+"Cure Wounds":{k:"heal",d:"1d8",mod:1,up:"1d8"},
+"Dissonant Whispers":{k:"save",s:"wis",d:"3d6",t:"psychic",h:1,up:"1d6"},
+"Guiding Bolt":{k:"atk",r:"r",d:"4d6",t:"radiant",up:"1d6"},
+"Healing Word":{k:"heal",d:"1d4",mod:1,up:"1d4",cost:"bonus"},
+"Hellish Rebuke":{k:"save",s:"dex",d:"2d10",t:"fire",h:1,up:"1d10",cost:"reaction"},
+"Ice Knife":{k:"atk",r:"r",d:"1d10",t:"piercing",x:["2d6","cold"],up:"1d6"},
+"Inflict Wounds":{k:"atk",r:"m",d:"3d10",t:"necrotic",up:"1d10"},
+"Magic Missile":{k:"auto",d:"1d4",b:1,t:"force",n:3,upN:1},
+"Thunderwave":{k:"save",s:"con",d:"2d8",t:"thunder",h:1,a:"cube15",up:"1d8"},
+"Aganazzar's Scorcher":{k:"save",s:"dex",d:"3d8",t:"fire",h:1,a:"line30",up:"1d8"},
+"Melf's Acid Arrow":{k:"atk",r:"r",d:"4d4",t:"acid",x:["2d4","acid"],up:"1d4"},
+"Scorching Ray":{k:"atk",r:"r",d:"2d6",t:"fire",n:3,upN:1},
+"Shatter":{k:"save",s:"con",d:"3d8",t:"thunder",h:1,a:"sphere10",up:"1d8"},
+"Erupting Earth":{k:"save",s:"dex",d:"3d12",t:"bludgeoning",h:1,a:"cube20",up:"1d12"},
+"Fireball":{k:"save",s:"dex",d:"8d6",t:"fire",h:1,a:"sphere20",up:"1d6"},
+"Lightning Bolt":{k:"save",s:"dex",d:"8d6",t:"lightning",h:1,a:"line100",up:"1d6"},
+"Mass Healing Word":{k:"heal",d:"1d4",mod:1,up:"1d4",cost:"bonus",tg:6},
+"Blight":{k:"save",s:"con",d:"8d8",t:"necrotic",h:1,up:"1d8"},
+"Ice Storm":{k:"save",s:"dex",d:"2d8",t:"bludgeoning",x:["4d6","cold"],h:1,a:"cyl20",up:"1d8"},
+"Cone of Cold":{k:"save",s:"con",d:"8d8",t:"cold",h:1,a:"cone60",up:"1d8"},
+"Flame Strike":{k:"save",s:"dex",d:"4d6",t:"fire",x:["4d6","radiant"],h:1,a:"cyl10",up:"1d6"},
+"Mass Cure Wounds":{k:"heal",d:"3d8",mod:1,up:"1d8",tg:6}};
+/* Attacco Extra: attacchi per azione di Attacco, il più alto tra le classi (non si sommano) */
+function extraAttacks(){let n=1;
+  entries().forEach(e=>{
+    if(e.n==="Fighter")n=Math.max(n,e.lv>=20?4:e.lv>=11?3:e.lv>=5?2:1);
+    else if(["Barbarian","Paladin","Ranger","Monk"].includes(e.n)&&e.lv>=5)n=Math.max(n,2);
+    else if(e.n==="Bard"&&["College of Valor","College of Swords"].includes(e.sub)&&e.lv>=6)n=Math.max(n,2);
+    else if(e.n==="Wizard"&&e.sub==="Bladesinging"&&e.lv>=6)n=Math.max(n,2);
+    else if(e.n==="Artificer"&&["Battle Smith","Armorer"].includes(e.sub)&&e.lv>=5)n=Math.max(n,2)});
+  return n}
+/* "2d6+1d8" → [{d:"2d6"},{d:"1d8"}]; "1d8 perf." → dadi e tipo */
+const cbDice=s=>{const m=/(\d+)\s*d\s*(\d+)/i.exec(String(s||""));return m?`${+m[1]}d${+m[2]}`:""};
+const cbMul=(d,k)=>{const m=/^(\d+)d(\d+)$/.exec(d);return m?`${+m[1]*k}d${m[2]}`:d};
+/* Pacchetti di classe e sottoclasse: modificano il profilo già costruito. ctx = {e (voce di classe), f, pb, sp (bonus/CD per classe), cb} */
+const COMBAT_PKG={
+  "Artificer/Artillerist":ctx=>{const{e,cb}=ctx,lv=e.lv,sp=ctx.sp.Artificer;if(!sp||lv<3)return;
+    const boom=lv>=9?[{d:"1d8",b:0,t:"",src:"Cannone Esplosivo"}]:[],two=lv>=15?2:1;
+    /* Arma da Fuoco Arcana: +1d8 a un tiro di danno degli incantesimi da artefice */
+    if(lv>=5)cb.actions.forEach(a=>{if(a.cls==="Artificer"&&a.from==="spell"&&!a.wpn&&a.kind!=="heal"&&a.dmg.length)
+      a.dmg.push({d:"1d8",b:0,t:a.dmg[0].t,src:"Arma da Fuoco Arcana",once:1})});
+    cb.pools.cannon=1;cb.setup.push("cannon");
+    cb.actions.push({id:"f:cannon",name:"Evoca Cannone Occulto",cost:"action",kind:"setup",sets:"cannon",uses:{pool:"cannon",alt:"slots"},
+      note:"1 volta per riposo lungo, poi spendendo uno slot"+(two>1?"; dal 15° due cannoni":"")});
+    const fix=x=>x.map(d=>Object.assign({},d,{t:d.t||"force"}));
+    cb.actions.push({id:"f:cannon_ballista",name:"Cannone: Balista di Forza",cost:"bonus",kind:"attack",toHit:sp.atk,
+      dmg:fix([{d:"2d8",b:0,t:"force"},...boom]),repeat:two,needs:"cannon"});
+    cb.actions.push({id:"f:cannon_flame",name:"Cannone: Lanciafiamme",cost:"bonus",kind:"save",save:"dex",dc:sp.dc,half:true,
+      dmg:[{d:"2d8",b:0,t:"fire"},...boom.map(d=>Object.assign({},d,{t:"fire"}))],area:"cone15",targets:AREA_N.cone15,repeat:two,needs:"cannon"});
+    cb.actions.push({id:"f:cannon_protector",name:"Cannone: Protettore",cost:"bonus",kind:"thp",
+      dmg:[{d:"1d8",b:sp.mod,t:""}],targets:"allies",repeat:two,needs:"cannon"});
+    if(lv>=9)cb.missing.push("Detonare il Cannone")}};
+/* bonus d'attacco con incantesimi e CD per ogni classe incantatrice */
+function cbSpellInfo(f,pb){const out={};
+  entries().forEach(e=>{const ci=casterInfoFor(e);if(!ci)return;const m=mod(f[ci.abil]);
+    out[e.n]={abil:ci.abil,mod:m,atk:pb+m,dc:8+pb+m,pact:ci.type==="pact"}});
+  return out}
+function cbFromSpell(name,cls,sp,lv,pb,slotLv){
+  const S=SPELL_COMBAT[name],row=SPELLS.find(x=>x[0]===name);if(!S||!row)return null;
+  const base=row[1],cast=base===0?0:Math.max(base,slotLv||base),extra=Math.max(0,cast-base);
+  const tier=lv>=17?4:lv>=11?3:lv>=5?2:1;
+  const a={id:"s:"+name,name:spN(name),cls,from:"spell",cost:S.cost||"action",kind:"",dmg:[],repeat:1};
+  if(base>0)a.uses={pool:sp.pact?"pact":"slots",lv:cast};
+  if(S.k==="wpn")return null;   /* i trucchetti con arma si aggiungono alle armi (vedi sotto) */
+  let d=S.d;if(S.cant)d=cbMul(d,tier);
+  if(S.up&&extra){const u=/^(\d+)d(\d+)$/.exec(S.up),m=/^(\d+)d(\d+)$/.exec(d);
+    if(u&&m&&u[2]===m[2])d=`${+m[1]+extra*u[1]}d${m[2]}`;else for(let i=0;i<extra;i++)a.dmg.push({d:S.up,b:0,t:S.t||""})}
+  a.dmg.unshift({d,b:(S.b||0)+(S.mod?sp.mod:0),t:S.t||""});
+  if(S.x)a.dmg.push({d:S.x[0],b:0,t:S.x[1]});
+  a.repeat=(S.n||1)+(S.upN?S.upN*extra:0);
+  if(S.beams)a.repeat=tier;
+  if(S.k==="atk"){a.kind="attack";a.toHit=sp.atk;a.range=S.r==="m"?"melee":"ranged"}
+  else if(S.k==="save"){a.kind="save";a.save=S.s;a.dc=sp.dc;a.half=!!S.h}
+  else if(S.k==="auto")a.kind="auto";
+  else if(S.k==="heal"){a.kind="heal";a.targets=S.tg||1}
+  if(S.a){a.area=S.a;a.targets=AREA_N[S.a]||2}
+  return a}
+/* il profilo completo; data = dati del PG (come in dnd5e_chars[].data) */
+function combatProfile(data){const saved=C;C=data;
+  try{
+    const f=finalScores(),lv=totLevel(),pb=prof(lv),ov=(C.combat&&typeof C.combat==="object")?C.combat:{};
+    const n=v=>Number.isFinite(+v)?+v:0,ovAc=n(ov.ac),ovW=n(ov.wpn),ovS=n(ov.spell);
+    const cls=clsObj(),sp=cbSpellInfo(f,pb);
+    const cb={v:CB_VERSION,name:C.name||"—",lv,ac:acOf(f)+ovAc,hpM:hpOf(f),init:mod(f.dex),spd:speedOf(),
+      saves:{},res:[],imm:[],vul:[],pools:{},setup:[],actions:[],missing:[]};
+    ABILS.forEach(a=>cb.saves[a]=mod(f[a])+(cls&&cls.saves.includes(a)?pb:0));
+    /* resistenze dai tratti razziali */
+    const r=raceObj(),s=subObj();
+    [...((r&&r.traits)||[]),...((s&&s.traits)||[])].forEach(t=>{
+      if(/^Hellish Resistance/.test(t))cb.res.push("fire");
+      else if(/^(Dwarven|Stout) Resilience/.test(t))cb.res.push("poison");
+      else{const m=/^(Acid|Cold|Fire|Lightning|Necrotic|Radiant|Poison|Thunder|Psychic) Resistance/.exec(t);if(m)cb.res.push(m[1].toLowerCase())}});
+    cb.res=[...new Set(cb.res)];
+    /* risorse */
+    const sl=sharedSlots();if(sl)cb.pools.slots=sl.slice();
+    const pe=entries().find(e=>{const ci=casterInfoFor(e);return ci&&ci.type==="pact"});
+    if(pe){const p=PACT[pe.lv-1];cb.pools.pact={n:p[0],lv:p[1]}}
+    /* armi (stesse regole del riquadro Attacchi della scheda) */
+    const ex=extraAttacks(),wpns=[];
+    gear().weapons.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;
+      const ab=w[3]==="r"?"dex":(w[4]?(mod(f.dex)>=mod(f.str)?"dex":"str"):"str"),m=mod(f[ab]);
+      wpns.push({key:w[0],name:LANG==="it"?w[1]:w[0],d:cbDice(w[2]),t:dmgTypeOf(String(w[2]).replace(/^[\d\sd+]+/i,"")),m,range:w[3]==="r"?"ranged":"melee"})});
+    if(!wpns.length)entries().forEach(e=>(clsOf(e.n).atk||[]).forEach(([nm,dmg,ab])=>{const m=mod(f[ab]),w=WEAPONS.find(x=>x[0]===nm);
+      wpns.push({key:nm,name:w&&LANG==="it"?w[1]:nm,d:cbDice(dmg),t:dmgTypeOf(String(dmg).replace(/^[\d\sd+]+/i,"")),m,range:w&&w[3]==="r"?"ranged":"melee"})}));
+    wpns.forEach(w=>{if(!w.d)return;
+      cb.actions.push({id:"w:"+w.key,name:w.name,from:"weapon",cost:"action",kind:"attack",range:w.range,toHit:w.m+pb+ovW,
+        dmg:[{d:w.d,b:w.m+ovW,t:w.t}],repeat:ex})});
+    /* incantesimi conosciuti/preparati, per classe */
+    const known=new Set(),tier=lv>=17?4:lv>=11?3:lv>=5?2:1;
+    for(const k in (C.mag||{})){const mg=C.mag[k]||{},info=sp[k];
+      const list=[...(mg.cants||[]),...(mg.spl||[]),...(mg.sec||[]),...Object.values(mg.arc||{}).filter(Boolean)];
+      list.forEach(nm=>{if(known.has(nm))return;known.add(nm);
+        const S=SPELL_COMBAT[nm];
+        if(!S||!info){cb.missing.push(spN(nm));return}
+        if(S.k==="wpn"){   /* trucchetto con arma: un attacco singolo con l'arma da mischia migliore + danni extra dal 5° */
+          const w=cb.actions.filter(a=>a.from==="weapon"&&a.range==="melee").sort((x,y)=>y.toHit-x.toHit)[0];
+          if(!w){cb.missing.push(spN(nm));return}
+          const a=JSON.parse(JSON.stringify(w));a.id="s:"+nm;a.name=`${spN(nm)} (${w.name})`;a.from="spell";a.cls=k;a.wpn=1;a.repeat=1;
+          if(tier>1)a.dmg.push({d:`${tier-1}d8`,b:0,t:S.t});
+          cb.actions.push(a);return}
+        const slotLv=info.pact&&cb.pools.pact?cb.pools.pact.lv:0;
+        const a=cbFromSpell(nm,k,info,lv,pb,slotLv);if(!a){cb.missing.push(spN(nm));return}
+        if(a.kind==="attack")a.toHit+=ovS;
+        cb.actions.push(a)})}
+    /* pacchetti */
+    entries().forEach(e=>{const p=COMBAT_PKG[e.n+"/"+(e.sub||"")]||null;if(p)p({e,f,pb,sp,cb});
+      else if(e.sub)cb.missing.push(scN(e.sub)+" (sottoclasse)")});
+    /* talenti: nessuno è ancora modellato */
+    const feats=[C.feat,...(C.asi||[]).filter(x=>x&&x.type==="feat").map(x=>x.feat)].filter(Boolean);
+    feats.forEach(ft=>{const o=FEATS.find(x=>x[0]===ft);cb.missing.push(o&&LANG==="it"?o[1]:ft)});
+    /* azioni aggiunte a mano ed escluse */
+    (Array.isArray(ov.add)?ov.add:[]).forEach(a=>{if(a&&a.id&&a.name)cb.actions.push(Object.assign({},a,{from:"manual"}))});
+    const off=new Set(Array.isArray(ov.off)?ov.off:[]);
+    cb.actions.forEach(a=>{if(off.has(a.id))a.off=true});
+    cb.actions=cb.actions.filter(a=>!a.off);
+    cb.missing=[...new Set(cb.missing)];
+    return cb;
+  }catch(err){return{v:CB_VERSION,name:(data&&data.name)||"?",error:true,actions:[],missing:[]}}
+  finally{C=saved}}
+/* come combatProfile, ma tiene anche le azioni escluse (per il riquadro della scheda) */
+function combatProfileAll(){const off=C.combat&&C.combat.off;
+  if(!off||!off.length)return combatProfile(C);
+  const keep=C.combat.off;C.combat.off=[];try{const cb=combatProfile(C);cb.actions.forEach(a=>{if(keep.includes(a.id))a.off=true});return cb}finally{C.combat.off=keep}}
+/* testo breve di un'azione: "+8 · 3d8+1d8 freddo" */
+function cbActionText(a){
+  const dm=(a.dmg||[]).map(d=>d.d+(d.b?fm(d.b):"")).join("+")||"";
+  const ty=[...new Set((a.dmg||[]).map(d=>d.t).filter(Boolean))].map(t=>DMG_IT[t]||t).join("/");
+  const head=a.kind==="attack"?fm(a.toHit):a.kind==="save"?`TS ${ABIL_IT[a.save]?ABIL_IT[a.save].slice(0,3):a.save} CD ${a.dc}${a.half?" (metà)":""}`
+    :a.kind==="auto"?"colpisce sempre":a.kind==="heal"?"cura":a.kind==="thp"?"PF temporanei":a.kind==="setup"?"preparazione":"";
+  const rep=a.repeat>1?` ×${a.repeat}`:"",tg=typeof a.targets==="number"&&a.targets>1?` · ${a.targets} bersagli`:a.targets==="allies"?" · alleati":"";
+  return[head,dm?dm+(ty?" "+ty:"")+rep:"",tg.replace(/^ · /,"")].filter(Boolean).join(" · ")}
+const CB_COST={action:"azione",bonus:"bonus",reaction:"reazione"};
+/* ---- riquadro "Profilo di combattimento" nella scheda (non va in stampa) ---- */
+function combatBox(){
+  const cb=combatProfileAll();if(cb.error)return"";
+  const ov=C.combat||{},row=a=>{const id=jsa(a.id);
+    return`<div class="sh-line cb-act${a.off?" off":""}"><label><input type="checkbox" ${a.off?"":"checked"} onchange="cbToggle(${id})" aria-label="Includi nella simulazione"> ${htmlEsc(a.name)} <i>(${CB_COST[a.cost]||a.cost})</i></label>
+      <b>${htmlEsc(cbActionText(a))}${a.from==="manual"?` <button class="xbtn" onclick="cbDel(${id})" aria-label="Elimina azione">✕</button>`:""}</b></div>`};
+  let h=`<div class="sh-box sh-cbprof"><h3>Profilo di combattimento</h3>
+    <div class="cb-hint">Quello che il simulatore degli Incontri userà per questo PG. Togli la spunta per escludere un'azione; salva il PG per aggiornare il simulatore.</div>`;
+  h+=cb.actions.map(row).join("")||`<div class="hint">Nessuna azione.</div>`;
+  h+=`<div class="cb-ov"><label>CA <input type="number" value="${+ov.ac||0}" onchange="cbSet('ac',this.value)"></label>
+    <label>Armi (colpire e danni) <input type="number" value="${+ov.wpn||0}" onchange="cbSet('wpn',this.value)"></label>
+    <label>Attacchi con incantesimi <input type="number" value="${+ov.spell||0}" onchange="cbSet('spell',this.value)"></label></div>
+    <div class="cb-hint">Bonus fissi in più, ad esempio dalle infusioni attive o da oggetti magici.</div>
+    <button class="btn small" onclick="cbAdd()">➕ Aggiungi azione</button>`;
+  if(cb.missing.length)h+=`<div class="cb-miss"><b>Non simulati:</b> ${cb.missing.map(htmlEsc).join(", ")}</div>`;
+  return h+`</div>`}
+function cbData(){if(!C.combat||typeof C.combat!=="object")C.combat={};const o=C.combat;
+  if(!Array.isArray(o.off))o.off=[];if(!Array.isArray(o.add))o.add=[];return o}
+function cbChanged(){autosave();buildSheet()}
+function cbToggle(id){const o=cbData(),i=o.off.indexOf(id);if(i>=0)o.off.splice(i,1);else o.off.push(id);cbChanged()}
+function cbSet(k,v){const n=parseInt(v,10);cbData()[k]=Number.isFinite(n)?Math.max(-10,Math.min(10,n)):0;cbChanged()}
+function cbDel(id){const o=cbData();o.add=o.add.filter(a=>a.id!==id);o.off=o.off.filter(x=>x!==id);cbChanged()}
+/* legge il modulo di "Aggiungi azione": restituisce l'azione o un messaggio d'errore */
+function cbParseManual(v){
+  const name=String(v.name||"").replace(/[<>]/g,"").trim().slice(0,40);if(!name)return"Scrivi il nome dell'azione.";
+  const cost={azione:"action",bonus:"bonus",reazione:"reaction"}[String(v.cost||"azione").trim().toLowerCase()];
+  if(!cost)return"Costo: scrivi azione, bonus o reazione.";
+  const a={id:"m:"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,cost,kind:"",dmg:[],repeat:1};
+  const dm=/^\s*(\d+d\d+)?\s*(?:([+-])\s*(\d+))?\s*([a-zàèéìòù.]*)\s*$/i.exec(String(v.dmg||""));
+  if(!dm||(!dm[1]&&!dm[3]))return"Danni: scrivi ad esempio 2d6+3 fuoco.";
+  a.dmg.push({d:dm[1]?dm[1].toLowerCase():"",b:dm[3]?(dm[2]==="-"?-1:1)*+dm[3]:0,t:dmgTypeOf(dm[4])});
+  const hit=String(v.hit||"").trim(),sv=String(v.save||"").trim();
+  if(hit){if(!/^[+-]?\d+$/.test(hit))return"Bonus al colpire: un numero, ad esempio +7.";a.kind="attack";a.toHit=+hit}
+  else if(sv){const m=/^(for|des|cos|int|sag|car)\w*\s+(\d+)(\s*metà)?$/i.exec(sv);
+    if(!m)return"TS: scrivi caratteristica e CD, ad esempio «des 15» (aggiungi «metà» se riuscendo si dimezza).";
+    a.kind="save";a.save={for:"str",des:"dex",cos:"con",int:"int",sag:"wis",car:"cha"}[m[1].toLowerCase()];a.dc=+m[2];a.half=!!m[3]}
+  else a.kind="auto";
+  const rp=parseInt(v.rep||"1",10);a.repeat=Number.isFinite(rp)?Math.max(1,Math.min(10,rp)):1;
+  return a}
+async function cbAdd(){
+  const v=await uiForm("Aggiungi azione",[{k:"name",label:"Nome",placeholder:"es. Spada lunga +1"},
+    {k:"cost",label:"Costo (azione, bonus o reazione)",value:"azione"},
+    {k:"hit",label:"Bonus al colpire (vuoto se è un tiro salvezza)",placeholder:"es. +7"},
+    {k:"save",label:"Oppure tiro salvezza",placeholder:"es. des 15 metà"},
+    {k:"dmg",label:"Danni",placeholder:"es. 2d6+3 fuoco"},
+    {k:"rep",label:"Quante volte per azione",type:"number",value:"1",min:1,max:10}],{yes:"Aggiungi"});
+  if(!v)return;
+  const a=cbParseManual(v);if(typeof a==="string"){uiAlert(a);return}
+  cbData().add.push(a);cbChanged()}
+/* ripulisce C.combat (dati importati o vecchi): solo campi e valori attesi */
+function cbClean(o){if(!o||typeof o!=="object"||Array.isArray(o))return undefined;
+  const num=(v,a,b)=>{const n=+v;return Number.isFinite(n)?Math.max(a,Math.min(b,Math.round(n))):0};
+  const id=v=>String(v||"").replace(/[^\w:'\- .,()àèéìòù]/gi,"").slice(0,60);
+  const out={ac:num(o.ac,-10,10),wpn:num(o.wpn,-10,10),spell:num(o.spell,-10,10),
+    off:(Array.isArray(o.off)?o.off:[]).map(id).filter(Boolean).slice(0,200),add:[]};
+  (Array.isArray(o.add)?o.add:[]).slice(0,30).forEach(a=>{if(!a||typeof a!=="object")return;
+    const x={id:id(a.id),name:String(a.name||"").replace(/[<>]/g,"").slice(0,40),cost:["action","bonus","reaction"].includes(a.cost)?a.cost:"action",
+      kind:["attack","save","auto"].includes(a.kind)?a.kind:"auto",repeat:num(a.repeat,1,10)||1,
+      dmg:(Array.isArray(a.dmg)?a.dmg:[]).slice(0,4).map(d=>({d:/^\d{1,2}d\d{1,3}$/.test(String(d&&d.d))?String(d.d):"",b:num(d&&d.b,-50,99),t:DMG_IT[d&&d.t]?d.t:""}))};
+    if(x.kind==="attack")x.toHit=num(a.toHit,-10,30);
+    if(x.kind==="save"){x.save=ABILS.includes(a.save)?a.save:"dex";x.dc=num(a.dc,1,40);x.half=!!a.half}
+    if(x.id.startsWith("m:")&&x.name&&x.dmg.length)out.add.push(x)});
+  return out}
 function partyStats(data){const saved=C;C=data;
   try{
     const f=finalScores(),pb2=prof(totLevel());
@@ -2478,6 +2750,7 @@ function sanitizeChar(){
     for(const k in C.copts){const g=gs.find(x=>x.id===k);
       if(!g){delete C.copts[k];continue}
       C.copts[k]=C.copts[k].filter(n=>g.pool.some(p=>p[0]===n))}}
+  if(C.combat!==undefined){const cc=cbClean(C.combat);if(cc)C.combat=cc;else delete C.combat}
   clampPlayHp(C);
 }
 /* PF attuali oltre il massimo (es. dopo una correzione del calcolo): il PG torna semplicemente a PF pieni */
@@ -3467,6 +3740,7 @@ function buildSheet(){
     const m=mod(f[ab]);h+=`<div class="sh-line"><span>${n}</span><b>${fm(m+pb)} · ${dmg} ${fm(m)}</b></div>`})});
   h+=`</div>`;
   h+=classResBox();
+  h+=combatBox();
   h+=`</div><div>`;
   // tratti razziali e privilegi
   h+=`<div class="sh-box"><h3>Tratti razziali — ${rN(C.race)}${C.sub?" ("+rN(C.sub)+")":""} <i>[${(s&&s.src)||r.src}]</i></h3><ul class="sh-list">`;
@@ -4050,7 +4324,7 @@ srcBadge();
    che non contengono le regole di calcolo. Ricalcolate a ogni apertura del tool, così una correzione delle regole
    (es. bonus razziali) arriva anche ai PG già salvati; PF attuali rimasti oltre il nuovo massimo tornano a "pieni". */
 function refreshRosterStats(){const list=roster();if(!list.length)return;
-  list.forEach(it=>{if(it&&it.data){clampPlayHp(it.data);it.st=partyStats(it.data)}});dbSet("chars",list)}
+  list.forEach(it=>{if(it&&it.data){clampPlayHp(it.data);it.st=partyStats(it.data);it.cb=combatProfile(it.data)}});dbSet("chars",list)}
 refreshRosterStats();
 /* il tracker può aggiornare PF, PF temporanei, condizioni e TS contro morte dei PG (con conferma del DM):
    se quel PG è aperto qui, lo stato di gioco viene allineato senza toccare le altre modifiche */

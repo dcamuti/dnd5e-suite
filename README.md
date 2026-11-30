@@ -40,6 +40,14 @@ Se si aggiunge un tool o un file che deve essere disponibile offline, va aggiunt
 
 Il pulsante **Cerca** nella barra dei tool (da tastiera `/` oppure Ctrl+K) cerca tra gli elementi salvati della campagna attiva: PG, NPC, incontri salvati, mostri homebrew, sessioni e voci del Diario, mondi e fazioni, enigmi, mappe. Un risultato si apre nel suo tool. Il bestiario ufficiale si cerca negli Incontri.
 
+## Profilo di combattimento
+
+Ogni PG salvato ha, accanto ai dati riassuntivi `st`, un profilo di combattimento `cb` (nei file esportati `_combat`): CA, PF, tiri salvezza, risorse e azioni con bonus e dadi già calcolati. Lo calcola il tool Schede PG (`combatProfile`), al salvataggio e a ogni apertura; servirà al simulatore degli Incontri, che così non deve conoscere le regole.
+
+- Incantesimi: solo quelli della tabella `SPELL_COMBAT` (trucchetti di danno, danni e cure dal 1° al 5° livello). Concentrazione continua e controllo non sono ancora modellati.
+- Privilegi: Attacco Extra e i pacchetti in `COMBAT_PKG` (per ora l'Artefice Artigliere).
+- Il resto compare nella scheda, riquadro **Profilo di combattimento**, alla voce «Non simulati». Dallo stesso riquadro si escludono azioni, se ne aggiungono a mano e si indicano bonus fissi (CA, armi, attacchi con incantesimi), ad esempio per le infusioni attive. Queste scelte stanno nel PG, nel campo `combat`.
+
 ## Codice comune
 
 Storage, backup, finestre, menu e stile di base sono uguali in tutti i tool. La loro unica fonte è la cartella `common/`: uno script li copia dentro i 7 tool e nella home, tra i marcatori `>>> COMUNE` e `<<< COMUNE`. I file pubblicati restano autonomi: `common/` non viene caricata dal sito.
