@@ -2641,7 +2641,18 @@ function cbManeuvers(cb){const o=(C.copts||{}),bm=entries().find(e=>e.n==="Fight
   const f=finalScores(),pb=prof(totLevel());
   cb.maneuvers={die:bm?(lv>=18?"1d12":lv>=10?"1d10":"1d8"):"1d6",dmg:known.some(m=>MANV_DMG.includes(m)),precision:known.includes("Precision Attack"),
     dc:8+pb+Math.max(mod(f.str),mod(f.dex)),trip:known.includes("Trip Attack"),menacing:known.includes("Menacing Attack")};
-  known.filter(m=>!MANV_DMG.includes(m)&&m!=="Precision Attack").forEach(m=>cb.missing.push(((MANEUVERS.find(x=>x[0]===m)||[])[1]||m)+" (manovra)"))}
+  /* Parata e Risposta sono reazioni (cbReactions) */
+  if(known.includes("Parry"))cb.react=Object.assign(cb.react||{},{parryMan:mod(f.dex)});
+  if(known.includes("Riposte"))cb.react=Object.assign(cb.react||{},{riposte:1});
+  known.filter(m=>!MANV_DMG.includes(m)&&!["Precision Attack","Parry","Riposte"].includes(m)).forEach(m=>cb.missing.push(((MANEUVERS.find(x=>x[0]===m)||[])[1]||m)+" (manovra)"))}
+/* reazioni: Scudo e Assorbire Elementi (incantesimi), Schivata Prodigiosa, Deviare Proiettili, stile Protezione (con lo scudo) */
+function cbReactions(cb,byCls,sp,f,handled){const r=cb.react||{};
+  const castBy=n=>Object.keys(byCls).find(k=>byCls[k].includes(n)&&sp[k]);
+  [["Shield","shield"],["Absorb Elements","absorb"]].forEach(([n,k])=>{const c=castBy(n);if(!c)return;handled.add(n);
+    r[k]=sp[c].pact&&cb.pools.pact?{pool:"pact"}:{pool:"slots",lv:1}});
+  entries().forEach(e=>{if(e.n==="Rogue"&&e.lv>=5)r.uncanny=1;if(e.n==="Monk"&&e.lv>=3)r.deflect=mod(f.dex)+e.lv});
+  if(chosenStyles().includes("Protection")&&gear().shield)r.protect=1;
+  if(Object.keys(r).length)cb.react=r}
 COMBAT_PKG["Fighter/Battle Master"]=()=>{};
 COMBAT_PKG["Fighter/Champion"]=({e,cb})=>{if(e.lv>=3)wpnActs(cb).forEach(a=>{a.critOn=e.lv>=15?18:19})};
 /* stili di combattimento */
@@ -2650,7 +2661,7 @@ function cbStyles(cb){const st=chosenStyles();
   if(st.includes("Dueling"))wpnActs(cb,a=>a.range==="melee"&&!a.twoH).forEach(a=>{a.dmg[0].b+=2});
   if(st.includes("Great Weapon Fighting"))wpnActs(cb,a=>a.range==="melee"&&(a.twoH||a.vers)).forEach(a=>{a.dmg[0].gwf=1;
     if(a.vers&&!a.twoH){const v={"1d6":"1d8","1d8":"1d10","1d10":"1d12"}[a.dmg[0].d];if(v)a.dmg[0].d=v}});   /* versatile impugnata a due mani */
-  st.filter(x=>!["Archery","Dueling","Great Weapon Fighting","Defense"].includes(x)).forEach(x=>cb.missing.push((FSTYLES[x]||[x])[0]+" (stile)"))}
+  st.filter(x=>!["Archery","Dueling","Great Weapon Fighting","Defense"].includes(x)&&!(x==="Protection"&&gear().shield)).forEach(x=>cb.missing.push((FSTYLES[x]||[x])[0]+" (stile)"))}
 /* Sortilegio e Marchio del Cacciatore: preparazione con azione bonus e uno slot, poi +1d6 a ogni colpo (concentrazione non simulata) */
 function cbMarkSpells(cb,known,byCls,sp,handled){
   const castBy=n=>Object.keys(byCls).find(k=>byCls[k].includes(n)&&sp[k]);
@@ -2755,6 +2766,7 @@ function combatProfile(data){const saved=C;C=data;
     cbStyles(cb,known);
     cbManeuvers(cb);
     cbMarkSpells(cb,known,byCls,sp,ctxBase.handled);
+    cbReactions(cb,byCls,sp,f,ctxBase.handled);
     cb.missing=cb.missing.filter(m=>![...ctxBase.handled].some(n=>spN(n)===m));
     /* talenti: Incantatore da Guerra (vantaggio ai TS di concentrazione); gli altri non sono ancora modellati */
     const feats=[C.feat,...(C.asi||[]).filter(x=>x&&x.type==="feat").map(x=>x.feat)].filter(Boolean);
@@ -2802,6 +2814,9 @@ function combatBox(){
     <label>Attacchi con incantesimi <input type="number" value="${+ov.spell||0}" onchange="cbSet('spell',this.value)"></label></div>
     <div class="cb-hint">Bonus fissi in più, ad esempio dalle infusioni attive o da oggetti magici.</div>
     <button class="btn small" onclick="cbAdd()">➕ Aggiungi azione</button>`;
+  const RX={shield:"Scudo",absorb:"Assorbire Elementi",uncanny:"Schivata Prodigiosa",deflect:"Deviare Proiettili",protect:"Protezione",parryMan:"Parata (manovra)",riposte:"Risposta (manovra)"};
+  const rk=Object.keys(cb.react||{}).filter(k=>RX[k]).map(k=>RX[k]).concat(cb.actions.filter(a=>a.cost==="reaction").map(a=>a.name));
+  if(rk.length)h+=`<div class="cb-miss"><b>Reazioni:</b> ${rk.map(htmlEsc).join(", ")}${cb.concAdv?" · vantaggio ai TS di concentrazione":""}</div>`;
   if(cb.missing.length)h+=`<div class="cb-miss"><b>Non simulati:</b> ${cb.missing.map(htmlEsc).join(", ")}</div>`;
   return h+`</div>`}
 function cbData(){if(!C.combat||typeof C.combat!=="object")C.combat={};const o=C.combat;

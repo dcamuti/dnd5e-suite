@@ -39,7 +39,7 @@ test("casi campione: attacchi, multiattacco, soffio con ricarica, azioni leggend
   const cap = await get("Bandit Captain");
   const mc = cap.actions.find(a => a.kind === "multi");
   expect(mc.seq.map(s => s.n + "×" + name(cap, s.ref))).toEqual(["2×Scimitarra", "1×Pugnale"]);
-  expect(cap.missing).toContain("Parata (reazione)");
+  expect(cap.react).toEqual({ parry: 2 });   // la Parata ora è una reazione simulata
 
   const dr = await get("Adult Red Dragon");
   expect(dr.saves).toMatchObject({ dex: 6, con: 13, wis: 7, cha: 11, str: 8 });

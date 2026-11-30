@@ -22,7 +22,8 @@ test("profilo: Forma Selvatica per livello e circolo; dadi e manovre del Maestro
     copts: { "manv@Fighter": ["Trip Attack", "Precision Attack", "Parry", "Riposte", "Rally"] } });
   expect(bm.pools.sup).toBe(5);
   expect(bm.maneuvers).toEqual({ die: "1d10", dmg: true, precision: true, dc: 15, trip: true, menacing: false });
-  expect(bm.missing).toEqual(expect.arrayContaining(["Parata (manovra)", "Risposta (manovra)", "Incitare (manovra)"]));
+  expect(bm.missing).toContain("Incitare (manovra)");
+  expect(bm.react).toMatchObject({ parryMan: 2, riposte: 1 });   // Parata (dado + Des 15 → +2) e Risposta: reazioni simulate
   expect(bm.missing.some(m => /Maestro di Battaglia/.test(m))).toBe(false);
   /* Tecnica Superiore (stile): 1 dado d6 */
   const st = await prof(page, { cls: "Fighter", level: 1, copts: { "fstyle@Fighter": ["Superior Technique"], "manvst@Fighter": ["Precision Attack"] } });
