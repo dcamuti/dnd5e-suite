@@ -8,9 +8,14 @@
     "test:ui": "playwright test --ui --project=chromium",
     "test:altri": "playwright test --project=firefox --project=webkit",
     "check": "node tools/check-common.js",
-    "build": "node tools/build-common.js"
+    "build": "node tools/build-common.js",
+    "app:dist": "node tools/build-app.js",
+    "app:dev": "tauri dev",
+    "app:build": "tauri build",
+    "tauri": "tauri"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0"
+    "@playwright/test": "1.63.0",
+    "@tauri-apps/cli": "^2.13.0"
   }
 }

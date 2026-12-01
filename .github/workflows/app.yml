@@ -1,0 +1,53 @@
+# App per Windows «Antro del Master» (Tauri): gli stessi file del sito in una finestra nativa.
+# - A ogni push su main: controlla che l'app si costruisca e conserva l'installer tra gli artefatti dell'esecuzione
+#   (scheda «Actions» → esecuzione → «Artifacts»), utile per provarlo prima di pubblicare.
+# - Con un tag «v…» (es. v1.0.0): pubblica una Release con l'installer da scaricare. La versione è in src-tauri/tauri.conf.json.
+# - A mano dalla scheda «Actions».
+name: App Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Installa le dipendenze
+        run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+      - name: Costruisci l'installer
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          uploadWorkflowArtifacts: true
+      - name: Costruisci l'installer e pubblica la Release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Antro del Master ${{ github.ref_name }}"
+          releaseBody: |
+            Installer per Windows 10 e 11: scarica il file «.exe» qui sotto e avvialo (non servono permessi di amministratore).
+            Al primo avvio Windows può mostrare «PC protetto da Windows»: «Ulteriori informazioni» → «Esegui comunque».
+            I dati dell'app sono separati da quelli del browser: per portarli, «Backup suite» nel sito e «Ripristina backup» nell'app.
+          releaseDraft: false
+          prerelease: false

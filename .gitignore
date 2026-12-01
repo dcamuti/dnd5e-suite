@@ -4,3 +4,8 @@ test-results/
 playwright-report/
 blob-report/
 patches/
+
+# app per Windows: file copiati dal sito, risultati della compilazione e file generati da Tauri
+app-dist/
+src-tauri/target/
+src-tauri/gen/
