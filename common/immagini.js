@@ -10,8 +10,9 @@ function assetTx(mode,fn){return assetDb().then(db=>new Promise((res,rej)=>{cons
   const q=fn(st);if(q)q.onsuccess=()=>{out=q.result};tx.oncomplete=()=>res(out);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)}))}
 const assetAll=()=>assetTx("readonly",st=>st.getAll()).then(a=>a||[]);
 const assetGet=id=>assetTx("readonly",st=>st.get(id));
-const assetPut=a=>assetTx("readwrite",st=>st.put(a));
-const assetDel=id=>assetTx("readwrite",st=>st.delete(id));
+const assetDirty=r=>{if(typeof appDirty==="function")appDirty();return r};
+const assetPut=a=>assetTx("readwrite",st=>st.put(a)).then(assetDirty);
+const assetDel=id=>assetTx("readwrite",st=>st.delete(id)).then(assetDirty);
 function blobToDataUrl(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)})}
 function dataUrlToBlob(u){const m=/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(u||"");if(!m)return null;
   const bin=atob(m[2]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:m[1]})}

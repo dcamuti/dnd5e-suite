@@ -27,6 +27,7 @@ La suite esiste anche come app per Windows 10 e 11, «Antro del Master», costru
 
 - Scaricare l'app: pagina **Releases** del repository, file `.exe`. Si installa per l'utente corrente, senza permessi di amministratore. L'app non è firmata: al primo avvio Windows può mostrare «PC protetto da Windows» → «Ulteriori informazioni» → «Esegui comunque».
 - Dati: l'app ha un archivio suo, separato dal browser. Per portarli: «Backup suite» nel sito, «Ripristina backup» nell'app (e viceversa).
+- Cartella dei dati (menu Dati, o la domanda al primo avvio): l'app tiene una copia sempre aggiornata dei dati in una cartella a scelta, anche su OneDrive: `antro.json` (dati comuni e registro delle campagne), `campagne/<id>.json` (una per campagna), `immagini/` (`indice.json` e un file per immagine). A ogni avvio una copia di `antro.json`, `campagne/` e dell'indice delle immagini va in `backup/<data_ora>/`; restano le ultime 10. Se l'app è vuota e la cartella no (reinstallazione, nuovo PC), propone di caricarla; se la cartella è più recente dei dati dell'app (cambiata da un altro PC) chiede quali tenere; se un file cambia da fuori mentre l'app è aperta, il salvataggio si ferma e chiede. Vince l'ultimo che salva: non c'è unione delle modifiche fatte in contemporanea da due PC. Codice: `common/app-dati.js` (pagine) e `src-tauri/src/dati.rs` (file).
 - Finestre: la vista giocatori delle Mappe, l'iniziativa degli Incontri e le mappe aperte dal tracker si aprono come finestre dell'app, da trascinare sulla TV. I collegamenti a siti esterni si aprono nel browser predefinito. Un secondo avvio porta in primo piano l'app già aperta, invece di aprirne un'altra.
 - File salvati (esportazioni, backup): vanno nella cartella Download e un avviso nella pagina dice dove. In stampa, la scheda di un PG ha come titolo il suo nome (intestazione e nome del PDF).
 - Costruzione: il lavoro «App Windows» di GitHub Actions costruisce l'installer a ogni push (artefatto dell'esecuzione) e, con un tag `v…` (es. `v1.0.0`), pubblica una Release. Prima del tag si aggiorna `version` in `src-tauri/tauri.conf.json`.
@@ -168,6 +169,7 @@ npm run build                       # copia common/ nei 7 tool dopo una modifica
 | `tests/26-schede-mobile` | Schede PG su un telefono emulato: sezioni, misure di testi e controlli, desktop invariato |
 | `tests/27-vista-giocatori-schermo` | schermo nero, handout (enigma, immagine, testo libero), invio dagli Enigmi, vista riaperta |
 | `tests/28-app-windows` | cartella dell'app (solo i file del sito), niente service worker e nome dell'app dentro l'app |
+| `tests/29-app-dati` | cartella dei dati simulata: scelta, salvataggio, caricamento dopo una reinstallazione, modifiche da un altro PC |
 
 Ogni test fallisce anche se la pagina genera un errore JavaScript o apre una finestra nativa del browser.
 

@@ -4,8 +4,11 @@
 //   nuova finestra dell'app, che si può trascinare sulla TV;
 // - i collegamenti a siti esterni si aprono nel browser predefinito, non dentro l'app;
 // - un secondo avvio porta in primo piano l'app già aperta invece di aprirne un'altra;
-// - un file salvato (esportazioni, backup) viene segnalato nella pagina con il percorso in cui è finito.
+// - un file salvato (esportazioni, backup) viene segnalato nella pagina con il percorso in cui è finito;
+// - dati su file nella cartella scelta dall'utente, con backup a ogni avvio (dati.rs).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod dati;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tauri::webview::{DownloadEvent, NewWindowFeatures, NewWindowResponse};
@@ -75,7 +78,14 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .manage(dati::Dati::default())
+        .invoke_handler(tauri::generate_handler![
+            dati::dati_info, dati::dati_scegli, dati::dati_apri, dati::dati_leggi, dati::dati_scrivi,
+            dati::dati_leggi_bin, dati::dati_scrivi_bin, dati::dati_elenco, dati::dati_elimina
+        ])
         .setup(|app| {
+            dati::startup(app.handle());
             build_window(app.handle(), "main", WebviewUrl::App("index.html".into()), None)?;
             Ok(())
         })

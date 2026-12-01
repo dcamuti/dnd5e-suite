@@ -17,9 +17,10 @@ const STORE_LEGACY={enc_src:"dnd5e_enc_src",enc_saved:"dnd5e_enc_saved",enc_trk:
 function dbKey(n){const k=STORE[n];if(!k)throw new Error("Dato di storage sconosciuto: "+n);return k}
 function dbGet(n,d){try{const v=localStorage.getItem(dbKey(n));if(v==null)return d;return STORE_RAW.includes(n)?v:JSON.parse(v)}catch(e){return d}}
 let DB_WARNED=false,DB_LOCK=false;/* DB_LOCK: durante un cambio di campagna nessuna pagina scrive più (vedi campSwitch) */
-function dbSet(n,v){if(DB_LOCK)return true;try{localStorage.setItem(dbKey(n),STORE_RAW.includes(n)?String(v):JSON.stringify(v));return true}
+/* appDirty: nell'app per Windows programma la copia nella cartella dei dati (common/app-dati.js) */
+function dbSet(n,v){if(DB_LOCK)return true;try{localStorage.setItem(dbKey(n),STORE_RAW.includes(n)?String(v):JSON.stringify(v));if(typeof appDirty==="function")appDirty();return true}
   catch(e){if(!DB_WARNED){DB_WARNED=true;uiAlert("⚠ Spazio di salvataggio del browser pieno: le ultime modifiche non sono state salvate.\n\nFai un 🗄 Backup suite e libera spazio, per esempio eliminando elementi salvati che non usi più.")}return false}}
-function dbDel(n){if(DB_LOCK)return;try{localStorage.removeItem(dbKey(n))}catch(e){}}
+function dbDel(n){if(DB_LOCK)return;try{localStorage.removeItem(dbKey(n));if(typeof appDirty==="function")appDirty()}catch(e){}}
 function dbSchema(){const v=parseInt(localStorage.getItem(DB_SCHEMA_KEY),10);return v>0?v:1}
 /* ---- campagne ----
    La campagna attiva sta nelle chiavi normali, così i tool la leggono come sempre. Le altre sono «parcheggiate»: ciascuna in una
