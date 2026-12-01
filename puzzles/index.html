@@ -96,6 +96,10 @@ table.leg td.g{font-size:1.15rem; color:#8b2e2e}
 #showMode .scroll-out .body{font-size:1.6rem; line-height:1.8}
 #showMode .scroll-out .glyphs{font-size:2.4rem; letter-spacing:8px}
 #showMode .closebar{text-align:right; margin-bottom:14px}
+/* dentro la vista giocatori delle Mappe: niente intestazione né pulsanti */
+body.tvmode .app-header,body.tvmode .suite-nav,body.tvmode main,body.tvmode #showMode .closebar,body.tvmode .footer-note{display:none !important}
+body.tvmode #showMode{cursor:none}
+body.tvmode #uiNote,body.tvmode #uiUndo,body.tvmode .ui-ov,body.tvmode #toast{display:none !important}
 #riddleList .rd{background:linear-gradient(160deg,#2a2013,#231a0e); border:1px solid var(--border); border-radius:9px; padding:12px 14px; margin-bottom:8px}
 #riddleList .rd .q{font-size:.98rem; line-height:1.5}
 #riddleList .rd .meta{color:var(--muted); font-size:.75rem; margin-top:6px}
@@ -236,7 +240,7 @@ select,input,textarea,.fld{max-width:100%}
 <body>
 <header class="app-header">
   <h1><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M146.857 20.842c-12.535-.036-24.268 2.86-37.285 9.424h.004C61.356 54.6 19.966 120.734 17.982 175.91l41.848 14.236c4.33-61.89 47.057-128.37 101.527-155.86h.002c4.423-2.23 8.822-4.162 13.185-5.8l-22.26-7.45c-1.83-.123-3.637-.19-5.428-.194zm59.34 20.19c-10.478-.09-22.832 3.093-36.424 9.943l.004-.004c-48.23 24.34-89.625 90.513-91.548 145.436l156.485 53.24c3.865-62.22 46.797-129.372 101.613-157.035h.002l.002-.003c4.303-2.168 8.584-4.056 12.832-5.666l-134.54-45.036c-2.652-.542-5.458-.847-8.427-.873zm174.97 58.323c-10.476-.09-22.83 3.092-36.42 9.94l-.005.002c-48.577 24.518-90.225 91.473-91.586 146.623l46.205 15.72c3.914-62.188 46.825-129.274 101.607-156.92 4.522-2.283 9.04-4.258 13.53-5.91l-26.544-8.884c-2.164-.35-4.423-.55-6.785-.57zm63.554 22.014c-10.267.093-22.094 3.353-35.333 10.034-47.158 23.8-87.777 87.587-91.362 141.75l174.55-73.726c-.404-39.01-10.754-61.304-24.415-71.082-2.347-1.68-4.867-3.057-7.55-4.137l-.01.034-4.735-1.584c-3.48-.887-7.195-1.327-11.144-1.29zM17.9 195.622l-.035 187.484L59.46 397.58V209.764L17.9 195.624zM78.15 216.12v187.962l156.282 54.37V269.288l-29.053-9.886v119.43l-101.054-34.082V225.025L78.15 216.12zm414.22 3.683L318.433 293.27v189.236l173.935-73.504v-189.2zm-369.354 11.582v99.947l63.675 21.477v-99.763l-63.674-21.662zm31.306 28.797c9.705 0 17.573 7.867 17.573 17.572 0 6.34-3.37 11.88-8.407 14.97v28.53h-18.69v-28.746c-4.838-3.13-8.048-8.562-8.048-14.754 0-9.705 7.867-17.572 17.572-17.572zm98.797 15.464v189.307l46.626 16.22V291.51l-46.627-15.864z"/></svg> <span class="t-full">Enigmi e Rompicapi</span><span class="t-short">Enigmi</span> <small>Cifrari · Rune · Indovinelli · Logica · Griglie · Catene</small></h1>
-  <div class="hdr-actions"><button class="btn" onclick="openSaved()" title="Enigmi salvati"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" /></svg> <span class="lbl">Enigmi salvati</span></button><button class="btn gold" onclick="showPlayers()" title="Mostra ai giocatori"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></svg> <span class="lbl"><span class="lbl-l">Mostra ai giocatori</span><span class="lbl-s">Mostra</span></span></button><div class="hmenu"><button class="btn" onclick="hmToggle(this,event)" aria-haspopup="true" aria-expanded="false" title="Altre azioni" aria-label="Altre azioni"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></svg></button><div class="hmenu-list" role="menu"><button class="mi-it" role="menuitem" onclick="doPrint(false)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></svg> Stampa handout</button><button class="mi-it" role="menuitem" onclick="doPrint(true)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></svg> Stampa con soluzione</button></div></div></div>
+  <div class="hdr-actions"><button class="btn" onclick="openSaved()" title="Enigmi salvati"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" /></svg> <span class="lbl">Enigmi salvati</span></button><button class="btn gold" onclick="showPlayers()" title="Mostra ai giocatori"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></svg> <span class="lbl"><span class="lbl-l">Mostra ai giocatori</span><span class="lbl-s">Mostra</span></span></button><div class="hmenu"><button class="btn" onclick="hmToggle(this,event)" aria-haspopup="true" aria-expanded="false" title="Altre azioni" aria-label="Altre azioni"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></svg></button><div class="hmenu-list" role="menu"><button class="mi-it" role="menuitem" onclick="sendToMaps()" title="Mostra l'enigma sulla vista giocatori aperta dalle Mappe (TV o secondo schermo)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></svg> Invia alla vista giocatori</button><div class="mi-sep"></div><button class="mi-it" role="menuitem" onclick="doPrint(false)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></svg> Stampa handout</button><button class="mi-it" role="menuitem" onclick="doPrint(true)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></svg> Stampa con soluzione</button></div></div></div>
 </header>
 <nav class="suite-nav">
   <div class="sn-tools">
@@ -461,7 +465,7 @@ select,input,textarea,.fld{max-width:100%}
 
 <div id="showMode" onclick="if(event.target===this)hideShow()">
   <div class="inner">
-    <div class="closebar"><button class="btn" onclick="hideShow()">✕ Chiudi</button></div>
+    <div class="closebar"><button class="btn" onclick="sendToMaps()">📺 Invia alla vista giocatori</button> <button class="btn" onclick="hideShow()">✕ Chiudi</button></div>
     <div id="showBody"></div>
   </div>
 </div>
@@ -721,6 +725,15 @@ function showPlayers(){
   $("showMode").style.display="flex";
 }
 function hideShow(){$("showMode").style.display="none"}
+/* invio alla vista giocatori delle Mappe: il messaggio passa dalla finestra del master, che lo inoltra alla TV;
+   la vista giocatori conferma la ricezione, altrimenti si spiega cosa aprire */
+function sendToMaps(){if(!CUR){toast("Genera prima un enigma");return}
+  let ch=null;try{ch=new BroadcastChannel("dnd5e-maps")}catch(e){}
+  if(!ch){uiAlert("Questo browser non permette di comunicare con la vista giocatori.");return}
+  let ok=false;const done=()=>{try{ch.close()}catch(e){}};
+  ch.onmessage=e=>{const d=e.data||{};if(d.t==="scrok"&&d.scr==="pz"){ok=true;toast("📺 Enigma inviato alla vista giocatori");done()}};
+  ch.postMessage({t:"pzshow",tipo:CUR.tipo,titolo:CUR.titolo,player:CUR.player});
+  setTimeout(()=>{if(ok)return;done();uiAlert("Nessuna vista giocatori ha ricevuto l'enigma. Apri le Mappe in un'altra scheda e, dal pannello «Vista giocatori», apri la vista per la TV; poi riprova.",{title:"📺 Vista giocatori non trovata"})},1200)}
 function doPrint(withSol){
   if(!CUR){toast("Genera prima un enigma");return}
   $("printArea").innerHTML=CUR.player+(withSol&&CUR.dm?CUR.dm:"");
@@ -2121,6 +2134,9 @@ function showTab(t){
   doCipher();doRunes();initRiddles();doWords();
   if(location.hash.indexOf("#open=")===0){const id=decodeURIComponent(location.hash.slice(6));history.replaceState(null,"",location.pathname+location.search);
     if(pzAll().some(x=>x&&x.id===id))loadPz(id);else uiAlert("Enigma non trovato tra i salvati: potrebbe essere stato eliminato.")}
+  if(location.hash.indexOf("#tv=")===0){
+    try{const o=b64d(location.hash.slice(4));if(o&&o.t==="pz"&&o.player){document.body.classList.add("tvmode");setCur({tipo:o.tipo,titolo:o.titolo,player:o.player,dm:"",testo:o.titolo});showPlayers()}}catch(e){}
+    return}
   if(location.hash.indexOf("#pz=")===0){
     try{const o=b64d(location.hash.slice(4));
       if(o&&o.t==="pz"&&o.player)uiConfirm(`Questo link contiene l'enigma «${o.titolo}».`,{title:"🔗 Enigma condiviso",yes:"Apri a schermo intero",no:"Ignora"}).then(ok=>{if(!ok)return;

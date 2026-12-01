@@ -154,6 +154,31 @@ body.pv .cbar{display:none !important}
 .obj.t-token .ic.has-img{padding:0}
 .fogtools{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px}
 .fogtools .btn{padding:6px 4px; font-size:.72rem}
+/* cosa vedono i giocatori: indicatore nel pannello, finestra di scelta, schermo sopra la mappa nella vista giocatori */
+.pvnow{font-size:.78rem; color:var(--gold-l); background:#1a130b; border:1px solid var(--border); border-radius:7px; padding:6px 9px}
+.pvnow.on{border-color:#c95454; color:#f0c8c8; background:#2a1210}
+/* stessa resa delle finestre della suite, ma è una finestra di scelta a sé (niente pulsante principale da premere col tasto Invio) */
+.scr-ov{position:fixed; inset:0; background:rgba(0,0,0,.66); display:flex; align-items:center; justify-content:center; z-index:200; padding:16px}
+.scr-pick{max-width:680px; width:100%; max-height:86vh; overflow:auto}
+.scr-pick h4{font-family:var(--font-display); color:var(--gold-l); font-size:.85rem; letter-spacing:1px; margin:12px 0 6px}
+.scr-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px}
+.scr-list .btn{text-align:left; padding:8px 10px; font-size:.82rem; font-family:Georgia,serif; letter-spacing:0; line-height:1.3}
+.scr-list .btn small{display:block; color:var(--muted); font-size:.72rem}
+.scr-imgs .btn{padding:4px; text-align:center}
+.scr-imgs img{display:block; width:100%; height:90px; object-fit:cover; border-radius:5px; margin-bottom:3px}
+.scr-pick textarea{width:100%; min-height:110px; background:#120c07; color:var(--ink); border:1px solid var(--border-field,#7d6648); border-radius:7px; padding:8px; font-family:Georgia,serif; font-size:.95rem}
+.scr-empty{font-size:.8rem; color:var(--muted)}
+#pvScr{position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; background:#000; animation:pvFade .35s ease}
+@keyframes pvFade{from{opacity:0}to{opacity:1}}
+#pvScr .pv-black{text-align:center; color:#8a7a5a; font-family:'Cinzel',Georgia,serif}
+#pvScr .pv-black svg{width:90px; height:90px; color:#5a4a2e; display:block; margin:0 auto 22px}
+#pvScr .pv-black div{font-size:2.2rem; letter-spacing:4px}
+#pvScr img.pv-img{max-width:100vw; max-height:100vh; object-fit:contain}
+#pvScr iframe{width:100vw; height:100vh; border:0; background:#0d0906}
+#pvScr .pv-txt{max-width:min(1000px,90vw); max-height:90vh; overflow:hidden; background:radial-gradient(700px 300px at 50% -5%,#fffdf4 0%,transparent 65%),linear-gradient(160deg,#f9f4e6,#f1e9d4);
+  color:#241e14; border-radius:6px; padding:44px 54px; box-shadow:0 12px 44px rgba(0,0,0,.6),inset 0 0 0 3px #f9f4e6,inset 0 0 0 4px #b09a6a,inset 0 0 60px rgba(140,110,60,.10)}
+#pvScr .pv-txt h3{font-family:'Cinzel Decorative','Cinzel',Georgia,serif; color:#8b2e2e; font-size:2rem; text-align:center; margin:0 0 14px}
+#pvScr .pv-txt .body{font-family:Georgia,serif; font-size:1.6rem; line-height:1.75; white-space:pre-wrap; word-break:break-word; text-align:center}
 .chk{display:flex; gap:6px; align-items:center; font-size:.78rem; color:var(--ink); margin-top:8px; cursor:pointer}
 .chk input{width:auto}
 body.pv{background:#000}
@@ -384,6 +409,15 @@ select,input,textarea,.fld{max-width:100%}
       <button class="btn" id="pingBtn" onclick="pingArm()" style="grid-column:1/-1" title="Segnala un punto: un cerchio lampeggia per qualche secondo qui e nella vista giocatori">📣 Indica un punto</button>
     </div>
     <div class="hintbox">Per indicare un punto ai giocatori basta anche un doppio clic sulla mappa.</div>
+    <h3>Cosa vedono i giocatori</h3>
+    <div class="pvnow" id="pvNow" aria-live="polite">Ora: la mappa</div>
+    <div class="fogtools">
+      <button class="btn" id="scrBlackBtn" onclick="scrBlack()" title="Schermo nero, con la scritta qui sotto (tasto N)">⏸ Schermo nero</button>
+      <button class="btn" onclick="scrPick()" title="Un enigma salvato, un'immagine della libreria o un testo scritto al momento">📜 Mostra handout</button>
+      <button class="btn" id="scrMapBtn" onclick="scrMap()" style="grid-column:1/-1">🗺 Torna alla mappa</button>
+    </div>
+    <label class="f" for="scrTxt">Scritta dello schermo nero</label>
+    <input type="text" id="scrTxt" value="In pausa" maxlength="80" oninput="scrTxtChanged()">
     </div>
   </aside>
   <section class="vpwrap">
@@ -1965,6 +1999,47 @@ function pvLive(msg){if(PVMODE)return;PV_LIVE_Q=msg;const now=Date.now();if(now-
 function openPlayers(){if(!M)return;if(DIRTY)saveNow();const w=window.open("index.html#view="+encodeURIComponent(M.id),"dnd5e_pv","width=1100,height=760");
   if(!w){uiAlert("Il browser ha bloccato la finestra: consenti i popup per questa pagina, oppure apri a mano l'indirizzo della mappa aggiungendo  #view="+M.id);return}
   setTimeout(pvSend,400);toast("📺 Vista giocatori aperta: spostala sulla TV o sul secondo schermo")}
+/* ---- cosa vedono i giocatori: la mappa, lo schermo nero o un handout (enigma salvato, immagine, testo libero).
+   Lo stato vive solo nella finestra del master: non si salva nella mappa e resta anche cambiando mappa. ---- */
+let SCR={mode:"map"},SCR_TXT={title:"",body:""};
+const SCR_DESC=s=>s.mode==="black"?"schermo nero":s.mode==="pz"?"enigma «"+(s.titolo||"")+"»":s.mode==="img"?"immagine «"+((IMG.get(s.id)||{meta:{}}).meta.name||"")+"»":s.mode==="txt"?"testo «"+(s.title||s.body.slice(0,30))+"»":"la mappa";
+function scrSet(s){SCR=s;pvPost({t:"scr",scr:SCR});scrUI()}
+function scrUI(){const el=$("pvNow");if(!el)return;el.textContent="Ora: "+SCR_DESC(SCR);el.classList.toggle("on",SCR.mode!=="map");
+  const b=$("scrBlackBtn");if(b)b.classList.toggle("gold",SCR.mode==="black")}
+function scrBlack(){if(SCR.mode==="black")return scrMap();scrSet({mode:"black",text:$("scrTxt").value.trim()});toast("📺 Schermo nero per i giocatori")}
+function scrMap(){if(SCR.mode==="map")return;scrSet({mode:"map"});toast("📺 I giocatori vedono di nuovo la mappa")}
+function scrTxtChanged(){if(SCR.mode==="black")scrSet({mode:"black",text:$("scrTxt").value.trim()})}
+/* finestra di scelta dell'handout: enigmi salvati, immagini della libreria, testo libero */
+function scrPick(){const old=document.getElementById("scrPickOv");if(old)old.remove();
+  const pz=(dbGet("puzzles",[])||[]).filter(p=>p&&p.player),imgs=imgList();
+  const ov=document.createElement("div");ov.className="scr-ov";ov.id="scrPickOv";
+  ov.innerHTML=`<div class="ui-box scr-pick" role="dialog" aria-modal="true" aria-labelledby="scrPickT"><h3 id="scrPickT">📜 Mostra un handout ai giocatori</h3>
+    <h4>Enigmi salvati</h4>${pz.length?`<div class="scr-list">${pz.map(p=>`<button type="button" class="btn" data-pz="${esc(p.id)}">${esc(p.name)}<small>${esc(p.tipo||"")}</small></button>`).join("")}</div>`:`<div class="scr-empty">Nessun enigma salvato: dagli Enigmi puoi anche inviarne uno direttamente alla vista giocatori.</div>`}
+    <h4>Immagini della libreria</h4>${imgs.length?`<div class="scr-list scr-imgs">${imgs.map(m=>`<button type="button" class="btn" data-img="${esc(m.id)}"><img src="${IMG.get(m.id).url}" alt="">${esc(m.name)}</button>`).join("")}</div>`:`<div class="scr-empty">Nessuna immagine: si caricano dal menu ⋯ → Immagini.</div>`}
+    <h4>Testo libero</h4><label class="ui-f"><span>Titolo (facoltativo)</span><input type="text" id="scrTT" maxlength="80" value="${esc(SCR_TXT.title)}"></label>
+    <textarea id="scrTB" placeholder="Una lettera trovata, un'iscrizione, un annuncio…" aria-label="Testo per i giocatori">${esc(SCR_TXT.body)}</textarea>
+    <div class="ui-btns"><button type="button" class="btn" data-x="1">Annulla</button><button type="button" class="btn gold" data-txt="1">Mostra il testo</button></div></div>`;
+  document.body.appendChild(ov);
+  const close=()=>{ov.remove();document.removeEventListener("keydown",key,true)};
+  const key=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close()}};document.addEventListener("keydown",key,true);
+  ov.addEventListener("mousedown",e=>{if(e.target===ov)close()});
+  ov.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.x){close();return}
+    if(b.dataset.pz){const p=pz.find(x=>x.id===b.dataset.pz);if(p){scrSet({mode:"pz",titolo:p.name,tipo:p.tipo||"",player:p.player});toast("📺 Enigma mostrato ai giocatori")}close();return}
+    if(b.dataset.img){scrSet({mode:"img",id:b.dataset.img});toast("📺 Immagine mostrata ai giocatori");close();return}
+    if(b.dataset.txt){const t=$("scrTT").value.trim(),body=$("scrTB").value.trim();if(!body){$("scrTB").focus();return}
+      SCR_TXT={title:t,body};scrSet({mode:"txt",title:t,body});toast("📺 Testo mostrato ai giocatori");close()}});
+  setTimeout(()=>{const f=ov.querySelector(".btn[data-pz],.btn[data-img]")||$("scrTB");if(f)f.focus()},20)}
+/* nella vista giocatori: lo schermo sopra la mappa */
+const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+function pvScrRender(s){let el=$("pvScr");if(!s||s.mode==="map"){if(el)el.remove();return}
+  if(!el){el=document.createElement("div");el.id="pvScr";document.body.appendChild(el)}
+  const emb=(document.querySelector(".app-header h1 svg")||{}).outerHTML||"";
+  if(s.mode==="black")el.innerHTML=`<div class="pv-black">${emb}<div>${esc(s.text||"")}</div></div>`;
+  else if(s.mode==="img"){const im=IMG.get(s.id);el.innerHTML=im?`<img class="pv-img" src="${im.url}" alt="">`:""}
+  else if(s.mode==="txt")el.innerHTML=`<div class="pv-txt">${s.title?`<h3>${esc(s.title)}</h3>`:""}<div class="body">${esc(s.body)}</div></div>`;
+  /* l'enigma si apre negli Enigmi, che sanno disegnarlo e ne ripuliscono il testo */
+  else if(s.mode==="pz")el.innerHTML=`<iframe title="Enigma" src="../puzzles/index.html#tv=${b64e({t:"pz",tipo:s.tipo,titolo:s.titolo,player:s.player})}"></iframe>`}
 /* centra la vista giocatori sulla zona inquadrata dal master; «Adatta» torna all'inquadratura automatica */
 function pvShowHere(){if(!M)return;const r=$("vp").getBoundingClientRect();const x0=(-VIEW.x)/VIEW.z/C,y0=(-VIEW.y)/VIEW.z/C;
   pvPost({t:"view",id:M.id,x:x0,y:y0,w:r.width/VIEW.z/C,h:r.height/VIEW.z/C});toast("📺 Vista giocatori centrata qui")}
@@ -1980,6 +2055,7 @@ function pvFit(){if(!M)return;const r=$("vp").getBoundingClientRect();let x0=0,y
   VIEW.x=(r.width-W*VIEW.z)/2-x0*C*VIEW.z;VIEW.y=(r.height-H*VIEW.z)/2-y0*C*VIEW.z;applyView()}
 function pvRender(m){M=fogNorm(normalizeMap(m));if(!M.players)M.players={pcHp:true};document.title="📺 "+M.name+" · Vista giocatori";
   $("cvGrid").style.display="";buildStage();drawFog();renderObjs();pvInitRender();pvFit()}
+let PV_SCR=null;
 function pvStart(id){PVMODE=true;document.body.classList.add("pv");
   const m=mapsAll().find(x=>x.id===id);if(!m){document.body.innerHTML='<p style="padding:40px;color:#a89878;font-family:Georgia">Mappa non trovata.</p>';return}
   pvRender(m);
@@ -1989,7 +2065,8 @@ function pvStart(id){PVMODE=true;document.body.classList.add("pv");
     else if(d.t==="fog"&&d.id===M.id&&Array.isArray(d.shown)){M.fog.shown=d.shown;fogNorm(M);drawFog();renderObjs();if(!PV_LOCK)pvFit()}
     else if(d.t==="ar"&&d.id===M.id&&Array.isArray(d.areas)){M.areas=d.areas;renderObjs()}
     else if(d.t==="ping"&&d.id===M.id)pingShow(+d.x,+d.y)
-    else if(d.t==="assets")refreshImages()};
+    else if(d.t==="scr"){PV_SCR=d.scr;pvScrRender(PV_SCR);pvPost({t:"scrok",scr:d.scr&&d.scr.mode})}
+    else if(d.t==="assets")refreshImages().then(()=>{if(PV_SCR&&PV_SCR.mode==="img")pvScrRender(PV_SCR)})};
   window.addEventListener("storage",e=>{if(e.key===dbKey("encTrk")||e.key===dbKey("chars")){trkChanged();return}
     if(e.key!==dbKey("maps"))return;const n=mapsAll().find(x=>x.id===M.id);if(n&&n.updated!==M.updated)pvRender(n)});
   window.addEventListener("resize",pvFit);
@@ -1998,7 +2075,9 @@ function pvStart(id){PVMODE=true;document.body.classList.add("pv");
 /* ================= AVVIO ================= */
 (function(){
   if(location.hash.indexOf("#view=")===0){const id=decodeURIComponent(location.hash.slice(6));loadLibrary().then(()=>pvStart(id));return}
-  if(PVCH)PVCH.onmessage=e=>{const d=e.data||{};if(d.t==="hello")pvSend();if(d.t==="assets")refreshImages()};
+  if(PVCH)PVCH.onmessage=e=>{const d=e.data||{};if(d.t==="hello"){pvSend();if(SCR.mode!=="map")pvPost({t:"scr",scr:SCR})}if(d.t==="assets")refreshImages();
+    /* dagli Enigmi: «Invia alla vista giocatori» */
+    if(d.t==="pzshow"&&d.player)scrSet({mode:"pz",titolo:String(d.titolo||""),tipo:String(d.tipo||""),player:String(d.player)})};
   const vp=$("vp");
   vp.addEventListener("pointerdown",vpDown);vp.addEventListener("pointermove",vpMove);vp.addEventListener("pointerup",vpUp);vp.addEventListener("pointercancel",vpUp);
   vp.addEventListener("wheel",e=>{e.preventDefault();const r=vp.getBoundingClientRect();zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX-r.left,e.clientY-r.top)},{passive:false});
@@ -2016,6 +2095,7 @@ function pvStart(id){PVMODE=true;document.body.classList.add("pv");
     if(e.key==="Escape"){const open=[...document.querySelectorAll(".modal")].find(x=>x.style.display==="flex");if(open)open.style.display="none";else{setMode("select");SEL=null;renderObjs();renderSel()}return}
     if((e.key==="Delete"||e.key==="Backspace")&&SEL){e.preventDefault();if(selArea())delArea();else delObj();return}
     if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key.toLowerCase()==="n"){scrBlack();return}
     const k={v:"select",b:"paint",r:"rect",f:"fill",e:"erase",m:"ruler",a:"area"}[e.key.toLowerCase()];if(k)setMode(k)});
   document.addEventListener("keyup",e=>{if(e.key===" ")SPACE=false});
   document.querySelectorAll(".modal").forEach(md=>md.addEventListener("click",e=>{if(e.target===md)md.style.display="none"}));

@@ -17,6 +17,10 @@ Ogni tool è un singolo `index.html` autonomo. I tool condividono i dati tramite
 
 Questo repository unifica i precedenti repo `dnd5e-tool-*`, di cui conserva la storia.
 
+## Vista giocatori (Mappe)
+
+Dalle Mappe, «📺 Apri vista giocatori» apre una seconda finestra per la TV o un secondo schermo, aggiornata in tempo reale. Nel pannello «Cosa vedono i giocatori» il master può mettere lo schermo nero (con una scritta, tasto N per alternarlo) o mostrare a tutto schermo un handout: un enigma salvato (solo la versione per i giocatori), un'immagine della libreria o un testo scritto al momento. «Torna alla mappa» li toglie; una riga indica cosa stanno vedendo i giocatori. Lo stato non si salva nella mappa e una vista giocatori riaperta riprende quello che si sta mostrando. Dagli Enigmi, «Invia alla vista giocatori» manda l'enigma corrente alla stessa finestra (serve la finestra delle Mappe aperta); l'enigma è disegnato dagli Enigmi stessi in modalità TV (`puzzles/index.html#tv=…`).
+
 ## Campagne
 
 Dal menu **Dati** di qualunque tool si creano più campagne e si passa dall'una all'altra. Sono separati per campagna: Schede PG, NPC, incontri salvati, tracker, Diario, Mondo, Enigmi, Mappe e profilo di campagna. Restano in comune: contenuti homebrew, fonti scelte, libreria immagini, lingua e preferenze dell'interfaccia.
@@ -150,6 +154,7 @@ npm run build                       # copia common/ nei 7 tool dopo una modifica
 | `tests/13-ricerca` | ricerca nella campagna: risultati da tutti i tool, apertura nel tool giusto, tastiera, solo la campagna attiva |
 | `tests/14-offline` | nessuna risorsa esterna, file del service worker presenti, tutti i tool aperti senza connessione |
 | `tests/26-schede-mobile` | Schede PG su un telefono emulato: sezioni, misure di testi e controlli, desktop invariato |
+| `tests/27-vista-giocatori-schermo` | schermo nero, handout (enigma, immagine, testo libero), invio dagli Enigmi, vista riaperta |
 
 Ogni test fallisce anche se la pagina genera un errore JavaScript o apre una finestra nativa del browser.
 
