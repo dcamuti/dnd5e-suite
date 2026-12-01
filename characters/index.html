@@ -204,43 +204,104 @@ label.fld span{display:block; font-size:.72rem; color:var(--muted); margin-botto
 .home-srcline a{color:var(--gold-l); cursor:pointer; text-decoration:underline dotted}
 .footer-note{text-align:center; color:var(--muted); font-size:.75rem; padding:20px; letter-spacing:.3px}
 @media(max-width:820px){.sh-cols{grid-template-columns:1fr}}
+/* ==== SCHEDA STAMPABILE: disposizione della scheda ufficiale (pagina del PG, dettagli, incantesimi) ==== */
+.psheet{display:none}
+@page{size:A4; margin:9mm}
 @media print{
   .suite-nav{display:none !important}
   body{background:#fff}
-  .app-header,#wizardView,#homeView,.sheetbar,.footer-note,#srcModal,#charModal,#partyModal,#hbModal,#diceBar,.pm-btn,.sh-cbprof{display:none !important}
-  .sheet::before,.sheet::after{display:none}
-  main{max-width:none; padding:0}
-  #sheetWrap{display:block !important}
-  .sheet{box-shadow:none; border-radius:0; padding:8px; font-size:12px}
-  .sh-cols{grid-template-columns:170px 1fr 1fr}
-  .spell-cols{max-height:none}
-  /* impaginazione: i riquadri non si spezzano tra due pagine; quelli più alti di una pagina (incantesimi, privilegi ai
-     livelli alti) si dividono solo tra una voce e l'altra, con il bordo ridisegnato su ogni pagina */
-  .sheet{-webkit-print-color-adjust:exact; print-color-adjust:exact}
-  .sh-head{break-inside:avoid; break-after:avoid}
-  .sh-box,.sh-abil .box,.sh-combat,.sh-combat .cbox{break-inside:avoid}
-  .sh-box.sh-long,.sh-box.sh-spells{break-inside:auto; box-decoration-break:clone; -webkit-box-decoration-break:clone}
-  .sh-box h3,.sh-spells .lvlblock h4{break-after:avoid}
-  .sh-list li,.sh-trait,.sh-spells .sp-row,.ft-desc{break-inside:avoid}
-  /* stampa compatta (classe messa da printCompact): tutto più piccolo, descrizioni e personalità tolte, elenchi su più colonne */
-  html.print-compact{font-size:10.5px}
-  html.print-compact .sheet{font-size:10.5px; padding:2px}
-  html.print-compact .ft-desc,html.print-compact .sh-pers,html.print-compact .sh-xtra,html.print-compact .sh-hint{display:none !important}
-  html.print-compact .sh-head{padding-bottom:5px; margin-bottom:7px}
-  html.print-compact .sh-cols{grid-template-columns:118px 1fr 1fr; gap:10px}
-  html.print-compact .sh-box{padding:6px 9px; margin-bottom:7px}
-  html.print-compact .sh-box.sh-long,html.print-compact .sh-box.sh-spells{break-inside:auto}
-  html.print-compact .sh-abil .box{padding:4px 2px; margin-bottom:5px}
-  html.print-compact .sh-combat{gap:5px; margin-bottom:7px}
-  html.print-compact .sh-combat .cbox{padding:4px 3px}
-  html.print-compact .sh-line{padding:1px 0}
-  html.print-compact .sh-list{columns:2; column-gap:14px; line-height:1.35}
-  html.print-compact .sh-trait{margin-bottom:2px}
-  html.print-compact .sh-spells .lvlblock{margin-bottom:4px}
-  html.print-compact .sh-spells .lvlblock h4{display:inline; border:none; margin-right:6px}
-  html.print-compact .sh-spells .sp-row{display:inline; margin:0}
-  html.print-compact .sh-spells .sp-row::after{content:" · "; color:#8a7a5a}
-  html.print-compact .sh-spells .sp-row:last-child::after{content:""}
+  body>*:not(main),main>*:not(#printSheet){display:none !important}
+  main{max-width:none; padding:0; margin:0}
+  .psheet{display:block; color:#111; font-family:"Segoe UI",Arial,sans-serif; font-size:8.6pt; line-height:1.25;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact}
+}
+.psheet *{box-sizing:border-box}
+.ps-page{break-after:page; display:flex; flex-direction:column}
+.ps-page:last-child{break-after:auto}
+.ps-p1{height:278mm}
+.ps-lab{font-size:6.4pt; letter-spacing:.6px; text-transform:uppercase; text-align:center; color:#333; font-weight:600}
+.ps-box{border:1.2px solid #222; border-radius:7px; padding:4px 6px 3px; margin-bottom:5px; display:flex; flex-direction:column; break-inside:avoid}
+.ps-box>.ps-lab:last-child{margin-top:auto; padding-top:2px}
+.ps-grow{flex:1 1 auto}
+.ps-txt p{margin:0 0 2px}
+.ps-txt i,.ps-row i{color:#666; font-size:.9em}
+/* intestazione */
+.ps-head{display:grid; grid-template-columns:34% 1fr; gap:8px; margin-bottom:6px; align-items:end}
+.ps-name{border:1.2px solid #222; border-radius:7px; padding:6px 8px 3px}
+.ps-big{font-size:14pt; font-weight:700}
+.ps-name .ps-lab{text-align:left; border-top:1px solid #999; padding-top:1px}
+.ps-hfields{border:1.2px solid #222; border-radius:7px; padding:4px 8px; display:grid; grid-template-columns:repeat(3,1fr); gap:2px 10px}
+.ps-h3{grid-template-columns:repeat(3,1fr)}
+.ps-fld .ps-fv{border-bottom:1px solid #999; min-height:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ps-fld .ps-lab{text-align:left}
+/* corpo della pagina 1 */
+.ps-main{display:grid; grid-template-columns:35% 1fr 1fr; gap:7px; flex:1; min-height:0}
+.ps-col{display:flex; flex-direction:column; min-height:0}
+.ps-c1{display:grid; grid-template-columns:64px 1fr; gap:6px}
+.ps-abils{background:#e9e9e9; border-radius:7px; padding:4px 3px; display:flex; flex-direction:column; justify-content:space-between; margin-bottom:5px}
+.ps-abil .ps-lab{font-size:5.6pt; letter-spacing:.2px}
+.ps-abil{background:#fff; border:1.2px solid #222; border-radius:7px; text-align:center; padding:2px 2px 0}
+.ps-amod{font-size:16pt; font-weight:700; line-height:1.15}
+.ps-ascore{display:inline-block; border:1.2px solid #222; border-radius:50%; min-width:28px; margin-bottom:-6px; background:#fff; font-weight:600; font-size:8pt}
+.ps-abil{margin-bottom:5px}
+.ps-c1r{display:flex; flex-direction:column}
+.ps-pill{display:flex; align-items:center; gap:6px; border:1.2px solid #222; border-radius:7px; padding:2px 6px; margin-bottom:5px}
+.ps-pill .ps-lab{text-align:left}
+.ps-pv{display:inline-block; min-width:24px; height:18px; border:1.2px solid #222; border-radius:5px; text-align:center; font-weight:700}
+.ps-wide{margin-top:2px}
+.ps-row{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.32}
+.ps-row b{display:inline-block; min-width:20px; border-bottom:1px solid #999; text-align:center; margin-right:3px}
+.ps-dot{display:inline-block; width:8px; height:8px; border:1.1px solid #222; border-radius:50%; vertical-align:-1px; margin-right:3px}
+.ps-dot.on{background:#222}
+.ps-dot.x{box-shadow:0 0 0 1.5px #fff,0 0 0 2.6px #222}
+/* colonna centrale */
+.ps-trio{display:grid; grid-template-columns:repeat(3,1fr); gap:5px; background:#e9e9e9; border-radius:7px; padding:5px; margin-bottom:5px}
+.ps-stat{background:#fff; border:1.2px solid #222; border-radius:7px; text-align:center; padding:3px 2px 2px}
+.ps-ac{border-radius:7px 7px 50% 50%/7px 7px 22% 22%}
+.ps-sv{font-size:15pt; font-weight:700; line-height:1.2}
+.ps-hp{min-height:58px}
+.ps-thp{min-height:46px}
+.ps-hpmax{font-size:7.4pt; color:#444; border-bottom:1px solid #999; padding-bottom:1px}
+.ps-hpmax b{color:#111; font-size:9pt; margin-left:4px}
+.ps-blank{flex:1; min-height:20px}
+.ps-blank.ps-sm{min-height:12px}
+.ps-duo{display:grid; grid-template-columns:1fr 1fr; gap:5px}
+.ps-ds{font-size:7.4pt; text-align:right; margin:2px 0}
+.ps-ds .ps-dot{margin:0 0 0 3px}
+.ps-atk{width:100%; border-collapse:separate; border-spacing:2px; font-size:8pt}
+.ps-atk th{font-size:6.2pt; text-transform:uppercase; color:#444; text-align:left; font-weight:600}
+.ps-atk td{background:#ececec; border-radius:3px; padding:1px 3px; height:15px}
+.ps-atk td:nth-child(2){text-align:center; white-space:nowrap}
+.ps-eq{position:relative}
+.ps-eq .ps-txt{padding-left:46px; min-height:100px}
+.ps-coins{position:absolute; left:5px; top:5px; display:flex; flex-direction:column; gap:3px}
+.ps-coins div{display:flex; align-items:center; gap:2px; font-size:6.4pt; font-weight:600}
+.ps-coins i{display:inline-block; width:26px; height:15px; border:1.1px solid #222; border-radius:4px}
+/* colonna destra */
+.ps-pers{min-height:52px}
+.ps-pers .ps-txt{flex:1; font-size:8pt}
+.ps-feats p{margin:0 0 1px}
+.ps-res .ps-dot{width:7px; height:7px; margin:0 0 0 1px}
+/* pagina 2 */
+.ps-grid2{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+.ps-tall{min-height:58mm}
+.ps-ally{display:grid; grid-template-columns:1fr 70px; gap:6px}
+.ps-sym{border:1.1px solid #222; border-radius:6px; min-height:54px; display:flex; align-items:flex-end; justify-content:center}
+.ps-flow{display:block; break-inside:auto; box-decoration-break:clone; -webkit-box-decoration-break:clone}
+.ps-cols{columns:2; column-gap:14px; font-size:7.8pt}
+.ps-cols p{break-inside:avoid}
+/* pagina 3 */
+.ps-spcols{display:grid; grid-template-columns:repeat(3,1fr); gap:7px}
+.ps-lv{border:1.2px solid #222; border-radius:7px; padding:3px 6px 4px; margin-bottom:6px; break-inside:avoid}
+.ps-lvh{display:flex; align-items:center; gap:6px; border-bottom:1.2px solid #222; padding-bottom:2px; margin-bottom:2px}
+.ps-lvn{display:inline-block; width:22px; height:22px; border:1.4px solid #222; border-radius:50%; text-align:center; font-weight:700; font-size:11pt; line-height:20px}
+.ps-lvh>.ps-lab{flex:1}
+.ps-slot{flex:1; text-align:center}
+.ps-slot b{display:block; min-height:13px; border-bottom:1px solid #999}
+.ps-sp{border-bottom:1px solid #bbb; min-height:20px; padding-top:4px; font-size:8pt}
+.ps-sp i{color:#666; font-size:.85em}
+.ps-sp .ps-tag{color:#555}
+.ps-note{font-size:7.4pt; color:#444; margin-top:2px}
 }
 @page{size:A4; margin:10mm}
 /* >>> COMUNE: stile (generato da common/ con tools/build-common.js: non modificare qui) */
@@ -409,11 +470,11 @@ select,input,textarea,.fld{max-width:100%}
       <button class="btn gold" onclick="saveChar()">💾 Salva</button>
       <button class="btn" onclick="exportChar()">⬇ Esporta JSON</button>
       <span class="sep"></span>
-      <button class="btn primary" onclick="window.print()">🖨️ Stampa / Salva PDF</button>
-      <button class="btn" onclick="printCompact()" title="Versione corta: numeri, attacchi e risorse per intero; tratti, privilegi e incantesimi solo con il nome; senza personalità">🖨️ Stampa compatta</button>
+      <button class="btn primary" onclick="window.print()" title="Scheda nella disposizione ufficiale: personaggio, dettagli e incantesimi">🖨️ Stampa / Salva PDF</button>
     </div>
     <div class="sheet" id="sheet"></div>
   </div>
+  <div id="printSheet" class="psheet" aria-hidden="true"></div>
   <div id="diceBar" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;background:linear-gradient(180deg,#2c2013,#191209);border-top:2px solid var(--gold);padding:8px 16px;display:none;align-items:center;gap:8px;flex-wrap:wrap">
     <span style="font-family:var(--font-display);color:var(--gold-l);font-size:.8rem">DADI</span>
     <span class="chip" onclick="rollDie(4)">d4</span><span class="chip" onclick="rollDie(6)">d6</span><span class="chip" onclick="rollDie(8)">d8</span><span class="chip" onclick="rollDie(10)">d10</span><span class="chip" onclick="rollDie(12)">d12</span><span class="chip" onclick="rollDie(20)">d20</span><span class="chip" onclick="rollDie(100)">d100</span>
@@ -3980,30 +4041,119 @@ function acNote(){const g=gear(),a=armorObj(),f=finalScores();
   if(hasRaceTrait("Integrated Protection"))n+=" · Protezione Integrata (+1)";
   if(a[5]>0&&f.str<a[5])n+=` ⚠ For ${a[5]} richiesta (-3 m velocità)`;
   return n}
-function featureList(){
+/* privilegi di classe e di sottoclasse, aumenti di caratteristica: {en, name, tag, desc} */
+function featureItems(){
   const out=[],multi=isMulti();
   entries().forEach(e=>{
     const c=clsOf(e.n),pre=multi?cN(e.n)+": ":"";
     for(const lv in c.feats)if(+lv<=e.lv)c.feats[lv].forEach(f=>{
       const d=featDet(f),k=featKey(f);
       const nm=(LANG==="it"&&d&&k)?(d[0]+f.slice(k.length)):f;
-      out.push(`<b>${pre}${nm}</b> <i>(liv ${lv})</i>${d?`<div class="ft-desc">${d[1]}</div>`:""}`)});
-    if(e.sub)out.push(`<b>${pre}${scN(e.sub)}</b> <i>(sottoclasse, liv ${c.subLv})</i>${SUBCL_DET[e.sub]?`<div class="ft-desc">${SUBCL_DET[e.sub]}</div>`:""}`);
+      out.push({en:k||f,name:pre+nm,tag:`liv ${lv}`,desc:d?d[1]:""})});
+    if(e.sub)out.push({en:e.sub,name:pre+scN(e.sub),tag:`sottoclasse, liv ${c.subLv}`,desc:SUBCL_DET[e.sub]||""});
   });
   asiSlots().forEach((slot,i)=>{const sl=C.asi&&C.asi[i];if(!sl||!sl.type||sl.type==="feat")return;
     const txt=sl.type==="asi2"?`+2 ${ABIL_IT[sl.a]||"—"}`:`+1 ${ABIL_IT[sl.a]||"—"}, +1 ${ABIL_IT[sl.b]||"—"}`;
-    out.push(`<b>Aumento di caratteristica</b> <i>(${asiLabel(slot)})</i><div class="ft-desc">${txt} (già applicato ai punteggi)</div>`)});
+    out.push({en:"",name:"Aumento di caratteristica",tag:asiLabel(slot),desc:`${txt} (già applicato ai punteggi)`})});
   return out;
 }
-/* riquadri che in stampa supererebbero una pagina A4: possono dividersi (tra una voce e l'altra) invece di essere
-   spostati interi alla pagina dopo o tagliati. Stima: altezza a schermo × rapporto tra testo di stampa (12 px) e schermo. */
-function markLongBoxes(){const sh=$("sheet");if(!sh||!sh.offsetParent)return;const fs=parseFloat(getComputedStyle(sh).fontSize)||16,k=12/fs,page=1000;
-  sh.querySelectorAll(".sh-box").forEach(b=>b.classList.toggle("sh-long",b.offsetHeight*k>page*.85))}
-window.addEventListener("beforeprint",markLongBoxes);
-/* stampa compatta: la classe vale solo per questa stampa */
-function printCompact(){const h=document.documentElement;h.classList.add("print-compact");
-  const off=()=>{h.classList.remove("print-compact");window.removeEventListener("afterprint",off)};
-  window.addEventListener("afterprint",off);window.print();setTimeout(off,1500)}
+function featureList(){return featureItems().map(x=>`<b>${x.name}</b> <i>(${x.tag})</i>${x.desc?`<div class="ft-desc">${x.desc}</div>`:""}`)}
+/* la risorsa di classe che corrisponde a un privilegio (Recupero Arcano, Recuperare Energie (Second Wind)…) */
+function resForFeature(rs,x){const low=t=>String(t||"").toLowerCase().replace(/\s*\(.*$/,"").trim();
+  return rs.find(rr=>{const n=String(rr.name).toLowerCase();return x.en&&n.includes(low(x.en))||low(x.name.replace(/^[^:]*: /,""))===low(rr.name)})}
+/* ---- scheda stampabile: la disposizione della scheda ufficiale in tre pagine (PG, dettagli, incantesimi) ---- */
+window.addEventListener("beforeprint",()=>{if($("sheetWrap").style.display==="block")$("printSheet").innerHTML=printSheetHtml()});
+function printSheetHtml(){try{return printSheetBuild()}catch(e){console.error(e);return`<div class="ps-err">Errore nella preparazione della scheda di stampa.</div>`}}
+function printSheetBuild(){
+  const f=finalScores(),c=clsObj(),r=raceObj(),s=subObj(),bg=bgObj(),pb=prof(totLevel());
+  const skProf=new Set([...bgSkillList(),...C.skills]),expSet=new Set(C.expertise||[]);
+  const E=htmlEsc,lab=t=>`<div class="ps-lab">${t}</div>`;
+  const dot=(on,x)=>`<span class="ps-dot${on?" on":""}${x?" x":""}"></span>`;
+  const circles=n=>Array.from({length:n},()=>`<span class="ps-dot"></span>`).join("");
+  const clsTxt=entries().map(e=>`${cN(e.n)} ${e.lv}${e.sub?" ("+scN(e.sub)+")":""}`).join(" / ");
+  const field=(v,l)=>`<div class="ps-fld"><div class="ps-fv">${v||"&nbsp;"}</div>${lab(l)}</div>`;
+  const head=(right)=>`<div class="ps-head"><div class="ps-name"><div class="ps-fv ps-big">${E(C.name)||"&nbsp;"}</div>${lab("Nome personaggio")}</div><div class="ps-hfields">${right}</div></div>`;
+  /* ===== pagina 1 ===== */
+  let h=`<section class="ps-page ps-p1">`+head(
+    field(clsTxt,"Classe &amp; livello")+field(C.bg?bgN(C.bg):"","Background")+field(E(C.player),"Nome giocatore")+
+    field(rN(C.race)+(C.sub?" ("+rN(C.sub)+")":""),"Razza")+field(E(C.align),"Allineamento")+field("","Punti esperienza"));
+  h+=`<div class="ps-main"><div class="ps-col">`;
+  /* caratteristiche · ispirazione, competenza, TS, abilità */
+  h+=`<div class="ps-c1"><div class="ps-abils">${ABILS.map(a=>`<div class="ps-abil">${lab(ABIL_IT[a])}<div class="ps-amod">${fm(mod(f[a]))}</div><div class="ps-ascore">${f[a]}</div></div>`).join("")}</div><div class="ps-c1r">
+    <div class="ps-pill"><span class="ps-pv"></span>${lab("Ispirazione")}</div>
+    <div class="ps-pill"><span class="ps-pv">${fm(pb)}</span>${lab("Bonus di competenza")}</div>
+    <div class="ps-box">${ABILS.map(a=>{const p=c.saves.includes(a);return`<div class="ps-row">${dot(p)}<b>${fm(mod(f[a])+(p?pb:0))}</b> ${ABIL_IT[a]}</div>`}).join("")}${lab("Tiri salvezza")}</div>
+    <div class="ps-box">${Object.keys(SKILLS).sort((a,b)=>skN(a).localeCompare(skN(b))).map(sk=>{const p=skProf.has(sk),x=p&&expSet.has(sk);
+      return`<div class="ps-row">${dot(p,x)}<b>${fm(mod(f[SKILLS[sk]])+(p?(x?2*pb:pb):0))}</b> ${skN(sk)} <i>(${ABIL_IT[SKILLS[sk]].slice(0,3)})</i></div>`}).join("")}${lab("Abilità")}</div>
+  </div></div>`;
+  h+=`<div class="ps-pill ps-wide"><span class="ps-pv">${10+mod(f.wis)+(skProf.has("Perception")?(expSet.has("Perception")?2*pb:pb):0)}</span>${lab("Saggezza (Percezione) passiva")}</div>`;
+  const armorP=`<p><b>Armature:</b> ${c.armor}</p><p><b>Armi:</b> ${c.weapons}</p>${bg?`<p><b>Background:</b> ${bg.x}</p>`:""}`;
+  h+=`<div class="ps-box ps-grow ps-txt">${armorP}${lab("Altre competenze &amp; linguaggi")}</div></div>`;
+  /* colonna centrale: combattimento */
+  const hpMax=hpOf(f);
+  h+=`<div class="ps-col"><div class="ps-trio"><div class="ps-stat ps-ac"><div class="ps-sv">${acOf(f)}</div>${lab("CA")}</div><div class="ps-stat"><div class="ps-sv">${fm(mod(f.dex))}</div>${lab("Iniziativa")}</div><div class="ps-stat"><div class="ps-sv">${speedOf()} ft</div>${lab("Velocità")}</div></div>
+    <div class="ps-box ps-hp"><div class="ps-hpmax">Massimo dei Punti Ferita <b>${hpMax}</b></div><div class="ps-blank"></div>${lab("Punti ferita attuali")}</div>
+    <div class="ps-box ps-hp ps-thp"><div class="ps-blank"></div>${lab("Punti ferita temporanei")}</div>
+    <div class="ps-duo"><div class="ps-box"><div class="ps-hpmax">Totale <b>${entries().map(e=>e.lv+"d"+clsOf(e.n).hd).join(" + ")}</b></div><div class="ps-blank ps-sm"></div>${lab("Dadi vita")}</div>
+      <div class="ps-box"><div class="ps-ds">Successi ${circles(3)}</div><div class="ps-ds">Fallimenti ${circles(3)}</div>${lab("TS contro morte")}</div></div>`;
+  /* attacchi: armi equipaggiate e trucchetti d'attacco */
+  const atk=[],gw=gear().weapons;
+  gw.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;const ab=wpnAbil(w,f);
+    const sty=chosenStyles(),hb=sty.includes("Archery")&&w[3]==="r"?2:0,db=sty.includes("Dueling")&&w[3]!=="r"&&!/due mani/.test(w[5]||"")?2:0;
+    const m=mod(f[ab]);atk.push([E(LANG==="it"?w[1]:w[0]),fm(m+pb+hb),w[2].replace(/^(\d+d\d+)/,x=>x+(m+db?fm(m+db):""))])});
+  if(!gw.length)entries().forEach(e=>clsOf(e.n).atk.forEach(([n,dmg,ab])=>{const m=mod(f[ab]);atk.push([n,fm(m+pb),`${dmg} ${fm(m)}`])}));
+  const cbp=combatProfileAll(),dmgTxt=a=>(a.repeat>1?a.repeat+"× ":"")+a.dmg.map(p=>`${p.d||""}${p.b?(p.d?fm(p.b):p.b):""} ${DMG_IT[p.t]||p.t||""}`.trim()).join(" + ");
+  if(!cbp.error)cbp.actions.filter(a=>a.from==="spell"&&!a.uses&&a.cost==="action"&&(a.kind==="attack"||a.kind==="save")&&a.dmg.length)
+    .forEach(a=>atk.push([E(a.name),a.kind==="attack"?fm(a.toHit):`CD ${a.dc} ${ABIL_IT[a.save].slice(0,3)}`,E(dmgTxt(a))]));
+  while(atk.length<3)atk.push(["","",""]);
+  h+=`<div class="ps-box ps-grow"><table class="ps-atk"><tr><th>Nome</th><th>Bonus att.</th><th>Danni/tipo</th></tr>${atk.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join("")}</table>${lab("Attacchi &amp; incantesimi")}</div>`;
+  /* equipaggiamento con le monete */
+  const g=gear(),sh=shieldOf(g.shield),ao=armorObj();
+  const eq=[(LANG==="it"?ao[1]:ao[0])+(sh?", "+(LANG==="it"?sh[1]:sh[0]):""),...g.weapons.map(wn=>{const w=WEAPONS.find(x=>x[0]===wn);return w?(LANG==="it"?w[1]:w[0]):wn})].filter(x=>x&&!/^(Nessuna|None)/i.test(x)).map(E);
+  h+=`<div class="ps-box ps-grow ps-eq"><div class="ps-coins">${["MR","MA","ME","MO","MP"].map(m=>`<div><span>${m}</span><i></i></div>`).join("")}</div><div class="ps-txt"><p>${eq.join(", ")}</p>${g.inv?`<p>${E(g.inv)}</p>`:""}</div>${lab("Equipaggiamento")}</div></div>`;
+  /* colonna destra: personalità, privilegi e tratti (solo i nomi: le descrizioni sono a pagina 2) */
+  h+=`<div class="ps-col">${[["trait","Tratti caratteriali"],["ideal","Ideali"],["bond","Legami"],["flaw","Difetti"]].map(([k,l])=>`<div class="ps-box ps-pers"><div class="ps-txt">${E(C[k])}</div>${lab(l)}</div>`).join("")}`;
+  const res=classResources().map(rr=>`<p class="ps-res"><b>${resN(rr)}</b>${rr.type==="pips"&&rr.max?" "+circles(Math.min(rr.max,10)):rr.type==="pool"&&rr.max?` ${rr.max} punti`:""}${rr.max?` <i>(${rr.reset==="breve"?"riposo breve":"riposo lungo"})</i>`:""}</p>`).join("");
+  const rsAll=classResources(),fItems=featureItems(),fRes=fItems.map(x=>resForFeature(rsAll,x));
+  const feats=featRowsFor();
+  h+=`<div class="ps-box ps-grow ps-txt ps-feats">${res}${[...r.traits,...(s?s.traits:[])].map(t=>`<p>${trN(t)}</p>`).join("")}
+    ${feats.map(([fo])=>`<p><b>${biName(fo)}</b> <i>(talento)</i></p>`).join("")}${fItems.filter((x,i)=>!fRes[i]).map(x=>`<p><b>${x.name}</b> <i>(${x.tag})</i></p>`).join("")}
+    ${classOptGroups().filter(g2=>optSel(g2).length).map(g2=>`<p><b>${g2.name}:</b> ${optSel(g2).map(n=>{const q=g2.pool.find(x=>x[0]===n);return q?biName(q):n}).join(", ")}</p>`).join("")}
+    ${lab("Privilegi &amp; tratti")}</div></div></div></section>`;
+  /* ===== pagina 2: dettagli; i privilegi per esteso in «Tratti & privilegi aggiuntivi» ===== */
+  h+=`<section class="ps-page ps-p2">`+head(field("","Età")+field("","Altezza")+field("","Peso")+field("","Occhi")+field("","Carnagione")+field("","Capelli"));
+  h+=`<div class="ps-grid2"><div class="ps-box ps-tall">${lab("Aspetto del personaggio")}</div><div class="ps-box ps-tall"><div class="ps-ally"><div class="ps-fld"><div class="ps-fv">&nbsp;</div>${lab("Nome")}</div><div class="ps-sym">${lab("Simbolo")}</div></div>${lab("Alleati &amp; organizzazioni")}</div>
+    <div class="ps-box ps-tall">${lab("Storia del personaggio")}</div><div class="ps-box ps-tall">${lab("Tesoro")}</div></div>`;
+  const det=[];
+  det.push(...[...r.traits,...(s?s.traits:[])].map(t=>{const d=traitDet(t);return`<p><b>${trN(t)}</b>${d?" — "+d:""}</p>`}));
+  det.push(...feats.map(([fo,srcF])=>`<p><b>${biName(fo)}</b> <i>(talento${srcF?", "+srcF:""})</i> — ${fo[3]}</p>`));
+  det.push(...classOptGroups().filter(g2=>optSel(g2).length).flatMap(g2=>optSel(g2).map(n=>{const q=g2.pool.find(x=>x[0]===n);return q?`<p><b>${biName(q)}</b> <i>(${g2.name})</i>${q[2]?" — "+q[2]:""}</p>`:""})));
+  /* privilegi con la nota della risorsa corrispondente (usi, dadi); le risorse senza privilegio a parte */
+  det.push(...fItems.map((x,i)=>{const rr=fRes[i];return`<p><b>${x.name}</b> <i>(${x.tag})</i>${x.desc?" — "+x.desc:""}${rr&&rr.note&&rr.note!==x.desc?` <i>${rr.note}</i>`:""}</p>`}));
+  det.push(...rsAll.filter(rr=>rr.note&&!fRes.includes(rr)).map(rr=>`<p><b>${resN(rr)}</b> — ${rr.note}</p>`));
+  det.push(...sheetComps().map(([n2,d2])=>`<p><b>${n2}</b> — ${d2}</p>`));
+  h+=`<div class="ps-box ps-flow"><div class="ps-cols ps-txt">${det.join("")}</div>${lab("Tratti &amp; privilegi aggiuntivi")}</div></section>`;
+  /* ===== pagina 3: incantesimi, una per classe da incantatore ===== */
+  const shared=sharedSlots(),pact=pactSlotsOf();
+  casterEntries().forEach(e=>{const ci=casterInfoFor(e),byLv=spellsByLevel(e);if(!Object.keys(byLv).length)return;
+    const slots=ci.type==="pact"?(pact||[]):(shared||[]);
+    const blk=l=>{const list=byLv[l]||[],n=l?slots[l-1]||0:0;
+      const rows=list.map(({n:nm,tg})=>{const sp=SPELLS.find(x=>x[0]===nm);
+        return`<div class="ps-sp">${l?dot(true):""}<span>${spN(nm)}${sp&&sp[4]?` <i>[${sp[4]}]</i>`:""}${tg?` <i class="ps-tag">${tg}</i>`:""}</span></div>`}).join("");
+      const blanks=Math.max(0,[8,12,12,12,12,9,9,7,7,7][l]-list.length);
+      return`<div class="ps-lv"><div class="ps-lvh"><span class="ps-lvn">${l}</span>${l?`<span class="ps-slot"><b>${n||""}</b>${lab("Slot totali")}</span><span class="ps-slot"><b>${n?circles(n):""}</b>${lab("Slot spesi")}</span>`:lab("Trucchetti")}</div>${rows}${`<div class="ps-sp"><span></span></div>`.repeat(blanks)}</div>`};
+    const dc=8+pb+mod(f[ci.abil]),atkS=pb+mod(f[ci.abil]);
+    h+=`<section class="ps-page ps-p3"><div class="ps-head"><div class="ps-name"><div class="ps-fv ps-big">${cN(e.n)}${e.sub?" ("+scN(e.sub)+")":""}</div>${lab("Classe da incantatore")}</div>
+      <div class="ps-hfields ps-h3">${field(ABIL_IT[ci.abil],"Caratteristica da incantatore")+field(dc,"CD tiro salvezza incantesimi")+field(fm(atkS),"Bonus di attacco incantesimi")}</div></div>
+      <div class="ps-spcols"><div>${[0,1,2].map(blk).join("")}</div><div>${[3,4,5].map(blk).join("")}</div><div>${[6,7,8,9].map(blk).join("")}</div></div>
+      ${ci.type==="pact"?`<div class="ps-note">Slot del patto: si recuperano con un riposo breve.</div>`:""}</section>`});
+  return h}
+/* talenti scelti: [voce di FEATS, origine, caratteristica scelta] */
+function featRowsFor(){const featRows=[];
+  if(featObj())featRows.push([featObj(),"razza",C.featAbil]);
+  const alvS=asiSlots();
+  (C.asi||[]).forEach((sl,i)=>{if(sl&&sl.type==="feat"&&sl.feat){const fo2=FEATS.find(x=>x[0]===sl.feat);if(fo2)featRows.push([fo2,alvS[i]?asiLabel(alvS[i]):"",sl.featAbil])}});
+  return featRows}
 function buildSheet(){
   const _sy=window.scrollY,_wasSheet=$("sheetWrap").style.display==="block";
   const f=finalScores(),c=clsObj(),r=raceObj(),s=subObj(),bg=bgObj(),pb=prof(totLevel());
@@ -4068,10 +4218,7 @@ function buildSheet(){
   const trLine=t=>{const d=traitDet(t);return`<li><b>${trN(t)}</b>${d?`<div class="ft-desc">${d}</div>`:""}</li>`};
   r.traits.forEach(t=>h+=trLine(t));if(s)s.traits.forEach(t=>h+=trLine(t));
   h+=`</ul></div>`;
-  const featRows=[];
-  if(featObj())featRows.push([featObj(),"razza",C.featAbil]);
-  const alvS=asiSlots();
-  (C.asi||[]).forEach((sl,i)=>{if(sl&&sl.type==="feat"&&sl.feat){const fo2=FEATS.find(x=>x[0]===sl.feat);if(fo2)featRows.push([fo2,alvS[i]?asiLabel(alvS[i]):"",sl.featAbil])}});
+  const featRows=featRowsFor();
   if(featRows.length)h+=`<div class="sh-box"><h3>Talenti</h3>${featRows.map(([fo2,srcF,fab])=>`<div class="sh-trait"><b>${biName(fo2)}</b> <i>[${fo2[2]} · ${srcF}]</i>${fab&&FEAT_ASI[fo2[0]]?` <span style="color:#8b2e2e;font-size:.78rem"><b>+1 ${ABIL_IT[fab]}</b> (applicato)</span>`:""}<div class="ft-desc">${fo2[3]}</div></div>`).join("")}</div>`;
   // opzioni di classe (stili, suppliche, metamagia, manovre, infusioni…)
   const shOpts=classOptGroups().filter(g=>optSel(g).length);
@@ -4089,8 +4236,21 @@ function buildSheet(){
   h+=`<div class="sh-box sh-pers"><h3>Personalità</h3>
    <div class="sh-trait"><b>Tratto:</b> ${htmlEsc(C.trait)||"—"}</div><div class="sh-trait"><b>Ideale:</b> ${htmlEsc(C.ideal)||"—"}</div>
    <div class="sh-trait"><b>Legame:</b> ${htmlEsc(C.bond)||"—"}</div><div class="sh-trait"><b>Difetto:</b> ${htmlEsc(C.flaw)||"—"}</div></div>`;
-  // compagni (costrutti, draghetti, bestie, famigli)
-  const comps=[];
+  const comps=sheetComps();
+  if(comps.length){h+=`<div class="sh-box"><h3>Compagni</h3>${comps.map(([n2,d2])=>`<div class="sh-trait"><b>${n2}</b><div class="ft-desc">${d2}</div></div>`).join("")}</div>`}
+  h+=`</div></div>`;
+  h+=sheetSpellsHtml(f,pb);
+  $("sheet").innerHTML=h;
+  $("printSheet").innerHTML=printSheetHtml();
+  $("homeView").style.display="none";$("wizardView").style.display="none";$("sheetWrap").style.display="block";
+  const db=$("diceBar");if(db)db.style.display=PLAY?"flex":"none";
+  const pbn=$("playBtn");if(pbn){pbn.textContent=PLAY?"📄 Modalità stampa":"🎲 Modalità gioco";pbn.classList.toggle("gold",PLAY)}
+  if(!_wasSheet)window.scrollTo(0,0);
+  else requestAnimationFrame(()=>window.scrollTo(0,_sy));
+  autosave();
+}
+/* compagni (costrutti, draghetti, bestie, famigli): [nome, descrizione] */
+function sheetComps(){const comps=[];
   entries().forEach(e=>{
     if(e.sub==="Battle Smith")comps.push(["Difensore d'Acciaio (Steel Defender)","CA 15 · pf = 2 + mod Int + 5×liv artefice · Vel 12 m · TS Des/Cos con competenza · Attacco (morso/attrezzo): +prof+Int, 1d8+prof forza · Reazione: impone svantaggio a un attacco contro una creatura adiacente · Agisce al tuo comando (azione bonus); si ripara con Riparare."]);
     if(e.sub==="Drakewarden")comps.push(["Draghetto (Drake Companion)","Piccolo drago · CA 14+prof · pf = 5+5×liv ranger · Vel 12 m · Morso: +prof+2, 1d6+prof perforante + 1d6 del tipo dell'essenza scelta · Immune al danno dell'essenza · Dal 7° taglia Media e cavalcabile, dal 15° vola."]);
@@ -4100,9 +4260,18 @@ function buildSheet(){
   const hasFam=Object.keys(C.mag||{}).some(k=>((C.mag[k].spl||[]).includes("Find Familiar")))||
     Object.keys(C.copts||{}).some(k=>k.startsWith("boon@")&&(C.copts[k]||[]).includes("Pact of the Chain"));
   if(hasFam)comps.push(["Famiglio","Spirito in forma di bestia Minuscola (gufo, gatto, corvo, ragno…) con le statistiche della bestia · Non può attaccare · Può consegnare i tuoi incantesimi a contatto · Puoi vedere/sentire attraverso i suoi sensi (1 azione) · Telepatia entro 30 m."]);
-  if(comps.length){h+=`<div class="sh-box"><h3>Compagni</h3>${comps.map(([n2,d2])=>`<div class="sh-trait"><b>${n2}</b><div class="ft-desc">${d2}</div></div>`).join("")}</div>`}
-  h+=`</div></div>`;
-  // incantesimi (per classe; slot condivisi in multiclasse, Pact Magic separata)
+  return comps}
+/* incantesimi conosciuti/preparati di una classe, per livello: {0:[{n,tg}],1:[…]} */
+function spellsByLevel(e){const m=magFor(e.n),byLv={},addSp=(n,tg)=>{const sp=SPELLS.find(x=>x[0]===n);const l=sp?sp[1]:1;(byLv[l]=byLv[l]||[]).push({n,tg})};
+  m.cants.forEach(n=>{(byLv[0]=byLv[0]||[]).push({n,tg:""})});
+  m.spl.forEach(n=>addSp(n,""));
+  (m.sec||[]).forEach(n=>addSp(n,"Segreti Magici"));
+  if(m.arc)for(const slv in m.arc){if(m.arc[slv])addSp(m.arc[slv],"Mystic Arcanum · 1/riposo lungo")}
+  const gr=grantedSpells(e);
+  if(gr)gr.spells.forEach(n=>addSp(n,gr.tag+(gr.tag.includes("conosciut")?"":" — sempre preparato")));
+  return byLv}
+/* incantesimi della scheda a schermo (per classe; slot condivisi in multiclasse, Pact Magic separata) */
+function sheetSpellsHtml(f,pb){let h="";
   const ces=casterEntries();
   if(ces.length){
     const shared=sharedSlots(),pact=pactSlotsOf();
@@ -4122,13 +4291,7 @@ function buildSheet(){
       const dc=8+pb+mod(f[ci.abil]),atkS=pb+mod(f[ci.abil]);
       if(ces.length>1||isMulti())h+=`<div style="margin:8px 0 3px;font-weight:bold;color:#8b2e2e;border-bottom:1px solid #d8ccb2">${cN(e.n)} ${e.lv} — ${ABIL_IT[ci.abil]} · CD ${dc} · Attacco ${fm(atkS)}</div>`;
       else h+=`<div style="margin:4px 0 3px;font-size:.85rem"><b>${ABIL_IT[ci.abil]}</b> · CD <b>${dc}</b> · Attacco <b>${fm(atkS)}</b></div>`;
-      const byLv={},addSp=(n,tg)=>{const sp=SPELLS.find(x=>x[0]===n);const l=sp?sp[1]:1;(byLv[l]=byLv[l]||[]).push({n,tg})};
-      m.cants.forEach(n=>{(byLv[0]=byLv[0]||[]).push({n,tg:""})});
-      m.spl.forEach(n=>addSp(n,""));
-      (m.sec||[]).forEach(n=>addSp(n,"Segreti Magici"));
-      if(m.arc)for(const slv in m.arc){if(m.arc[slv])addSp(m.arc[slv],"Mystic Arcanum · 1/riposo lungo")}
-      const gr=grantedSpells(e);
-      if(gr)gr.spells.forEach(n=>addSp(n,gr.tag+(gr.tag.includes("conosciut")?"":" — sempre preparato")));
+      const byLv=spellsByLevel(e);
       Object.keys(byLv).sort((a,b)=>a-b).forEach(l=>{
         h+=`<div class="lvlblock"><h4>${l==0?"Trucchetti":l+"° livello"}</h4>`;
         byLv[l].forEach(({n,tg})=>{const sp=SPELLS.find(x=>x[0]===n),det=SPELL_DET[n];
@@ -4137,15 +4300,7 @@ function buildSheet(){
     });
     h+=`</div>`;
   }
-  $("sheet").innerHTML=h;
-  $("homeView").style.display="none";$("wizardView").style.display="none";$("sheetWrap").style.display="block";
-  markLongBoxes();
-  const db=$("diceBar");if(db)db.style.display=PLAY?"flex":"none";
-  const pbn=$("playBtn");if(pbn){pbn.textContent=PLAY?"📄 Modalità stampa":"🎲 Modalità gioco";pbn.classList.toggle("gold",PLAY)}
-  if(!_wasSheet)window.scrollTo(0,0);
-  else requestAnimationFrame(()=>window.scrollTo(0,_sy));
-  autosave();
-}
+  return h}
 /* ---- grimorio ---- */
 let GOPEN=new Set();
 const GR_CL=[["b","Bardo"],["c","Chierico"],["d","Druido"],["p","Paladino"],["r","Ranger"],["s","Stregone"],["k","Warlock"],["w","Mago"],["a","Artefice"]];

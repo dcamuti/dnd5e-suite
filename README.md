@@ -48,6 +48,7 @@ Il pulsante **Cerca** nella barra dei tool (da tastiera `/` oppure Ctrl+K) cerca
 - Warlock: le suppliche hanno i prerequisiti strutturati (livello, fonte, dono del patto); quelli non verificabili (Deflagrazione Occulta, Sortilegio) sono scritti nella descrizione. Il Patto del Tomo fa scegliere i 3 trucchetti; il patrono Genio fa scegliere il tipo di genio, che decide metà della lista ampliata (`GENIE_SP`).
 - Incantesimi sempre preparati: domini, giuramenti, Circolo della Terra, stregoni di Tasha e le sottoclassi di `SUBCL_SP` (Artefice, Ranger di Xanathar e Tasha, Circoli delle Spore, del Fuoco Selvaggio e delle Stelle).
 - Armi (`wpnAbil`): la caratteristica migliore tra quelle consentite (accurata, Lama del Sortilegio, Fabbro da Guerra, armi da monaco), sia nella scheda sia nel profilo di combattimento.
+- Stampa (`printSheetBuild`): un solo formato, con la disposizione della scheda ufficiale ma senza logo né cornici. Pagina 1: caratteristiche, TS e abilità, combattimento, attacchi (armi e trucchetti d'attacco), equipaggiamento con le monete, personalità, risorse e nomi di privilegi e tratti. Pagina 2: aspetto, storia, alleati e tesoro da compilare a mano, poi privilegi, talenti e opzioni di classe per esteso. Pagina 3: una per ogni classe da incantatore, incantesimi per livello con gli slot e righe libere. Le risorse di classe non si ripetono tra i privilegi.
 
 ## Profilo di combattimento
 
@@ -138,7 +139,7 @@ npm run build                       # copia common/ nei 7 tool dopo una modifica
 | `tests/03-sicurezza` | testi con HTML o script in dati salvati e importati non vengono eseguiti |
 | `tests/04-incontri` | tracker, XP di fine combattimento, PG omonimi, sincronizzazione con le schede |
 | `tests/05-diario-collegamenti` | invio al Diario senza doppioni, link all'originale, fazioni, sezioni comprimibili |
-| `tests/06-schede` | generazione, salvataggio, Annulla, salita di livello dal Diario, regole di stampa |
+| `tests/06-schede` | generazione, salvataggio, Annulla, salita di livello dal Diario, scheda di stampa |
 | `tests/07-mappe` | disegno, elementi, annulla, export/import, token collegati, nebbia e vista giocatori |
 | `tests/08-finestre-immagini` | finestre della suite da tastiera, Annulla, conferma del ripristino, libreria immagini |
 | `tests/09-mappa-tracker` | creature della mappa portate nel tracker, turno evidenziato e passato dalla mappa, stato per i giocatori |
