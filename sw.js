@@ -5,9 +5,10 @@
    - Mentre si naviga online, al massimo una volta l'ora, tutte le pagine vengono riscaricate in sottofondo: così anche
      i tool non aperti di recente sono aggiornati quando la rete manca.
    I dati della suite non passano di qui: restano nel localStorage e in IndexedDB del browser. */
-const CACHE = "dnd5e-suite-v1", NET_TIMEOUT = 4000, REFRESH_EVERY = 3600000;
+const CACHE = "dnd5e-suite-v2", NET_TIMEOUT = 4000, REFRESH_EVERY = 3600000;
 const PAGES = ["index.html", "characters/index.html", "npcs/index.html", "encounters/index.html", "world/index.html", "journal/index.html", "puzzles/index.html", "maps/index.html"];
 const STATIC = ["manifest.webmanifest", "fonts/cinzel-latin-500-normal.woff2", "fonts/cinzel-latin-600-normal.woff2", "fonts/cinzel-latin-700-normal.woff2", "fonts/cinzel-decorative-latin-700-normal.woff2",
+  "fonts/alegreya-latin-400-normal.woff2", "fonts/alegreya-latin-400-italic.woff2", "fonts/alegreya-latin-500-normal.woff2", "fonts/alegreya-latin-700-normal.woff2",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 const abs = p => new URL(p, self.registration.scope).href;
 let lastRefresh = 0;

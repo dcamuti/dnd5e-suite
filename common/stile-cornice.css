@@ -1,0 +1,138 @@
+/* ==== CORNICE «ANTRO DEL MASTER» (uguale in tutti i tool): cuoio e oro per la cornice, pergamena per i contenuti ====
+   Barra globale in alto (sul telefono in basso), riga dello strumento, pulsanti oro / ottone / sangue, pannelli con angoli in ottone.
+   Il Cinzel resta per titoli, pulsanti e schede; il testo e le etichette sono in Alegreya. Viene dopo lo stile dei tool e lo ridefinisce. */
+:root{--gb-h:0px; --font-text:'Alegreya',Georgia,'Times New Roman',serif}
+body{font-family:var(--font-text); font-size:17px}
+/* ---- barra globale ---- */
+.suite-nav.gbar{position:sticky; top:0; z-index:70; max-width:none; margin:0; height:64px; padding:0 18px; display:flex; align-items:center; gap:12px; flex-wrap:nowrap;
+  background:linear-gradient(180deg,#30241a,#1a130b); border-bottom:2px solid transparent;
+  border-image:linear-gradient(90deg,#3a2c1d,#c9a227 18%,#f3d77e 50%,#c9a227 82%,#3a2c1d) 1; box-shadow:0 6px 22px rgba(0,0,0,.45)}
+.gbar .sn-tools{display:flex; align-items:center; gap:12px; flex:1; min-width:0; flex-wrap:nowrap}
+.gbar a.gb-logo{display:flex; align-items:center; gap:9px; padding:0; border:0; background:none; letter-spacing:0; flex:none}
+.gb-d20{width:30px; height:30px; flex:none; color:#eccb62; filter:drop-shadow(0 0 6px rgba(236,203,98,.45))}
+.gb-name{font-family:'Cinzel Decorative','Cinzel',serif; font-weight:700; font-size:1.12rem; white-space:nowrap;
+  background:linear-gradient(180deg,#fbe7a6,#d6b142 55%,#a8841a); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 1px 0 #000)}
+.gb-camp{flex:none}
+.gb-camp>.btn{display:flex; align-items:center; gap:9px; height:46px; padding:0 12px; border-radius:10px; text-align:left; letter-spacing:0}
+.gb-ct{display:flex; flex-direction:column; line-height:1.15; min-width:0}
+.gb-cn{font:600 .86rem 'Cinzel',serif; color:#f3d77e; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.gb-cp{font:italic .8rem var(--font-text); color:#b3a385}
+.gb-camp .hmenu-list{left:0; right:auto; min-width:300px}
+.gb-prof{display:flex; flex-direction:column; gap:6px; padding:2px 10px 8px}
+.gb-prof label{display:flex; align-items:center; gap:8px; font-size:.9rem; color:#c4b394}
+.gb-prof label span{width:74px}.gb-prof select{flex:1; padding:5px 8px; font-size:.9rem}
+.gb-tools{display:flex; gap:2px; flex:1; min-width:0; justify-content:center}
+.gbar .gb-tools a{display:flex; align-items:center; gap:6px; padding:8px 10px; border:0; border-radius:8px; background:none; font:500 .88rem 'Cinzel',serif; color:#d8ccb4; white-space:nowrap; letter-spacing:0; pointer-events:auto}
+.gbar .gb-tools a .ico-t{width:18px; height:18px; margin:0; color:#b8912f}
+.gbar .gb-tools a:hover{color:#f3d77e; background:rgba(201,162,39,.08)}
+.gbar .gb-tools a.on{font-weight:700; color:#f3d77e; background:linear-gradient(180deg,rgba(201,162,39,.22),rgba(201,162,39,.06)); box-shadow:inset 0 0 0 1px rgba(236,203,98,.45); pointer-events:none}
+.gbar .gb-tools a.on .ico-t{color:#f3d77e; filter:drop-shadow(0 0 6px rgba(236,203,98,.55))}
+.gb-more-btn{display:none}
+.gbar .sn-search,.gbar .sn-data>.btn{height:42px; border-radius:10px}
+.gbar .sn-search{align-self:center; display:flex; align-items:center; justify-content:center; width:42px; padding:0}
+.gbar .sn-search .lbl{display:none}
+.gbar .sn-data{align-self:center; margin-left:0}
+.gbar .sn-data>.btn{padding:0 14px; font-size:.84rem}
+/* ---- foglio «Altro» (solo telefono) ---- */
+.gb-sheet:not([hidden]){position:fixed; inset:0; z-index:95; background:rgba(5,3,2,.6); display:flex; align-items:flex-end}
+.gb-sheet-box{width:100%; max-height:calc(100% - 60px); overflow:auto; box-sizing:border-box; padding:12px 16px calc(var(--gb-h) + 14px); background:linear-gradient(170deg,#2e2316,#1a130b);
+  border-top:2px solid transparent; border-image:linear-gradient(90deg,#3a2c1d,#c9a227 20%,#f3d77e 50%,#c9a227 80%,#3a2c1d) 1; display:flex; flex-direction:column; gap:12px; box-shadow:0 -14px 40px rgba(0,0,0,.7)}
+.gb-h{font:700 1rem 'Cinzel',serif; color:#eccb62; display:flex; align-items:center; gap:10px; margin:0}
+.gb-h::after{content:""; flex:1; height:1px; background:linear-gradient(90deg,#9c7a2e,transparent)}
+.gb-tiles{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+.gb-tiles a,.gb-home{display:flex; flex-direction:column; gap:4px; padding:12px; border-radius:12px; border:1px solid #4a3826; background:linear-gradient(160deg,#2c2114,#1d150c); color:#ece2d0; text-decoration:none}
+.gb-tiles a .ico-t{width:28px; height:28px; color:#eccb62}
+.gb-tiles b,.gb-home b{font:700 .92rem 'Cinzel',serif; color:#f3d77e}
+.gb-tiles small,.gb-home small{font:italic .82rem var(--font-text); color:#b3a385; line-height:1.3}
+.gb-home{flex-direction:row; align-items:center; gap:12px}.gb-home span{display:flex; flex-direction:column}
+.gb-sheet-row{display:flex; flex-direction:column; gap:8px}
+.gb-sheet-row .hmenu{display:block}.gb-sheet-row .hmenu>.btn,.gb-sheet-row .sn-search{width:100%; justify-content:flex-start; height:48px}
+.gb-sheet-row .hmenu-list{position:static; margin-top:6px; box-shadow:none; min-width:0}
+.gb-sheet-row .gb-cn{max-width:none}
+.gb-sheet-row .lbl{display:inline !important}
+.gb-sheet-row>*{align-self:stretch; margin:0}
+.gb-sheet-row .sn-search,.gb-sheet-row .hmenu>.btn{display:flex; align-items:center; justify-content:flex-start; gap:10px; padding:0 14px; border-radius:10px}
+/* ---- riga dello strumento (la vecchia intestazione) ---- */
+.app-header{max-width:1180px; margin:0 auto; padding:22px 20px 4px; background:none; border:0; box-shadow:none; flex-wrap:wrap; gap:12px 14px}
+.app-header::after{display:none}
+.app-header h1{display:flex; align-items:center; gap:12px; font:700 1.95rem 'Cinzel',serif; color:#eccb62; letter-spacing:0; white-space:normal;
+  text-shadow:0 2px 0 #000,0 0 18px rgba(201,162,39,.3)}
+.app-header h1 .ico-t{width:40px; height:40px; flex:none; margin:0; color:#eccb62; filter:drop-shadow(0 0 7px rgba(236,203,98,.45))}
+.app-header h1 a{display:flex; align-items:center; gap:12px; color:inherit}
+.hd-t{display:flex; flex-direction:column; min-width:0}
+.app-header h1 small{display:block; margin-top:2px; font:italic .95rem var(--font-text); color:#b3a385; letter-spacing:0; text-transform:none; text-shadow:none}
+.app-header .hdr-actions .btn{height:46px; padding:0 16px; border-radius:10px; font-size:.9rem}
+/*#if maps*/
+.app-header{max-width:none; padding:16px 20px 10px}
+/*#endif*/
+/* ---- pulsanti: oro = azione principale, ottone = le altre, sangue = combattimento e pericolo ---- */
+.btn{background:linear-gradient(180deg,#33271a,#211810); border:1px solid #6b5226; color:#ece2d0; letter-spacing:0;
+  box-shadow:inset 0 1px 0 rgba(236,203,98,.14),0 2px 6px rgba(0,0,0,.35)}
+.btn:hover{border-color:#c9a227; color:#f3d77e; transform:none; box-shadow:inset 0 1px 0 rgba(236,203,98,.2),0 0 12px rgba(201,162,39,.18)}
+.btn.gold{background:linear-gradient(180deg,#f6de8e,#d6b142 48%,#a8841a); border-color:#6b5016; color:#2a1c06; text-shadow:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.45)}
+.btn.gold:hover{filter:brightness(1.07); color:#2a1c06; border-color:#6b5016}
+.btn.primary{background:linear-gradient(180deg,#a3382b,#6e2219); border-color:#c9a227; color:#f7ebd9; box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 6px rgba(60,20,10,.4)}
+.btn.primary:hover{background:linear-gradient(180deg,#b3412f,#7a281e); color:#fff}
+/* ---- pannelli: angoli in ottone e titoli con filetto dorato ---- */
+.panel{position:relative; background:linear-gradient(160deg,#2c2114,#1d150c); border-color:#4a3826; border-radius:12px;
+  box-shadow:inset 0 0 0 1px rgba(236,203,98,.08),0 8px 22px rgba(0,0,0,.4)}
+.panel::after{content:""; position:absolute; inset:6px; pointer-events:none; border-radius:7px;
+  background:linear-gradient(#b8912f,#b8912f) top left/20px 2px no-repeat,linear-gradient(#b8912f,#b8912f) top left/2px 20px no-repeat,
+    linear-gradient(#b8912f,#b8912f) bottom right/20px 2px no-repeat,linear-gradient(#b8912f,#b8912f) bottom right/2px 20px no-repeat; opacity:.85}
+.panel h2{display:flex; align-items:center; gap:10px; color:#eccb62; letter-spacing:0; text-shadow:0 1px 0 #000,0 0 12px rgba(201,162,39,.25)}
+.panel h2::after{content:""; display:block; flex:1; min-width:24px; width:auto; height:1px; margin:0; background:linear-gradient(90deg,#9c7a2e,rgba(156,122,46,0))}
+.panel .hint{font-style:italic; font-size:.98rem; color:#b3a385}
+.hint.clamp{position:relative; padding-right:38px}
+.hint.clamp:not(.open){display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden}
+.hint-more{position:absolute; top:-9px; right:-6px; width:40px; height:40px; min-height:0 !important; padding:0; border:0; border-radius:50%; background:none; color:#d6b142; font:700 1.25rem var(--font-text); line-height:1; cursor:pointer}
+.hint-more:hover,.hint.open .hint-more{color:#f3d77e; text-shadow:0 0 8px rgba(236,203,98,.5)}
+/* emoji decorative e profilo per pagina: il profilo ora sta nel menu della campagna */
+.biglogo,[id^=pfBadge]{display:none !important}
+/*#if characters*/
+#homeView .panel h2{justify-content:center}
+#homeView .panel h2::before{content:""; flex:1; max-width:160px; height:1px; background:linear-gradient(270deg,#9c7a2e,rgba(156,122,46,0))}
+#homeView .panel h2::after{max-width:160px}
+/*#endif*/
+/* etichette: lettere normali, niente maiuscolo spaziato */
+.th-box .tl,table.lst th,#savedList th,.srcsig,.card .csrc,.side h3{text-transform:none; letter-spacing:0; font-family:var(--font-text); font-size:.92rem}
+.side h3{font:700 .95rem 'Cinzel',serif; color:#eccb62}
+.dossier .sec h4,.card .sec h4,.sh-box h3{letter-spacing:.5px}
+/* ---- campi ed etichette ---- */
+select,input[type=text],input[type=number],input[type=search],input[type=date],textarea{background:#100b07; border-color:#5a4430; box-shadow:inset 0 2px 5px rgba(0,0,0,.55); font-family:var(--font-text); font-size:1rem}
+label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:none; letter-spacing:0}
+/* ---- scelte e schede: la selezione è dorata, non rossa ---- */
+.chip.sel{background:linear-gradient(180deg,rgba(201,162,39,.3),rgba(201,162,39,.12)); border-color:#d6b142; color:#f3d77e; box-shadow:0 0 10px rgba(236,203,98,.2)}
+.btn.on{background:linear-gradient(180deg,rgba(201,162,39,.34),rgba(201,162,39,.12)); border-color:#d6b142; color:#f3d77e; box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 10px rgba(236,203,98,.25)}
+.ltabs button[aria-selected=true]{background:linear-gradient(180deg,#33271a,#1d150c); border-color:#6b5226; color:#f3d77e; box-shadow:inset 0 2px 0 #d6b142}
+.tabbar{gap:6px; border-bottom:1px solid #4a3826; flex-wrap:wrap}
+.tabbar .tab{flex:0 1 auto; min-width:0; padding:10px 16px; border-radius:10px 10px 0 0; border:1px solid transparent; border-bottom:0; background:none; color:#c4b394; letter-spacing:0; margin-bottom:-1px}
+.tabbar .tab:hover{background:rgba(201,162,39,.06); color:#f3d77e; border-color:transparent}
+.tabbar .tab.active{background:linear-gradient(180deg,#33271a,#1d150c); color:#f3d77e; border-color:#6b5226; box-shadow:inset 0 2px 0 #d6b142}
+@media print{.gbar,.gb-sheet{display:none !important}}
+/* ---- telefono: la barra degli strumenti va in basso, il resto nel foglio «Altro» ---- */
+@media (max-width:760px){
+  :root{--gb-h:68px}
+  body{padding-bottom:calc(var(--gb-h) + env(safe-area-inset-bottom))}
+  body.pv,body.lan,body.tvmode{padding-bottom:0; --gb-h:0px}
+  .suite-nav.gbar{position:fixed; top:auto; bottom:0; left:0; right:0; height:calc(var(--gb-h) + env(safe-area-inset-bottom)); padding:0 4px env(safe-area-inset-bottom); margin:0;
+    border-bottom:0; border-top:2px solid transparent; box-shadow:0 -6px 20px rgba(0,0,0,.5)}
+  .suite-nav.gbar{z-index:96}
+  .gbar .sn-tools{gap:0}
+  .gbar a.gb-logo,.gbar>.gb-camp,.gbar>.sn-search,.gbar>.sn-data,.gbar .sn-tools>.gb-camp{display:none}
+  .gb-tools{justify-content:stretch; gap:0}
+  .gbar .gb-tools a,.gb-more-btn{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; height:var(--gb-h); padding:0 2px; border-radius:0;
+    font:500 .72rem 'Cinzel',serif; color:#b3a385; background:none; border:0; box-shadow:none; min-height:0; cursor:pointer}
+  .gbar .gb-tools a .ico-t,.gb-more-btn .ico-t{width:24px; height:24px; color:#9c8460}
+  .gbar .gb-tools a.gb-sec{display:none}
+  .gbar .gb-tools a.on,.gb-more-btn.on,.gb-more-btn[aria-expanded=true]{color:#f3d77e; font-weight:700; background:radial-gradient(ellipse at 50% 0%,rgba(236,203,98,.22),transparent 70%); box-shadow:inset 0 2px 0 #d6b142}
+  .gbar .gb-tools a.on .ico-t,.gb-more-btn.on .ico-t,.gb-more-btn[aria-expanded=true] .ico-t{color:#f3d77e}
+  .app-header{padding:14px 14px 2px}
+  .app-header h1{font-size:1.3rem; gap:9px}.app-header h1 .ico-t{width:30px; height:30px}
+  .app-header h1 a{display:flex; align-items:center; gap:12px; color:inherit}
+.hd-t{display:flex; flex-direction:column; min-width:0}
+.app-header h1 small{display:block; font-size:.82rem}
+  .app-header .hdr-actions .btn{height:42px; padding:0 11px}
+  #dbar,#diceBar{bottom:var(--gb-h) !important}
+  .ui-undo,#toast,#toastBox{bottom:calc(var(--gb-h) + 14px) !important}
+}

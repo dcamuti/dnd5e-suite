@@ -1,7 +1,8 @@
 /* ================= ICONE DEI PULSANTI (uguale in tutti i tool) =================
    Nei tool i pulsanti sono scritti con un'emoji davanti al testo. Qui l'emoji viene sostituita con l'icona Lucide corrispondente
    (lucide-static 1.73.0, licenza ISC), anche nei pulsanti creati dopo il caricamento. Il testo del pulsante non cambia.
-   Restano emoji: schede, titoli, voci di elenco e le emoji senza un'icona equivalente. Per aggiungere un'icona: una riga in
+   Nei titoli e nelle schede l'emoji iniziale viene tolta: lì il testo basta e le emoji non stanno con la cornice.
+   Restano emoji: voci di elenco, messaggi e le emoji senza un'icona equivalente nei pulsanti. Per aggiungere un'icona: una riga in
    ICO_MAP (emoji → nome) e il disegno in ICO_SVG (il contenuto del file .svg di Lucide). */
 const ICO_MAP={"🎲":"dices","💾":"save","✕":"x","➕":"plus","📖":"book-open","⬆":"upload","⬇":"download","🗑":"trash-2","↶":"undo-2","↷":"redo-2","🔍":"search","✨":"sparkles","🔗":"link","🗡":"sword","📜":"scroll-text","▶":"play","◀":"arrow-left","🖨":"printer","✏":"pencil","⚡":"zap","👥":"users","📺":"monitor","🌫":"cloud-fog","⤢":"maximize-2","⏸":"pause","🌙":"moon","🏨":"bed","🛒":"shopping-cart","🏘":"house","⛵":"sailboat","🌦":"cloud-sun","🧭":"compass","💰":"coins","💥":"flame","↩":"undo","🏰":"castle","🏁":"flag","🗺":"map","🛠":"wrench","♻":"refresh-cw","⏳":"hourglass","⭐":"star","🏔":"mountain","⚙":"settings","⚔":"swords","↗":"external-link","🚪":"door-open","☀":"sun","🌑":"moon","📍":"map-pin","📣":"megaphone","↔":"move-horizontal","📄":"file-text","🙈":"eye-off","👁":"eye","✔":"check","📋":"clipboard"};
 const ICO_SVG={
@@ -71,7 +72,11 @@ function icoOne(el){if(!el.matches||!el.matches(ICO_SEL)||el.matches(ICO_SKIP))r
   const t=document.createElement("template");t.innerHTML='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICO_SVG[name]+"</svg>";
   n.nodeValue=rest?" "+rest:"";el.insertBefore(t.content.firstChild,n);
   if(!el.textContent.trim()){el.classList.add("ico-only");if(!el.getAttribute("aria-label")){const l=el.title||ICO_LABEL[name];if(l)el.setAttribute("aria-label",l)}}}
-function icoFix(root){if(!root||root.nodeType!==1)return;icoOne(root);root.querySelectorAll(ICO_SEL).forEach(icoOne)}
+/* titoli e schede: via l'emoji iniziale */
+const ICO_STRIP="h2,h3,h4,.tab,.ltab,.stab,[role=tab]",ICO_EMO=/^\s*(?:\p{Extended_Pictographic}|[\u2190-\u21ff\u2300-\u23ff\u25a0-\u25ff\u2b00-\u2bff\u16a0-\u16ff])[\uFE0F\u200D\p{Extended_Pictographic}]*\s*/u;
+function icoStrip(el){if(!el.matches||!el.matches(ICO_STRIP)||el.closest(".no-ico"))return;const n=el.firstChild;if(!n||n.nodeType!==3)return;
+  const m=n.nodeValue.match(ICO_EMO);if(m&&m[0].length<n.nodeValue.length)n.nodeValue=n.nodeValue.slice(m[0].length)}
+function icoFix(root){if(!root||root.nodeType!==1)return;icoOne(root);root.querySelectorAll(ICO_SEL).forEach(icoOne);icoStrip(root);root.querySelectorAll(ICO_STRIP).forEach(icoStrip)}
 icoFix(document.body);
-new MutationObserver(ms=>{for(const m of ms){if(m.type==="characterData"){if(m.target.parentElement)icoOne(m.target.parentElement);continue}
-  for(const n of m.addedNodes){if(n.nodeType===1)icoFix(n);else if(n.nodeType===3&&n.parentElement)icoOne(n.parentElement)}}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+new MutationObserver(ms=>{for(const m of ms){if(m.type==="characterData"){const p=m.target.parentElement;if(p){icoOne(p);icoStrip(p)}continue}
+  for(const n of m.addedNodes){if(n.nodeType===1)icoFix(n);else if(n.nodeType===3&&n.parentElement){icoOne(n.parentElement);icoStrip(n.parentElement)}}}}).observe(document.body,{childList:true,subtree:true,characterData:true});

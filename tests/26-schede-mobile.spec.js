@@ -83,6 +83,11 @@ test("desktop: nessuna barra delle sezioni, tutta la scheda visibile, pulsanti d
   expect(await page.locator("#sheet .sh-tabs").isVisible()).toBe(false);
   expect(await page.locator("#sheet .sh-spells").isVisible()).toBe(true);
   expect(await page.locator("#sheet h3", { hasText: "Tiri Salvezza" }).isVisible()).toBe(true);
-  expect(await page.locator(".sheetbar .sb-more").isVisible()).toBe(false);
-  expect(await page.locator(".sheetbar > .sb-sec", { hasText: "Esporta JSON" }).isVisible()).toBe(true);
+  /* barra: Scheda / Gioco, Modifica e Salva in vista; esporta, stampa e rigenera nel menu ⋯ */
+  expect(await page.locator(".sheetbar > .sb-sec", { hasText: "Modifica e sali di livello" }).isVisible()).toBe(true);
+  await page.locator(".sheetbar .sb-more > .btn").click();
+  expect(await page.locator(".sb-more .mi-it", { hasText: "Esporta JSON" }).isVisible()).toBe(true);
+  expect(await page.locator(".sb-more .mi-it", { hasText: "Modifica e sali di livello" }).isVisible()).toBe(false);
+  await page.keyboard.press("Escape");
+  await page.click("#playBtn"); await expect(page.locator("#playBtn")).toHaveClass(/on/); await expect(page.locator("#viewBtn")).not.toHaveClass(/on/);
 });

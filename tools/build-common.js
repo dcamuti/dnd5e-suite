@@ -8,6 +8,7 @@
 //
 // Varianti per singolo tool, dentro i file di common/ (ogni direttiva su una riga a sé):
 //   /*#if puzzles*/ … /*#else*/ … /*#endif*/      più tool: /*#if npcs,world*/      negazione: /*#if !characters*/      la home: /*#if home*/
+//   /*@root*/ = percorso della radice della suite (vuoto nella home, ../ nei tool). barra.html è un blocco HTML (marcatori <!-- -->).
 "use strict";
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), dir = path.join(root, "common");
@@ -16,14 +17,16 @@ const TOOLS = ["characters", "npcs", "encounters", "world", "journal", "puzzles"
 const PAGES = TOOLS.concat("home"), fileOf = p => p === "home" ? "index.html" : p + "/index.html";
 /* blocchi nell'ordine in cui compaiono nei file; skip = tool che non hanno il blocco */
 const REGIONS = [
-  { name: "stile", files: ["stile-base.css", "stile-intestazione.css", "stile-finestre.css", "stile-sezioni.css", "stile-icone.css"] },
+  { name: "stile", files: ["stile-base.css", "stile-intestazione.css", "stile-finestre.css", "stile-sezioni.css", "stile-icone.css", "stile-cornice.css"] },
   { name: "storage", files: ["storage.js"] },
   { name: "dati", files: ["dati-esterni.js", "id-visibilita.js", "combattimento.js"] },   // combattimento.js: solo Schede PG e Incontri
   { name: "motore", files: ["motore.js", "diario.js"], skip: ["characters", "home"] },   // Schede PG e home non generano contenuti e non scrivono nel Diario
-  { name: "interfaccia", files: ["immagini.js", "backup.js", "campagne.js", "finestre.js", "menu.js", "interfaccia.js", "icone.js", "ricerca.js", "pwa.js", "app-dati.js", "app-agg.js", "tavolo.js"] },
+  { name: "interfaccia", files: ["immagini.js", "backup.js", "campagne.js", "finestre.js", "menu.js", "interfaccia.js", "icone.js", "ricerca.js", "pwa.js", "app-dati.js", "app-agg.js", "tavolo.js", "cornice.js"] },
+  { name: "barra", files: ["barra.html"], html: true },   // barra globale della suite e foglio «Altro» del telefono, in cima al <body>
 ];
-const startOf = n => `/* >>> COMUNE: ${n} (generato da common/ con tools/build-common.js: non modificare qui) */\n`;
-const endOf = n => `/* <<< COMUNE: ${n} */\n`;
+const regionOf = n => REGIONS.find(r => r.name === n) || {};
+const startOf = n => regionOf(n).html ? `<!-- >>> COMUNE: ${n} (generato da common/ con tools/build-common.js: non modificare qui) -->\n` : `/* >>> COMUNE: ${n} (generato da common/ con tools/build-common.js: non modificare qui) */\n`;
+const endOf = n => regionOf(n).html ? `<!-- <<< COMUNE: ${n} -->\n` : `/* <<< COMUNE: ${n} */\n`;
 
 /* applica le direttive #if / #else / #endif per un tool */
 function forTool(text, tool, file) {
@@ -47,7 +50,8 @@ function build(region, tool) {
   return region.files.map(f => {
     const t = fs.readFileSync(path.join(dir, f), "utf8").replace(/\r\n/g, "\n");
     if (!t.endsWith("\n")) throw new Error(`common/${f}: deve finire con un a capo`);
-    return forTool(t, tool, "common/" + f);
+    // il segnaposto della radice della suite diventa vuoto nella home e ../ nei tool
+    return forTool(t, tool, "common/" + f).split("/*@root*/").join(tool === "home" ? "" : "../");
   }).join("");
 }
 function run(check) {

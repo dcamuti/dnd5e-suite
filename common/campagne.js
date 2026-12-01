@@ -1,5 +1,17 @@
 /* ================= CAMPAGNE (uguale in tutti i tool) =================
    Registro e chiavi sono descritti in «STORAGE DELLA SUITE». Qui: cambio di campagna e voci del menu Dati. */
+/* ---- profilo della campagna: tono, ambiente, magia. Si cambia dal menu della campagna nella barra; lo leggono i generatori ---- */
+const PROF_OPTS={
+  tono:[["eroico","Eroico"],["cupo","Cupo"],["leggero","Leggero"]],
+  amb:[["misto","Misto"],["citta","Città"],["costa","Costa e mare"],["foresta","Foreste"],["montagna","Montagne"],["pianura","Pianure e colline"],["palude","Paludi"],["deserto","Deserto"],["artico","Terre gelide"],["sottosuolo","Sottosuolo"]],
+  magia:[["bassa","Magia rara"],["media","Magia presente"],["alta","Magia ovunque"]]};
+const PROF_DEF={tono:"eroico",amb:"misto",magia:"media"};
+let PROF_OVR=null;/* modifica temporanea, solo per questa pagina */
+function profGet(){let p={};try{p=dbGet("profile",{})||{}}catch(e){}
+  const o=Object.assign({},PROF_DEF,p,PROF_OVR||{});
+  for(const k in PROF_OPTS)if(!PROF_OPTS[k].some(x=>x[0]===o[k]))o[k]=PROF_DEF[k];return o}
+function profSave(p){try{dbSet("profile",p)}catch(e){}}
+function profLabel(k,v){const x=(PROF_OPTS[k]||[]).find(y=>y[0]===v);return x?x[1]:v}
 const CAMP_AT_LOAD=campReg().cur;
 function campCur(){const r=campReg();return r.list.find(c=>c.id===r.cur)}
 function campSave(r){localStorage.setItem(STORE.camps,JSON.stringify(r))}
@@ -85,7 +97,7 @@ async function campImportData(d){
   if(ans.value==="open"&&campSwitch(c.id)){location.reload();return}
   dataBadge();uiNote("⬆ Campagna «"+name+"» importata: la trovi in «Cambia campagna»")}
 /* voci della campagna in cima al menu Dati (aggiunte qui, così il menu è uguale in tutti i tool) */
-function renderCampMenu(){const m=document.querySelector("#snData .hmenu-list");if(!m)return;let box=document.getElementById("snCamp");
+function renderCampMenu(){const m=document.querySelector("#snCampM .hmenu-list")||document.querySelector("#snData .hmenu-list");if(!m)return;let box=document.getElementById("snCamp");
   if(!box){box=document.createElement("div");box.id="snCamp";m.insertBefore(box,m.firstChild)}
   const r=campReg(),c=campCur(),many=r.list.length>1,it=(fn,ico,l)=>`<button class="mi-it" role="menuitem" onclick="${fn}()">${ico} ${l}</button>`;
   box.innerHTML=`<div class="mi-note">Campagna: <b>${uiEsc(c.name)}</b>${many?` · ${r.list.length} in tutto`:""}</div>`+
@@ -93,5 +105,12 @@ function renderCampMenu(){const m=document.querySelector("#snData .hmenu-list");
     it("campNew",'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="M12 5v14" /></svg>',"Nuova campagna")+
     it("campRename",'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></svg>',"Rinomina la campagna")+
     (many?it("campDelete",'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18" /> <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /> <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /> <line x1="10" x2="10" y1="11" y2="17" /> <line x1="14" x2="14" y1="11" y2="17" /></svg>',"Elimina una campagna"):"")+
-    it("campExport",ICO_OPEN+ICO_SVG.download+"</svg>","Esporta questa campagna")+it("campImport",ICO_OPEN+ICO_SVG.upload+"</svg>","Importa una campagna")+`<div class="mi-sep"></div>`}
+    it("campExport",ICO_OPEN+ICO_SVG.download+"</svg>","Esporta questa campagna")+it("campImport",ICO_OPEN+ICO_SVG.upload+"</svg>","Importa una campagna")+
+    (m.closest("#snCampM")?campProfHtml():`<div class="mi-sep"></div>`)}
+/* profilo della campagna nel suo menu: tre scelte che orientano i generatori di tutta la suite */
+function campProfHtml(){const p=profGet();
+  return`<div class="mi-sep"></div><div class="mi-note">Profilo: orienta nomi, luoghi ed eventi dei generatori.</div><div class="gb-prof">`+
+    Object.keys(PROF_OPTS).map(k=>`<label><span>${{tono:"Tono",amb:"Ambiente",magia:"Magia"}[k]}</span><select data-k="${k}" onchange="campProfSet(this)">${PROF_OPTS[k].map(([v,l])=>`<option value="${v}"${p[k]===v?" selected":""}>${l}</option>`).join("")}</select></label>`).join("")+`</div>`}
+function campProfSet(sel){const p=Object.assign({},PROF_DEF,dbGet("profile",{})||{});p[sel.dataset.k]=sel.value;profSave(p);if(typeof gbCamp==="function")gbCamp();
+  try{window.dispatchEvent(new CustomEvent("dnd5e-profile"))}catch(e){}}
 const ICO_OPEN='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';

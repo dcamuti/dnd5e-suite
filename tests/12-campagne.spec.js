@@ -5,18 +5,19 @@ const NPC = n => [{ id: "npc_" + n, name: n, sb: "Bandit" }];
 const reg = page => ls(page, "dnd5e_camps");
 /* crea una campagna dal menu Dati e aspetta la ricarica */
 async function newCamp(page, name) { await page.evaluate(n => { window.__uiQueue = [{ btn: "yes", fields: { v: n } }]; }, name);
-  await page.click("#snData > .btn"); await Promise.all([page.waitForEvent("load"), page.click('#snCamp button:has-text("Nuova campagna")')]); await page.waitForTimeout(250); }
+  await page.click("#snCampM > .btn"); await Promise.all([page.waitForEvent("load"), page.click('#snCamp button:has-text("Nuova campagna")')]); await page.waitForTimeout(250); }
 async function pick(page, name) { await page.evaluate(n => { window.__uiQueue = [n]; }, name);
-  await page.click("#snData > .btn"); await Promise.all([page.waitForEvent("load"), page.click('#snCamp button:has-text("Cambia campagna")')]); await page.waitForTimeout(250); }
+  await page.click("#snCampM > .btn"); await Promise.all([page.waitForEvent("load"), page.click('#snCamp button:has-text("Cambia campagna")')]); await page.waitForTimeout(250); }
 
 test("primo avvio: i dati esistenti diventano «La mia campagna», senza spostare nulla", async ({ page }) => {
   await open(page, "npcs"); await page.evaluate(() => localStorage.clear());
   await setLs(page, { dnd5e_schema: "2", dnd5e_npcs: NPC("Mira") }); await page.reload(); await page.waitForTimeout(250);
   const r = await reg(page); expect(r.list.map(c => c.name)).toEqual(["La mia campagna"]); expect(r.cur).toBe(r.list[0].id);
   expect(await ls(page, "dnd5e_schema")).toBe(3); expect((await ls(page, "dnd5e_npcs"))[0].name).toBe("Mira");
-  await page.click("#snData > .btn"); await expect(page.locator("#snCamp .mi-note")).toContainText("La mia campagna");
+  await page.click("#snCampM > .btn"); await expect(page.locator("#snCamp .mi-note").first()).toContainText("La mia campagna");
   await expect(page.locator("#snCamp .mi-it")).toHaveCount(4);                                  // con una sola campagna: nuova, rinomina, esporta, importa
-  await expect(page.locator("#snData > .btn .lbl")).toHaveText("Dati");
+  await expect(page.locator("#gbCampName")).toHaveText("La mia campagna");
+  await expect(page.locator("#snCampM .gb-prof select")).toHaveCount(3);                         // il profilo della campagna sta nel suo menu
 });
 
 test("nuova campagna e ritorno: dati separati, homebrew e preferenze in comune", async ({ page }) => {
@@ -27,7 +28,7 @@ test("nuova campagna e ritorno: dati separati, homebrew e preferenze in comune",
   expect(await ls(page, "dnd5e_npcs")).toBe(null); expect(await ls(page, "dnd5e_diary")).toBe(null);
   expect((await ls(page, "dnd5e_enc_hb"))[0].n).toBe("Belva"); expect((await ls(page, "dnd5e_ui")).x).toBe(1);
   expect(JSON.parse((await ls(page, "dnd5e_camp_" + r.list[0].id)).dnd5e_npcs)[0].name).toBe("Mira");
-  await expect(page.locator("#snData > .btn .lbl")).toHaveText("Strahd b");
+  await expect(page.locator("#gbCampName")).toHaveText("Strahd b");
   /* eventi in ritardo delle scritture fatte dalla pagina precedente: la pagina nuova continua a salvare */
   expect(await page.evaluate(() => { const r = campReg(), fire = (key, val) => window.dispatchEvent(new StorageEvent("storage", { key, newValue: val, storageArea: localStorage }));
     fire("dnd5e_camp_" + r.list[0].id, "{}"); const a = DB_LOCK; fire("dnd5e_camps", JSON.stringify(r)); const b = DB_LOCK; fire("dnd5e_camp_" + r.cur, "{}"); return [a, b, DB_LOCK]; })).toEqual([false, false, false]);
@@ -88,8 +89,8 @@ test("backup: contiene tutte le campagne; un backup precedente entra nella campa
   r = await reg(page); expect(r.list.length).toBe(2); expect((await ls(page, "dnd5e_npcs"))[0].name).toBe("Volo");
   expect(JSON.parse((await ls(page, "dnd5e_camp_" + ids[1])).dnd5e_npcs)[0].name).toBe("Ireena");
   /* la home ha lo stesso menu Dati: mostra la campagna attiva e permette di cambiarla */
-  await page.goto("/index.html"); await expect(page.locator("#snData > .btn .lbl")).toHaveText("La mia campagna");
-  await pick(page, "Seconda"); expect(page.url()).toMatch(/\/index\.html$/); await expect(page.locator("#snData > .btn .lbl")).toHaveText("Seconda");
+  await page.goto("/index.html"); await expect(page.locator("#gbCampName")).toHaveText("La mia campagna");
+  await pick(page, "Seconda"); expect(page.url()).toMatch(/\/index\.html$/); await expect(page.locator("#gbCampName")).toHaveText("Seconda");
   expect((await ls(page, "dnd5e_npcs"))[0].name).toBe("Ireena");
 });
 
@@ -107,7 +108,7 @@ test("esporta e importa una campagna: arriva come nuova campagna con le sue imma
   await page.evaluate(() => dbSet("npcs", [{ id: "npc_9", name: "Residente", sb: "Bandit" }]));
   const mine = (await reg(page)).cur;
   await page.evaluate(() => { window.__uiQueue = ["Aggiungi e apri"]; });
-  await page.click("#snData > .btn");
+  await page.click("#snCampM > .btn");
   const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.click('#snCamp button:has-text("Importa una campagna")')]);
   await Promise.all([page.waitForEvent("load"), fc.setFiles(file)]); await page.waitForTimeout(300);
   const r = await reg(page); expect(r.list.map(c => c.name)).toEqual(["La mia campagna", "La mia campagna (2)"]); expect(r.cur).not.toBe(mine);

@@ -1,7 +1,7 @@
 /* ================= MENU ⋯ / ⚙ DATI E PROMEMORIA DEL BACKUP (uguale in tutti i tool) ================= */
 function hmCloseAll(){document.querySelectorAll(".hmenu.open").forEach(m=>{m.classList.remove("open");const b=m.querySelector(":scope>.btn");if(b)b.setAttribute("aria-expanded","false")})}
 function hmToggle(btn,ev){if(ev)ev.stopPropagation();const m=btn.closest(".hmenu"),open=!m.classList.contains("open");hmCloseAll();if(!open)return;
-  m.classList.add("open");btn.setAttribute("aria-expanded","true");if(m.id==="snData")renderDataMenu();
+  m.classList.add("open");btn.setAttribute("aria-expanded","true");if(m.id==="snData")renderDataMenu();if(m.id==="snCampM")renderCampMenu();
   if(ev&&ev.detail===0){const f=m.querySelector(".mi-it");if(f)f.focus()}}
 document.addEventListener("click",e=>{if(!e.target.closest(".hmenu>.btn")&&!e.target.closest(".mi-note"))hmCloseAll()});
 document.addEventListener("keydown",e=>{const m=document.querySelector(".hmenu.open");if(!m)return;
@@ -20,9 +20,10 @@ function storeUsage(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k
 function dataBadge(){const el=document.getElementById("snData");if(!el)return;const d=lastBackupDays(),full=storeUsage()/STORE_LIMIT>=STORE_WARN,warn=full||(suiteHasData()&&(d===null||d>=BACKUP_WARN_DAYS));
   el.classList.toggle("warn",warn);const b=el.querySelector(":scope>.btn");
   /* con più campagne il pulsante mostra quella attiva */
-  const r=campReg(),l=el.querySelector(":scope>.btn .lbl");if(l)l.textContent=r.list.length>1?campCur().name:"Dati";
-  if(b)b.title=(r.list.length>1?"Campagna «"+campCur().name+"» · ":"")+(full?"Lo spazio per i dati è quasi esaurito":warn?(d===null?"Non hai ancora fatto un backup dei dati della suite":`L'ultimo backup risale a ${d} giorni fa`):"Backup, ripristino e campagne")}
-function renderDataMenu(){renderCampMenu();const i=document.getElementById("snDataInfo");if(!i)return;const d=lastBackupDays();
+  /* la campagna attiva sta nel suo pulsante della barra (common/cornice.js) */
+  const r=campReg();if(typeof gbCamp==="function")gbCamp();
+  if(b)b.title=(full?"Lo spazio per i dati è quasi esaurito":warn?(d===null?"Non hai ancora fatto un backup dei dati della suite":`L'ultimo backup risale a ${d} giorni fa`):"Backup, ripristino e campagne")}
+function renderDataMenu(){if(!document.getElementById("snCampM"))renderCampMenu();const i=document.getElementById("snDataInfo");if(!i)return;const d=lastBackupDays();
   const quando=d===null?"<b>mai</b>":d===0?"<b>oggi</b>":d===1?"<b>ieri</b>":`<b>${d} giorni fa</b>`;
   i.innerHTML=`Ultimo backup: ${quando}`+(suiteHasData()&&(d===null||d>=BACKUP_WARN_DAYS)?" · è consigliato farne uno":"")+(pwaReady()?"<br>✔ Disponibile anche senza connessione":"")
     +(()=>{const u=storeUsage(),pc=Math.min(100,Math.round(u/STORE_LIMIT*100)),mb=(u/1e6).toFixed(1).replace(".",",");

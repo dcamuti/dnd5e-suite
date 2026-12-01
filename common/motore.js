@@ -15,18 +15,7 @@ function newSeed(){return Math.random().toString(36).slice(2,8)}
 /* esegue fn con il generatore fissato sul seme indicato */
 function withSeed(seed,fn){const prev=RNG;RNG=mkRng(seed);try{return fn()}finally{RNG=prev}}
 
-/* --- profilo campagna (impostato nel Diario, letto da tutti i generatori) --- */
-const PROF_OPTS={
-  tono:[["eroico","Eroico"],["cupo","Cupo"],["leggero","Leggero"]],
-  amb:[["misto","Misto"],["citta","Città"],["costa","Costa e mare"],["foresta","Foreste"],["montagna","Montagne"],["pianura","Pianure e colline"],["palude","Paludi"],["deserto","Deserto"],["artico","Terre gelide"],["sottosuolo","Sottosuolo"]],
-  magia:[["bassa","Magia rara"],["media","Magia presente"],["alta","Magia ovunque"]]};
-const PROF_DEF={tono:"eroico",amb:"misto",magia:"media"};
-let PROF_OVR=null;/* modifica temporanea, solo per questa pagina */
-function profGet(){let p={};try{p=dbGet("profile",{})||{}}catch(e){}
-  const o=Object.assign({},PROF_DEF,p,PROF_OVR||{});
-  for(const k in PROF_OPTS)if(!PROF_OPTS[k].some(x=>x[0]===o[k]))o[k]=PROF_DEF[k];return o}
-function profSave(p){try{dbSet("profile",p)}catch(e){}}
-function profLabel(k,v){const x=(PROF_OPTS[k]||[]).find(y=>y[0]===v);return x?x[1]:v}
+/* --- profilo campagna: valori e lettura in campagne.js (comune a tutte le pagine); qui le etichette per i generatori --- */
 /* etichette attive: tono, ambiente, magia (es. ["cupo","costa","magia-bassa"]) */
 function profTags(extra){const p=profGet();return[p.tono,p.amb,"magia-"+p.magia].concat(extra||[]).filter(Boolean)}
 /* badge del profilo: clic per cambiarlo solo in questa pagina */

@@ -32,11 +32,11 @@ test.describe("con il service worker", () => {
       expect(await page.evaluate(() => typeof dbGet), t).toBe("function");
     }
     await page.goto("/npcs/index.html#cerca"); await page.fill("#gsQ", "mira"); await expect(page.locator(".gs-it")).toHaveCount(1);
-    expect(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check("700 20px Cinzel")))).toBe(true);
+    expect(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check("700 20px Cinzel") && document.fonts.check("italic 400 18px Alegreya")))).toBe(true);
     await page.goto("/index.html"); await expect(page.locator("h1")).toBeVisible();
     await page.goto("/maps/"); await expect(page.locator("#vp")).toBeVisible();              // la cartella vale come il suo index.html
     /* tornata la rete, la pagina servita è quella online e la copia locale viene aggiornata */
     await context.setOffline(false); await page.goto("/journal/index.html"); await expect(page.locator(".suite-nav")).toBeVisible();
-    expect(await page.evaluate(async () => (await (await caches.open("dnd5e-suite-v1")).keys()).length)).toBeGreaterThan(15);
+    expect(await page.evaluate(async () => (await (await caches.open("dnd5e-suite-v2")).keys()).length)).toBeGreaterThan(15);
   });
 });

@@ -17,6 +17,17 @@ Ogni tool è un singolo `index.html` autonomo. I tool condividono i dati tramite
 
 Questo repository unifica i precedenti repo `dnd5e-tool-*`, di cui conserva la storia.
 
+## Cornice e aspetto
+
+Tutte le pagine hanno la stessa cornice, in stile «cuoio e oro» con la pergamena per i contenuti (schede, dossier, handout):
+- **barra globale** in alto: Antro del Master (porta alla Home), la campagna con il suo profilo (tono, ambiente, magia: si cambiano dal suo menu e orientano i generatori), gli strumenti, la ricerca e il menu Dati. Sul telefono gli strumenti vanno in una barra in basso (Schede PG, Incontri, Mappe, Diario e «Altro», che apre NPC, Mondo, Enigmi, la campagna, la ricerca e i Dati);
+- **riga dello strumento**: titolo, una riga di descrizione e le azioni, con una sola azione principale in oro;
+- **pulsanti**: oro per l'azione principale, ottone per le altre, rosso solo per combattimento e pericolo; ciò che è selezionato è evidenziato in oro;
+- **caratteri**: Cinzel per titoli, pulsanti e schede, Alegreya per il testo (inclusi in `fonts/`, licenza SIL OFL);
+- le descrizioni dei pannelli stanno su una riga, con ⓘ per leggerle intere; nei titoli e nelle schede non ci sono emoji.
+
+La Home mostra la campagna in corso e «Riprendi da dove eri» (combattimento in corso, ultima mappa, ultima sessione del Diario). Codice: `common/barra.html` (barra, blocco HTML comune), `common/stile-cornice.css`, `common/cornice.js`.
+
 ## Vista giocatori (Mappe)
 
 Dalle Mappe, «📺 Apri vista giocatori» apre una seconda finestra per la TV o un secondo schermo, aggiornata in tempo reale. Nel pannello «Cosa vedono i giocatori» il master può mettere lo schermo nero (con una scritta, tasto N per alternarlo) o mostrare a tutto schermo un handout: un enigma salvato (solo la versione per i giocatori), un'immagine della libreria o un testo scritto al momento. «Torna alla mappa» li toglie; una riga indica cosa stanno vedendo i giocatori. Lo stato non si salva nella mappa e una vista giocatori riaperta riprende quello che si sta mostrando. Dagli Enigmi, «Invia alla vista giocatori» manda l'enigma corrente alla stessa finestra (serve la finestra delle Mappe aperta); l'enigma è disegnato dagli Enigmi stessi in modalità TV (`puzzles/index.html#tv=…`).
@@ -125,11 +136,12 @@ Per cambiare il codice comune:
 
 | Blocco | File in `common/` | Contenuto |
 |---|---|---|
-| `stile` | `stile-*.css` | focus e controlli touch, intestazione e menu, finestre, sezioni comprimibili, icone |
+| `stile` | `stile-*.css` | focus e controlli touch, intestazione e menu, finestre, sezioni comprimibili, icone, cornice (`stile-cornice.css`) |
+| `barra` | `barra.html` | barra globale e foglio «Altro» del telefono (blocco HTML, marcatori `<!-- -->`) |
 | `storage` | `storage.js` | chiavi dei dati, lettura e scrittura, migrazioni |
 | `dati` | `dati-esterni.js`, `id-visibilita.js`, `combattimento.js` | pulizia di ciò che viene importato, ID, visibilità e proprietà; tipi di danno e aree del profilo di combattimento (solo Schede PG e Incontri) |
 | `motore` | `motore.js`, `diario.js` | generatore casuale, profilo di campagna, invio al Diario (assente nelle Schede PG) |
-| `interfaccia` | `immagini.js`, `backup.js`, `campagne.js`, `finestre.js`, `menu.js`, `interfaccia.js`, `icone.js`, `ricerca.js`, `pwa.js`, `app-dati.js`, `app-agg.js`, `tavolo.js` | libreria immagini, backup e ripristino, campagne, finestre e Annulla, menu Dati, preferenze e accessibilità, icone dei pulsanti, ricerca nella campagna, uso senza connessione; nell'app: cartella dei dati, aggiornamenti, tavolo sui telefoni |
+| `interfaccia` | `immagini.js`, `backup.js`, `campagne.js`, `finestre.js`, `menu.js`, `interfaccia.js`, `icone.js`, `ricerca.js`, `pwa.js`, `app-dati.js`, `app-agg.js`, `tavolo.js`, `cornice.js` | libreria immagini, backup e ripristino, campagne, finestre e Annulla, menu Dati, preferenze e accessibilità, icone dei pulsanti, ricerca nella campagna, uso senza connessione; nell'app: cartella dei dati, aggiornamenti, tavolo sui telefoni |
 
 Dove un tool deve differire, la variante è scritta nel file comune con righe `/*#if tool*/ … /*#else*/ … /*#endif*/`. La home si indica con `home`: riceve storage, menu Dati, ricerca e uso senza connessione, e usa percorsi senza `../`. Oggi sono due: negli Enigmi l'HTML importato è ammesso (e ripulito), negli Incontri c'è una regola in più per i pulsanti dei punti ferita.
 

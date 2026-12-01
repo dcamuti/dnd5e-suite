@@ -51,6 +51,8 @@ h2,h3{font-family:var(--font-display)}
 .panel .hint{color:var(--muted); font-size:.88rem; margin:10px 0 16px}
 select,input[type=text],input[type=number]{background:#1a130b; color:var(--ink); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-family:inherit; font-size:.95rem}
 select:focus,input:focus{outline:none; border-color:var(--gold); box-shadow:0 0 0 2px rgba(201,162,39,.15)}
+.more-f-btn{vertical-align:bottom; margin:0 0 12px}
+.more-f[hidden]{display:none}
 label.fld{display:inline-block; margin:0 14px 12px 0; vertical-align:top}
 label.fld span{display:block; font-size:.72rem; color:var(--muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:1.5px; font-family:var(--font-display)}
 .chip{display:inline-block;background:linear-gradient(180deg,#2c2216,#241b10); border:1px solid var(--border); border-radius:20px; padding:5px 14px; font-size:.82rem; cursor:pointer; transition:all .15s; user-select:none; margin:0 6px 6px 0}
@@ -114,6 +116,10 @@ label.fld span{display:block; font-size:.72rem; color:var(--muted); margin-botto
 @font-face{font-family:'Cinzel'; font-style:normal; font-weight:600; font-display:swap; src:url('../fonts/cinzel-latin-600-normal.woff2') format('woff2')}
 @font-face{font-family:'Cinzel'; font-style:normal; font-weight:700; font-display:swap; src:url('../fonts/cinzel-latin-700-normal.woff2') format('woff2')}
 @font-face{font-family:'Cinzel Decorative'; font-style:normal; font-weight:700; font-display:swap; src:url('../fonts/cinzel-decorative-latin-700-normal.woff2') format('woff2')}
+@font-face{font-family:'Alegreya'; font-style:normal; font-weight:400; font-display:swap; src:url('../fonts/alegreya-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'Alegreya'; font-style:italic; font-weight:400; font-display:swap; src:url('../fonts/alegreya-latin-400-italic.woff2') format('woff2')}
+@font-face{font-family:'Alegreya'; font-style:normal; font-weight:500; font-display:swap; src:url('../fonts/alegreya-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'Alegreya'; font-style:normal; font-weight:700; font-display:swap; src:url('../fonts/alegreya-latin-700-normal.woff2') format('woff2')}
 /* ==== BASE UX COMUNE: focus visibile, bordi dei campi, controlli touch (uguale in tutti i tool) ==== */
 :root{--border-field:#7d6648}
 input[type=text],input[type=number],input[type=date],input[type=search],select,textarea{border-color:var(--border-field)}
@@ -226,27 +232,172 @@ select,input,textarea,.fld{max-width:100%}
 .app-header h1 .ico-t{width:1.15em; height:1.15em; color:var(--gold-l); vertical-align:-.16em; margin-right:2px}
 .hdr-actions .btn.gold .ico{color:#1a1206}
 .hdr-actions input#q{padding-left:30px; background:#1a130b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a89878' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") no-repeat 9px 50%/15px}
+/* ==== CORNICE «ANTRO DEL MASTER» (uguale in tutti i tool): cuoio e oro per la cornice, pergamena per i contenuti ====
+   Barra globale in alto (sul telefono in basso), riga dello strumento, pulsanti oro / ottone / sangue, pannelli con angoli in ottone.
+   Il Cinzel resta per titoli, pulsanti e schede; il testo e le etichette sono in Alegreya. Viene dopo lo stile dei tool e lo ridefinisce. */
+:root{--gb-h:0px; --font-text:'Alegreya',Georgia,'Times New Roman',serif}
+body{font-family:var(--font-text); font-size:17px}
+/* ---- barra globale ---- */
+.suite-nav.gbar{position:sticky; top:0; z-index:70; max-width:none; margin:0; height:64px; padding:0 18px; display:flex; align-items:center; gap:12px; flex-wrap:nowrap;
+  background:linear-gradient(180deg,#30241a,#1a130b); border-bottom:2px solid transparent;
+  border-image:linear-gradient(90deg,#3a2c1d,#c9a227 18%,#f3d77e 50%,#c9a227 82%,#3a2c1d) 1; box-shadow:0 6px 22px rgba(0,0,0,.45)}
+.gbar .sn-tools{display:flex; align-items:center; gap:12px; flex:1; min-width:0; flex-wrap:nowrap}
+.gbar a.gb-logo{display:flex; align-items:center; gap:9px; padding:0; border:0; background:none; letter-spacing:0; flex:none}
+.gb-d20{width:30px; height:30px; flex:none; color:#eccb62; filter:drop-shadow(0 0 6px rgba(236,203,98,.45))}
+.gb-name{font-family:'Cinzel Decorative','Cinzel',serif; font-weight:700; font-size:1.12rem; white-space:nowrap;
+  background:linear-gradient(180deg,#fbe7a6,#d6b142 55%,#a8841a); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 1px 0 #000)}
+.gb-camp{flex:none}
+.gb-camp>.btn{display:flex; align-items:center; gap:9px; height:46px; padding:0 12px; border-radius:10px; text-align:left; letter-spacing:0}
+.gb-ct{display:flex; flex-direction:column; line-height:1.15; min-width:0}
+.gb-cn{font:600 .86rem 'Cinzel',serif; color:#f3d77e; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.gb-cp{font:italic .8rem var(--font-text); color:#b3a385}
+.gb-camp .hmenu-list{left:0; right:auto; min-width:300px}
+.gb-prof{display:flex; flex-direction:column; gap:6px; padding:2px 10px 8px}
+.gb-prof label{display:flex; align-items:center; gap:8px; font-size:.9rem; color:#c4b394}
+.gb-prof label span{width:74px}.gb-prof select{flex:1; padding:5px 8px; font-size:.9rem}
+.gb-tools{display:flex; gap:2px; flex:1; min-width:0; justify-content:center}
+.gbar .gb-tools a{display:flex; align-items:center; gap:6px; padding:8px 10px; border:0; border-radius:8px; background:none; font:500 .88rem 'Cinzel',serif; color:#d8ccb4; white-space:nowrap; letter-spacing:0; pointer-events:auto}
+.gbar .gb-tools a .ico-t{width:18px; height:18px; margin:0; color:#b8912f}
+.gbar .gb-tools a:hover{color:#f3d77e; background:rgba(201,162,39,.08)}
+.gbar .gb-tools a.on{font-weight:700; color:#f3d77e; background:linear-gradient(180deg,rgba(201,162,39,.22),rgba(201,162,39,.06)); box-shadow:inset 0 0 0 1px rgba(236,203,98,.45); pointer-events:none}
+.gbar .gb-tools a.on .ico-t{color:#f3d77e; filter:drop-shadow(0 0 6px rgba(236,203,98,.55))}
+.gb-more-btn{display:none}
+.gbar .sn-search,.gbar .sn-data>.btn{height:42px; border-radius:10px}
+.gbar .sn-search{align-self:center; display:flex; align-items:center; justify-content:center; width:42px; padding:0}
+.gbar .sn-search .lbl{display:none}
+.gbar .sn-data{align-self:center; margin-left:0}
+.gbar .sn-data>.btn{padding:0 14px; font-size:.84rem}
+/* ---- foglio «Altro» (solo telefono) ---- */
+.gb-sheet:not([hidden]){position:fixed; inset:0; z-index:95; background:rgba(5,3,2,.6); display:flex; align-items:flex-end}
+.gb-sheet-box{width:100%; max-height:calc(100% - 60px); overflow:auto; box-sizing:border-box; padding:12px 16px calc(var(--gb-h) + 14px); background:linear-gradient(170deg,#2e2316,#1a130b);
+  border-top:2px solid transparent; border-image:linear-gradient(90deg,#3a2c1d,#c9a227 20%,#f3d77e 50%,#c9a227 80%,#3a2c1d) 1; display:flex; flex-direction:column; gap:12px; box-shadow:0 -14px 40px rgba(0,0,0,.7)}
+.gb-h{font:700 1rem 'Cinzel',serif; color:#eccb62; display:flex; align-items:center; gap:10px; margin:0}
+.gb-h::after{content:""; flex:1; height:1px; background:linear-gradient(90deg,#9c7a2e,transparent)}
+.gb-tiles{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+.gb-tiles a,.gb-home{display:flex; flex-direction:column; gap:4px; padding:12px; border-radius:12px; border:1px solid #4a3826; background:linear-gradient(160deg,#2c2114,#1d150c); color:#ece2d0; text-decoration:none}
+.gb-tiles a .ico-t{width:28px; height:28px; color:#eccb62}
+.gb-tiles b,.gb-home b{font:700 .92rem 'Cinzel',serif; color:#f3d77e}
+.gb-tiles small,.gb-home small{font:italic .82rem var(--font-text); color:#b3a385; line-height:1.3}
+.gb-home{flex-direction:row; align-items:center; gap:12px}.gb-home span{display:flex; flex-direction:column}
+.gb-sheet-row{display:flex; flex-direction:column; gap:8px}
+.gb-sheet-row .hmenu{display:block}.gb-sheet-row .hmenu>.btn,.gb-sheet-row .sn-search{width:100%; justify-content:flex-start; height:48px}
+.gb-sheet-row .hmenu-list{position:static; margin-top:6px; box-shadow:none; min-width:0}
+.gb-sheet-row .gb-cn{max-width:none}
+.gb-sheet-row .lbl{display:inline !important}
+.gb-sheet-row>*{align-self:stretch; margin:0}
+.gb-sheet-row .sn-search,.gb-sheet-row .hmenu>.btn{display:flex; align-items:center; justify-content:flex-start; gap:10px; padding:0 14px; border-radius:10px}
+/* ---- riga dello strumento (la vecchia intestazione) ---- */
+.app-header{max-width:1180px; margin:0 auto; padding:22px 20px 4px; background:none; border:0; box-shadow:none; flex-wrap:wrap; gap:12px 14px}
+.app-header::after{display:none}
+.app-header h1{display:flex; align-items:center; gap:12px; font:700 1.95rem 'Cinzel',serif; color:#eccb62; letter-spacing:0; white-space:normal;
+  text-shadow:0 2px 0 #000,0 0 18px rgba(201,162,39,.3)}
+.app-header h1 .ico-t{width:40px; height:40px; flex:none; margin:0; color:#eccb62; filter:drop-shadow(0 0 7px rgba(236,203,98,.45))}
+.app-header h1 a{display:flex; align-items:center; gap:12px; color:inherit}
+.hd-t{display:flex; flex-direction:column; min-width:0}
+.app-header h1 small{display:block; margin-top:2px; font:italic .95rem var(--font-text); color:#b3a385; letter-spacing:0; text-transform:none; text-shadow:none}
+.app-header .hdr-actions .btn{height:46px; padding:0 16px; border-radius:10px; font-size:.9rem}
+/* ---- pulsanti: oro = azione principale, ottone = le altre, sangue = combattimento e pericolo ---- */
+.btn{background:linear-gradient(180deg,#33271a,#211810); border:1px solid #6b5226; color:#ece2d0; letter-spacing:0;
+  box-shadow:inset 0 1px 0 rgba(236,203,98,.14),0 2px 6px rgba(0,0,0,.35)}
+.btn:hover{border-color:#c9a227; color:#f3d77e; transform:none; box-shadow:inset 0 1px 0 rgba(236,203,98,.2),0 0 12px rgba(201,162,39,.18)}
+.btn.gold{background:linear-gradient(180deg,#f6de8e,#d6b142 48%,#a8841a); border-color:#6b5016; color:#2a1c06; text-shadow:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.45)}
+.btn.gold:hover{filter:brightness(1.07); color:#2a1c06; border-color:#6b5016}
+.btn.primary{background:linear-gradient(180deg,#a3382b,#6e2219); border-color:#c9a227; color:#f7ebd9; box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 6px rgba(60,20,10,.4)}
+.btn.primary:hover{background:linear-gradient(180deg,#b3412f,#7a281e); color:#fff}
+/* ---- pannelli: angoli in ottone e titoli con filetto dorato ---- */
+.panel{position:relative; background:linear-gradient(160deg,#2c2114,#1d150c); border-color:#4a3826; border-radius:12px;
+  box-shadow:inset 0 0 0 1px rgba(236,203,98,.08),0 8px 22px rgba(0,0,0,.4)}
+.panel::after{content:""; position:absolute; inset:6px; pointer-events:none; border-radius:7px;
+  background:linear-gradient(#b8912f,#b8912f) top left/20px 2px no-repeat,linear-gradient(#b8912f,#b8912f) top left/2px 20px no-repeat,
+    linear-gradient(#b8912f,#b8912f) bottom right/20px 2px no-repeat,linear-gradient(#b8912f,#b8912f) bottom right/2px 20px no-repeat; opacity:.85}
+.panel h2{display:flex; align-items:center; gap:10px; color:#eccb62; letter-spacing:0; text-shadow:0 1px 0 #000,0 0 12px rgba(201,162,39,.25)}
+.panel h2::after{content:""; display:block; flex:1; min-width:24px; width:auto; height:1px; margin:0; background:linear-gradient(90deg,#9c7a2e,rgba(156,122,46,0))}
+.panel .hint{font-style:italic; font-size:.98rem; color:#b3a385}
+.hint.clamp{position:relative; padding-right:38px}
+.hint.clamp:not(.open){display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden}
+.hint-more{position:absolute; top:-9px; right:-6px; width:40px; height:40px; min-height:0 !important; padding:0; border:0; border-radius:50%; background:none; color:#d6b142; font:700 1.25rem var(--font-text); line-height:1; cursor:pointer}
+.hint-more:hover,.hint.open .hint-more{color:#f3d77e; text-shadow:0 0 8px rgba(236,203,98,.5)}
+/* emoji decorative e profilo per pagina: il profilo ora sta nel menu della campagna */
+.biglogo,[id^=pfBadge]{display:none !important}
+/* etichette: lettere normali, niente maiuscolo spaziato */
+.th-box .tl,table.lst th,#savedList th,.srcsig,.card .csrc,.side h3{text-transform:none; letter-spacing:0; font-family:var(--font-text); font-size:.92rem}
+.side h3{font:700 .95rem 'Cinzel',serif; color:#eccb62}
+.dossier .sec h4,.card .sec h4,.sh-box h3{letter-spacing:.5px}
+/* ---- campi ed etichette ---- */
+select,input[type=text],input[type=number],input[type=search],input[type=date],textarea{background:#100b07; border-color:#5a4430; box-shadow:inset 0 2px 5px rgba(0,0,0,.55); font-family:var(--font-text); font-size:1rem}
+label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:none; letter-spacing:0}
+/* ---- scelte e schede: la selezione è dorata, non rossa ---- */
+.chip.sel{background:linear-gradient(180deg,rgba(201,162,39,.3),rgba(201,162,39,.12)); border-color:#d6b142; color:#f3d77e; box-shadow:0 0 10px rgba(236,203,98,.2)}
+.btn.on{background:linear-gradient(180deg,rgba(201,162,39,.34),rgba(201,162,39,.12)); border-color:#d6b142; color:#f3d77e; box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 10px rgba(236,203,98,.25)}
+.ltabs button[aria-selected=true]{background:linear-gradient(180deg,#33271a,#1d150c); border-color:#6b5226; color:#f3d77e; box-shadow:inset 0 2px 0 #d6b142}
+.tabbar{gap:6px; border-bottom:1px solid #4a3826; flex-wrap:wrap}
+.tabbar .tab{flex:0 1 auto; min-width:0; padding:10px 16px; border-radius:10px 10px 0 0; border:1px solid transparent; border-bottom:0; background:none; color:#c4b394; letter-spacing:0; margin-bottom:-1px}
+.tabbar .tab:hover{background:rgba(201,162,39,.06); color:#f3d77e; border-color:transparent}
+.tabbar .tab.active{background:linear-gradient(180deg,#33271a,#1d150c); color:#f3d77e; border-color:#6b5226; box-shadow:inset 0 2px 0 #d6b142}
+@media print{.gbar,.gb-sheet{display:none !important}}
+/* ---- telefono: la barra degli strumenti va in basso, il resto nel foglio «Altro» ---- */
+@media (max-width:760px){
+  :root{--gb-h:68px}
+  body{padding-bottom:calc(var(--gb-h) + env(safe-area-inset-bottom))}
+  body.pv,body.lan,body.tvmode{padding-bottom:0; --gb-h:0px}
+  .suite-nav.gbar{position:fixed; top:auto; bottom:0; left:0; right:0; height:calc(var(--gb-h) + env(safe-area-inset-bottom)); padding:0 4px env(safe-area-inset-bottom); margin:0;
+    border-bottom:0; border-top:2px solid transparent; box-shadow:0 -6px 20px rgba(0,0,0,.5)}
+  .suite-nav.gbar{z-index:96}
+  .gbar .sn-tools{gap:0}
+  .gbar a.gb-logo,.gbar>.gb-camp,.gbar>.sn-search,.gbar>.sn-data,.gbar .sn-tools>.gb-camp{display:none}
+  .gb-tools{justify-content:stretch; gap:0}
+  .gbar .gb-tools a,.gb-more-btn{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; height:var(--gb-h); padding:0 2px; border-radius:0;
+    font:500 .72rem 'Cinzel',serif; color:#b3a385; background:none; border:0; box-shadow:none; min-height:0; cursor:pointer}
+  .gbar .gb-tools a .ico-t,.gb-more-btn .ico-t{width:24px; height:24px; color:#9c8460}
+  .gbar .gb-tools a.gb-sec{display:none}
+  .gbar .gb-tools a.on,.gb-more-btn.on,.gb-more-btn[aria-expanded=true]{color:#f3d77e; font-weight:700; background:radial-gradient(ellipse at 50% 0%,rgba(236,203,98,.22),transparent 70%); box-shadow:inset 0 2px 0 #d6b142}
+  .gbar .gb-tools a.on .ico-t,.gb-more-btn.on .ico-t,.gb-more-btn[aria-expanded=true] .ico-t{color:#f3d77e}
+  .app-header{padding:14px 14px 2px}
+  .app-header h1{font-size:1.3rem; gap:9px}.app-header h1 .ico-t{width:30px; height:30px}
+  .app-header h1 a{display:flex; align-items:center; gap:12px; color:inherit}
+.hd-t{display:flex; flex-direction:column; min-width:0}
+.app-header h1 small{display:block; font-size:.82rem}
+  .app-header .hdr-actions .btn{height:42px; padding:0 11px}
+  #dbar,#diceBar{bottom:var(--gb-h) !important}
+  .ui-undo,#toast,#toastBox{bottom:calc(var(--gb-h) + 14px) !important}
+}
 /* <<< COMUNE: stile */
 </style>
 </head>
 <body>
-<header class="app-header">
-  <h1><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M257.375 32.03C139.957 87.197 42.343 247.886 17.5 367.75c71.742 0 124.22 22.845 162.094 63.03l10.47-11.436c-28.06-28.873-64.935-52.446-113.564-75.906 26.142-65.033 66.028-163.458 116.72-169.188 19.835-2.243 41.05 9.735 64.155 43.438 72.33-120.27 141.014 38.54 180.875 125.75-47.687 25.854-84.5 49.463-112.97 78.718l9.25 10.406c37.335-39.758 89.657-64.812 162.72-64.812C467.784 249.384 377.24 90.37 257.375 32.03zm-79.72 243.314c-15.3-.083-26.405 6.436-26.405 16.656 0 12.58 16.834 26.038 37.594 30.063 20.76 4.024 37.594-2.92 37.594-15.5s-16.835-26.038-37.594-30.063c-3.893-.755-7.657-1.137-11.188-1.156zm156.345 0c-3.53.02-7.295.4-11.188 1.156-20.76 4.025-37.593 17.483-37.593 30.063 0 12.58 16.833 19.524 37.592 15.5 20.76-4.025 37.594-17.484 37.594-30.063 0-10.22-11.105-16.74-26.406-16.656z"/></svg> <span class="t-full">Generatore NPC D&amp;D 5E</span><span class="t-short">NPC</span> <small>Improvvisazione istantanea per Dungeon Master</small></h1>
-  <div class="hdr-actions"><button class="btn" onclick="openSaved()" title="NPC salvati"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" /></svg> <span class="lbl">NPC salvati</span></button><button class="btn gold" onclick="genNpc()" title="Genera NPC"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="12" height="12" x="2" y="10" rx="2" ry="2" /> <path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6" /> <path d="M6 18h.01" /> <path d="M10 14h.01" /> <path d="M15 6h.01" /> <path d="M18 9h.01" /></svg> <span class="lbl"><span class="lbl-l">Genera NPC</span><span class="lbl-s">Genera</span></span></button><div class="hmenu"><button class="btn" onclick="hmToggle(this,event)" aria-haspopup="true" aria-expanded="false" title="Altre azioni" aria-label="Altre azioni"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></svg></button><div class="hmenu-list" role="menu"><button class="mi-it" role="menuitem" onclick="importNpc()" id="impBtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <polyline points="17 8 12 3 7 8" /> <line x1="12" x2="12" y1="3" y2="15" /></svg> Importa NPC (JSON)</button><button class="mi-it" role="menuitem" onclick="window.print()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></svg> Stampa</button></div></div></div>
-</header>
-<nav class="suite-nav">
+<!-- >>> COMUNE: barra (generato da common/ con tools/build-common.js: non modificare qui) -->
+<nav class="suite-nav gbar" aria-label="Strumenti della suite">
   <div class="sn-tools">
-  <a class="sn-lbl" href="../index.html" title="Home della suite"><span class="sn-full">SUITE D&amp;D 5E</span><span class="sn-ico"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg></span></a>
-  <a href="../characters/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M258.094 18.5c-74.34 0-138.073 62.498-156.188 148.438 52.758-7.697 102.23-22.044 153.938-45.094l4.125-1.813 3.967 2.064c49.424 25.667 97.648 41.026 150.657 46.406-17.66-86.744-81.71-150-156.5-150zm1.28 122.156c-57.41 25.148-112.883 39.993-172.53 47 6.724 32.847 6.91 65.935-.5 98.938 89.29 41.602 231.648 43.154 340.594-.125-10.762-32.516-11.727-65.66-1.188-98.408-59.03-4.235-112.628-20.06-166.375-47.406zm-13.5 33.125h18.72v127.75h-18.72V173.78zm-58.78 11.19h18.687v101.655h-18.686V184.97zm115.72 0h18.686v101.655h-18.688V184.97zm-171.72 14.905h18.687v79.28h-18.686v-79.28zm227.72 0h18.686v79.28h-18.688v-79.28zm38.748 116.75c-14.302 4.282-28.96 7.873-43.78 10.844l-19.22 64.06c26.114-17.337 48.002-43.31 63-74.905zm-277.53 2.875c13.95 28.257 33.448 51.85 56.562 68.53l-17.688-58.905c-13.397-2.61-26.387-5.826-38.875-9.625zm213.156 11.656c-51.63 8.175-104.745 8.588-153.72 1.438l20.845 69.5c18 8.52 37.49 13.187 57.78 13.187 18.588 0 36.507-3.92 53.22-11.124l21.875-73zm-195.5 47.156c-19.436 21.562-36.416 44.367-48.594 72.157 70.233-8.736 133.743 14.684 168.03 50.75 39.684-35.607 103.71-55.685 170.876-44.25-15.08-29.372-33.32-51.982-53.938-74-31.187 31.75-71.53 51-115.968 51-46.568 0-88.65-21.142-120.406-55.658z"/></svg> Schede PG</a>
-  <a class="on" href="../npcs/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M257.375 32.03C139.957 87.197 42.343 247.886 17.5 367.75c71.742 0 124.22 22.845 162.094 63.03l10.47-11.436c-28.06-28.873-64.935-52.446-113.564-75.906 26.142-65.033 66.028-163.458 116.72-169.188 19.835-2.243 41.05 9.735 64.155 43.438 72.33-120.27 141.014 38.54 180.875 125.75-47.687 25.854-84.5 49.463-112.97 78.718l9.25 10.406c37.335-39.758 89.657-64.812 162.72-64.812C467.784 249.384 377.24 90.37 257.375 32.03zm-79.72 243.314c-15.3-.083-26.405 6.436-26.405 16.656 0 12.58 16.834 26.038 37.594 30.063 20.76 4.024 37.594-2.92 37.594-15.5s-16.835-26.038-37.594-30.063c-3.893-.755-7.657-1.137-11.188-1.156zm156.345 0c-3.53.02-7.295.4-11.188 1.156-20.76 4.025-37.593 17.483-37.593 30.063 0 12.58 16.833 19.524 37.592 15.5 20.76-4.025 37.594-17.484 37.594-30.063 0-10.22-11.105-16.74-26.406-16.656z"/></svg> NPC</a>
-  <a href="../encounters/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M200.947 18.686c-6.98.087-14.64.774-22.85 1.9 27.57 20.468 51.098 45.25 67.594 70.527 1.66 0 3.312.012 4.958.047 18.066.39 35.487 2.906 53.217 7.2-15.695-28.457-29.935-50.19-47.45-63.22-13.817-10.278-30.063-16.168-52.52-16.454-.967-.013-1.95-.013-2.948 0zm-91.66 22.96c-.73-.002-1.46.006-2.195.022-14.045.31-29.36 3.92-46.86 11.13 56.18 18.807 106.985 50.468 133.907 83.585 18.377-5.13 29.44-14.72 36.454-28.817C195.84 78.18 168.118 56.19 140.65 46.96c-10.168-3.418-20.433-5.306-31.363-5.315zm-.203 52.786c-39.42 6.758-74.73 31.854-87.822 74.19v322.345h212.73C100.352 442.58 61.19 206.49 187.115 230.104c5.838-14.164 9.92-28.027 11.018-41.465l18.627 1.522c-1.684 20.592-8.828 40.49-18.033 59.943-.732 2.035-1.472 4.12-2.186 6.063 32.842 85.24 113.77 160.69 169.495 168.197.915.033 1.905-.002 2.953-.09 17.016 1.035 35.86-4.222 52.21-22.304l7.984-8.83-10.473-5.658c-6.507-3.515-14.29-7.094-18.167-10.925-1.938-1.916-2.793-3.47-3.074-5.194-.282-1.725-.13-4.227 2.23-8.578l10.673-19.656-21.484 6.222c-6.304 1.825-17.305-3.032-23.224-10.71-2.96-3.84-4.408-7.907-4.387-10.843.02-2.938.72-5.125 4.747-8.05l19.453-14.125-23.884-2.72c-9.974-1.137-16.37-6.658-19.17-12.294-2.802-5.634-2.312-10.084 1.375-13.31l12.204-10.677-15.358-5.205c-6.717-2.276-10.296-7.555-10.357-10.633-.028-1.373.238-2.666 1.843-4.476 10.93-2.39 21.258-.45 28.088 6.374 6.154 6.146 8.35 15.128 6.977 24.832 8.55-2.254 16.985-1.616 24.112 2.494 9.34 5.387 14.647 15.692 15.67 27.965 15.212-10.132 32.152-12.725 45.262-5.164 15.467 8.92 21.36 29.513 16.805 51.75 23.992-33.355 34.588-75.717 5.617-120.43-46.726-4.442-81.693-30.676-93.293-67.64-5.026-16.016-21.284-28.67-42-37.904l-.08.217c-29.74-10.823-55.575-17.35-82.604-18.733l.08.155c-2.294-.093-4.56-.16-6.762-.172-9.537 22.874-28.662 39.9-57.436 46.054l-5.906 1.262-3.576-4.864c-14.216-19.33-41.23-40.452-74.002-58.074zm156.215 65.26c27.927-.073 44.874 11.617 42.09 44.45-35.844 3.39-51.933-16.683-63.074-42.632 7.507-1.155 14.538-1.8 20.983-1.817zm48.407 66.363c3.708.07 7.14.994 10.014 2.812-1.51 1.102-2.898 2.28-4.16 3.543-5.246 5.24-8.087 12.122-7.956 18.742.183 9.322 5.27 17.184 12.68 22.56-3.14 8.103-2.452 17.455 1.407 25.22 3.813 7.668 10.54 14.273 19.302 18.398-1.445 3.366-2.375 6.862-2.4 10.33-.062 8.407 3.38 16.042 8.273 22.39 6.792 8.81 16.862 15.936 28.026 17.91-.183 2.18-.204 4.333.133 6.407 1.05 6.444 4.515 11.66 8.38 15.48 3.41 3.37 7.19 5.892 10.798 7.993-6.345 4.792-12.414 7.056-18.618 7.79-6.515-7.937-9.71-19.084-9.41-31.454-11.767 6.177-24.21 7.156-34.12 1.44-14.668-8.46-19.393-29.036-13.187-50.33-11.336 2.77-22.13.92-29.187-6.132-8.875-8.865-9.535-23.626-3.094-37.95-3.676-.615-6.963-2.166-9.525-4.725-8.808-8.798-5.773-26.09 6.776-38.626 7.843-7.835 17.546-11.957 25.87-11.8z"/></svg> Incontri</a>
-  <a href="../world/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M253.47 17.406C123.76 17.406 18.437 122.76 18.437 252.47c0 129.707 105.324 235.06 235.03 235.06 129.707 0 235.063-105.353 235.063-235.06 0-129.71-105.355-235.064-235.06-235.064zM367.874 68.75c61.246 38.19 101.97 106.14 101.97 183.72 0 17.143-1.993 33.823-5.75 49.81l-34.25-18.06 22 54.874c-9.454 21.647-22.362 41.432-38 58.687l-43.158-30.936-64.625 47.72-61.656 6.967-13.906-41.78-49.72 26.844-68.093-18.938 9.157 36.594c-28.41-21.793-51.23-50.466-66-83.563L81.25 304.47l32.25 17.124 59.22-9.875 2.843-40.908-37.344-1.718 4.905-17.844 30.78-25.313-25.093-15.625 67.22-38.593-45.345-29.657-66.625 40.187-49.437-15.28c13.812-32.14 35.21-60.22 61.906-82.064l-3.75 44.375 43.376-34.124 72 22.22-22.5-27.407L233 75.562l26.813 28.468 71 9.845-3.5-34.47 41.468 12.657-.905-23.312zm1.156 120.03L278 199.47l28.906 43.218 3.156 64.468L339.25 321l11.438-28.375 62.656 48.656L395.78 294l6.408-48.344-43.75-22.72 10.593-34.155zM221 192.438l-31.594 21.188 36.47 14.78 16.686-14.78L221 192.437zm22.188 144.688l18.687 52.594 19.78-42.564-38.467-10.03z"/></svg> Mondo</a>
-  <a href="../journal/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M149.688 85.625c-1.234.005-2.465.033-3.72.063-33.913.806-75.48 10.704-127.25 33.718V362.78c60.77-28.82 106.718-37.067 144.22-33.092 33.502 3.55 59.685 16.66 83.562 31.187v-242.97c-23.217-17.744-50.195-30.04-85.97-32-3.52-.192-7.142-.296-10.843-.28zm211.968 0c-3.7-.016-7.322.088-10.844.28-35.773 1.96-62.75 14.256-85.968 32v242.97c23.876-14.527 50.06-27.637 83.562-31.188 37.502-3.974 83.45 4.272 144.22 33.094V119.407c-51.77-23.014-93.337-32.912-127.25-33.72-1.255-.028-2.486-.056-3.72-.06zm5.72 261.78c-1.038-.002-2.074.017-3.095.033-4.808.075-9.43.37-13.905.843-33.932 3.597-59.603 17.976-85.53 34.44v.28c-6.554-1.99-13.02-2.37-19.408-.97-25.566-16.177-51.003-30.202-84.468-33.75-5.595-.592-11.44-.883-17.564-.842-32.04.213-71.833 9.778-124.687 35.937v42.53c60.77-28.823 106.714-37.067 144.218-33.092 18.545 1.965 34.837 6.845 49.75 13.28-4.682 6.064-9.308 13.268-13.875 21.688h117.156c-5.93-8.22-11.798-15.414-17.626-21.56 14.996-6.503 31.39-11.43 50.062-13.408 37.503-3.974 83.448 4.27 144.22 33.094v-42.53c-53.16-26.31-93.115-35.863-125.25-35.97z"/></svg> Diario</a>
-  <a href="../puzzles/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M146.857 20.842c-12.535-.036-24.268 2.86-37.285 9.424h.004C61.356 54.6 19.966 120.734 17.982 175.91l41.848 14.236c4.33-61.89 47.057-128.37 101.527-155.86h.002c4.423-2.23 8.822-4.162 13.185-5.8l-22.26-7.45c-1.83-.123-3.637-.19-5.428-.194zm59.34 20.19c-10.478-.09-22.832 3.093-36.424 9.943l.004-.004c-48.23 24.34-89.625 90.513-91.548 145.436l156.485 53.24c3.865-62.22 46.797-129.372 101.613-157.035h.002l.002-.003c4.303-2.168 8.584-4.056 12.832-5.666l-134.54-45.036c-2.652-.542-5.458-.847-8.427-.873zm174.97 58.323c-10.476-.09-22.83 3.092-36.42 9.94l-.005.002c-48.577 24.518-90.225 91.473-91.586 146.623l46.205 15.72c3.914-62.188 46.825-129.274 101.607-156.92 4.522-2.283 9.04-4.258 13.53-5.91l-26.544-8.884c-2.164-.35-4.423-.55-6.785-.57zm63.554 22.014c-10.267.093-22.094 3.353-35.333 10.034-47.158 23.8-87.777 87.587-91.362 141.75l174.55-73.726c-.404-39.01-10.754-61.304-24.415-71.082-2.347-1.68-4.867-3.057-7.55-4.137l-.01.034-4.735-1.584c-3.48-.887-7.195-1.327-11.144-1.29zM17.9 195.622l-.035 187.484L59.46 397.58V209.764L17.9 195.624zM78.15 216.12v187.962l156.282 54.37V269.288l-29.053-9.886v119.43l-101.054-34.082V225.025L78.15 216.12zm414.22 3.683L318.433 293.27v189.236l173.935-73.504v-189.2zm-369.354 11.582v99.947l63.675 21.477v-99.763l-63.674-21.662zm31.306 28.797c9.705 0 17.573 7.867 17.573 17.572 0 6.34-3.37 11.88-8.407 14.97v28.53h-18.69v-28.746c-4.838-3.13-8.048-8.562-8.048-14.754 0-9.705 7.867-17.572 17.572-17.572zm98.797 15.464v189.307l46.626 16.22V291.51l-46.627-15.864z"/></svg> Enigmi</a>
-  <a href="../maps/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M227.4 34.7c-10.1 0-20.2.2-30.2.5l6.1 65.6-61.1-62.5c-31.3 2.5-62.5 6.6-93.8 12.5l34.2 28.4-48-.6c35.1 100.2 6.9 182.6-.3 292.1L130 476.5c10-1.3 19.9-2.4 29.6-3.3l21.5-42.2 18.6 28.8 41.5-33.5.8 43c82.9-.2 157.7 9.1 235.7 7.9-28.2-73-31.2-143.6-31.9-209.2l-33.3-19.1 32.7-33.9c-.4-21.3-1.3-42-3.6-61.9l-57.4.7 50.2-41.7c-3.8-15.5-9-30.4-16.1-44.7l-29.5-23.9C335 38 281.2 34.6 227.4 34.7zm58.7 37c10.6 24.75 21.1 49.5 31.7 74.3 7.5-10.5 14.9-21 22.4-31.5 16 27.2 32 54.3 48 81.5l-16.2 9.5-33.3-56.7-42.5 59.4-15.2-10.9 24-33.5-21.9-51.5-24.6 40.1 12 22.6-16.5 8.8-18.3-34.5-24.8 58.2-17.2-7.4 32.5-76.2 7.7-18c4.8 9.2 9.6 18.3 14.5 27.4 12.5-20.6 25.1-41.11 37.7-61.6zM91.2 128c6.72 1.6 13.4 3.4 19.2 5.3-2.1 5.9-4.1 11.8-6.2 17.6-5.79-1.6-11.72-3.4-16.9-4.7 1.39-6 2.62-12.1 3.9-18.2zm37.9 13.4c6.3 3.8 12 7.2 17 12.8L132.6 167c-4-3.7-8.6-7-12.8-9.4zm28.7 32.3c2.1 7.4 2.1 15.7 1.6 22.5l-18.5-2.4c.1-5.1.3-10-1-14.5zm-21.2 35.7l17.2 7.1c-3.3 6.6-5.1 12.7-8.6 17.8l-16.3-9c2.6-5.4 5.6-10.8 7.7-15.9zm-16.5 34.1l17.7 6.1c-1.5 5.4-3 11.2-3.6 16.2l-18.6-2c1.3-7.5 2.1-14 4.5-20.3zm207.8 17.4c8.5 1 14.6 3 21.7 7.1l-9.8 16c-4.1-2.8-9.4-3.8-13.5-4.5zm-21.2 1.5c1.1 6.1 2.5 12.2 3.9 18.3-5.9 1.3-11.7 3.3-16.5 5.1l-6.8-17.4c6.7-2.4 13.5-4.7 19.4-6zm-37.9 15.9l11 15.1c-5.6 4-11.8 7.8-16.8 10.6l-8.9-16.4c5.1-2.9 10.6-6.3 14.7-9.3zM135.3 281c1.5 4.7 4.2 9.2 6.9 12.1l-13.8 12.6c-5.5-5.7-9.5-13.5-11.2-20.1zm230.3 3.3c3.5 6.4 6.8 12.7 8.7 19.1l-17.8 5.6c-2-5.4-4.3-10.8-6.8-14.8zm-127.4 10.9l6.9 17.3c-6.4 2.7-12.9 4.8-18.6 6.5l-5-18c5.9-1.6 11.3-3.8 16.7-5.8zm-83.8 6.2c5.3 1.7 10.8 3.4 15.7 4.2-1.2 6.1-2 12.3-2.8 18.5-7-1-14.5-3.3-20.5-5.7zm50 3.5l2.8 18.5c-7.2 1.3-13.4 1.6-19.8 1.9l-.4-18.7c5.9-.2 11.6-.8 17.4-1.7zm174.5 18c1 6.4 1.6 12.9 2.2 19.3l-18.7 1.5c-.4-6-.9-11.9-2-17.8zm-67.6 30.8c18.9 3.5 44.9 16.2 68.9 33.9 7.4-9.9 14.4-20.4 21.3-31.1l30.1 12.9c-4.7 12.3-15 25.6-28.6 37.2 17 16.2 30.9 34.5 37 53-13.8-18.1-31.1-31.8-50.3-42.8-23.4 15.8-52.7 25.9-79.6 20.4 22.9-4.4 40.6-16.6 55.8-32.6-16.5-7.5-33.8-13.9-51.3-20.1z"/></svg> Mappe</a>
+  <a class="sn-lbl gb-logo" href="../index.html" title="Home: la campagna in corso"><svg class="gb-d20" viewBox="0 0 24 24" aria-hidden="true" fill="rgba(201,162,39,.18)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 2 7.5 14h9z" fill="rgba(236,203,98,.25)"/><path d="M3 7l4.5 7M21 7l-4.5 7M7.5 14 12 22l4.5-8M3 17l4.5-3M21 17l-4.5-3" fill="none"/></svg><span class="gb-name">Antro del Master</span></a>
+  <div class="hmenu gb-camp" id="snCampM"><button type="button" class="btn" onclick="hmToggle(this,event)" aria-haspopup="true" aria-expanded="false" title="Campagna e profilo"><span class="gb-ct"><span class="gb-cn" id="gbCampName">La mia campagna</span><span class="gb-cp" id="gbCampProf"></span></span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="hmenu-list" role="menu"></div></div>
+  <div class="gb-tools">
+  <a href="../characters/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M258.094 18.5c-74.34 0-138.073 62.498-156.188 148.438 52.758-7.697 102.23-22.044 153.938-45.094l4.125-1.813 3.967 2.064c49.424 25.667 97.648 41.026 150.657 46.406-17.66-86.744-81.71-150-156.5-150zm1.28 122.156c-57.41 25.148-112.883 39.993-172.53 47 6.724 32.847 6.91 65.935-.5 98.938 89.29 41.602 231.648 43.154 340.594-.125-10.762-32.516-11.727-65.66-1.188-98.408-59.03-4.235-112.628-20.06-166.375-47.406zm-13.5 33.125h18.72v127.75h-18.72V173.78zm-58.78 11.19h18.687v101.655h-18.686V184.97zm115.72 0h18.686v101.655h-18.688V184.97zm-171.72 14.905h18.687v79.28h-18.686v-79.28zm227.72 0h18.686v79.28h-18.688v-79.28zm38.748 116.75c-14.302 4.282-28.96 7.873-43.78 10.844l-19.22 64.06c26.114-17.337 48.002-43.31 63-74.905zm-277.53 2.875c13.95 28.257 33.448 51.85 56.562 68.53l-17.688-58.905c-13.397-2.61-26.387-5.826-38.875-9.625zm213.156 11.656c-51.63 8.175-104.745 8.588-153.72 1.438l20.845 69.5c18 8.52 37.49 13.187 57.78 13.187 18.588 0 36.507-3.92 53.22-11.124l21.875-73zm-195.5 47.156c-19.436 21.562-36.416 44.367-48.594 72.157 70.233-8.736 133.743 14.684 168.03 50.75 39.684-35.607 103.71-55.685 170.876-44.25-15.08-29.372-33.32-51.982-53.938-74-31.187 31.75-71.53 51-115.968 51-46.568 0-88.65-21.142-120.406-55.658z"/></svg><span class="gb-t">Schede PG</span></a>
+  <a class="on gb-sec" aria-current="page" href="../npcs/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M257.375 32.03C139.957 87.197 42.343 247.886 17.5 367.75c71.742 0 124.22 22.845 162.094 63.03l10.47-11.436c-28.06-28.873-64.935-52.446-113.564-75.906 26.142-65.033 66.028-163.458 116.72-169.188 19.835-2.243 41.05 9.735 64.155 43.438 72.33-120.27 141.014 38.54 180.875 125.75-47.687 25.854-84.5 49.463-112.97 78.718l9.25 10.406c37.335-39.758 89.657-64.812 162.72-64.812C467.784 249.384 377.24 90.37 257.375 32.03zm-79.72 243.314c-15.3-.083-26.405 6.436-26.405 16.656 0 12.58 16.834 26.038 37.594 30.063 20.76 4.024 37.594-2.92 37.594-15.5s-16.835-26.038-37.594-30.063c-3.893-.755-7.657-1.137-11.188-1.156zm156.345 0c-3.53.02-7.295.4-11.188 1.156-20.76 4.025-37.593 17.483-37.593 30.063 0 12.58 16.833 19.524 37.592 15.5 20.76-4.025 37.594-17.484 37.594-30.063 0-10.22-11.105-16.74-26.406-16.656z"/></svg><span class="gb-t">NPC</span></a>
+  <a href="../encounters/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M200.947 18.686c-6.98.087-14.64.774-22.85 1.9 27.57 20.468 51.098 45.25 67.594 70.527 1.66 0 3.312.012 4.958.047 18.066.39 35.487 2.906 53.217 7.2-15.695-28.457-29.935-50.19-47.45-63.22-13.817-10.278-30.063-16.168-52.52-16.454-.967-.013-1.95-.013-2.948 0zm-91.66 22.96c-.73-.002-1.46.006-2.195.022-14.045.31-29.36 3.92-46.86 11.13 56.18 18.807 106.985 50.468 133.907 83.585 18.377-5.13 29.44-14.72 36.454-28.817C195.84 78.18 168.118 56.19 140.65 46.96c-10.168-3.418-20.433-5.306-31.363-5.315zm-.203 52.786c-39.42 6.758-74.73 31.854-87.822 74.19v322.345h212.73C100.352 442.58 61.19 206.49 187.115 230.104c5.838-14.164 9.92-28.027 11.018-41.465l18.627 1.522c-1.684 20.592-8.828 40.49-18.033 59.943-.732 2.035-1.472 4.12-2.186 6.063 32.842 85.24 113.77 160.69 169.495 168.197.915.033 1.905-.002 2.953-.09 17.016 1.035 35.86-4.222 52.21-22.304l7.984-8.83-10.473-5.658c-6.507-3.515-14.29-7.094-18.167-10.925-1.938-1.916-2.793-3.47-3.074-5.194-.282-1.725-.13-4.227 2.23-8.578l10.673-19.656-21.484 6.222c-6.304 1.825-17.305-3.032-23.224-10.71-2.96-3.84-4.408-7.907-4.387-10.843.02-2.938.72-5.125 4.747-8.05l19.453-14.125-23.884-2.72c-9.974-1.137-16.37-6.658-19.17-12.294-2.802-5.634-2.312-10.084 1.375-13.31l12.204-10.677-15.358-5.205c-6.717-2.276-10.296-7.555-10.357-10.633-.028-1.373.238-2.666 1.843-4.476 10.93-2.39 21.258-.45 28.088 6.374 6.154 6.146 8.35 15.128 6.977 24.832 8.55-2.254 16.985-1.616 24.112 2.494 9.34 5.387 14.647 15.692 15.67 27.965 15.212-10.132 32.152-12.725 45.262-5.164 15.467 8.92 21.36 29.513 16.805 51.75 23.992-33.355 34.588-75.717 5.617-120.43-46.726-4.442-81.693-30.676-93.293-67.64-5.026-16.016-21.284-28.67-42-37.904l-.08.217c-29.74-10.823-55.575-17.35-82.604-18.733l.08.155c-2.294-.093-4.56-.16-6.762-.172-9.537 22.874-28.662 39.9-57.436 46.054l-5.906 1.262-3.576-4.864c-14.216-19.33-41.23-40.452-74.002-58.074zm156.215 65.26c27.927-.073 44.874 11.617 42.09 44.45-35.844 3.39-51.933-16.683-63.074-42.632 7.507-1.155 14.538-1.8 20.983-1.817zm48.407 66.363c3.708.07 7.14.994 10.014 2.812-1.51 1.102-2.898 2.28-4.16 3.543-5.246 5.24-8.087 12.122-7.956 18.742.183 9.322 5.27 17.184 12.68 22.56-3.14 8.103-2.452 17.455 1.407 25.22 3.813 7.668 10.54 14.273 19.302 18.398-1.445 3.366-2.375 6.862-2.4 10.33-.062 8.407 3.38 16.042 8.273 22.39 6.792 8.81 16.862 15.936 28.026 17.91-.183 2.18-.204 4.333.133 6.407 1.05 6.444 4.515 11.66 8.38 15.48 3.41 3.37 7.19 5.892 10.798 7.993-6.345 4.792-12.414 7.056-18.618 7.79-6.515-7.937-9.71-19.084-9.41-31.454-11.767 6.177-24.21 7.156-34.12 1.44-14.668-8.46-19.393-29.036-13.187-50.33-11.336 2.77-22.13.92-29.187-6.132-8.875-8.865-9.535-23.626-3.094-37.95-3.676-.615-6.963-2.166-9.525-4.725-8.808-8.798-5.773-26.09 6.776-38.626 7.843-7.835 17.546-11.957 25.87-11.8z"/></svg><span class="gb-t">Incontri</span></a>
+  <a class="gb-sec" href="../world/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M253.47 17.406C123.76 17.406 18.437 122.76 18.437 252.47c0 129.707 105.324 235.06 235.03 235.06 129.707 0 235.063-105.353 235.063-235.06 0-129.71-105.355-235.064-235.06-235.064zM367.874 68.75c61.246 38.19 101.97 106.14 101.97 183.72 0 17.143-1.993 33.823-5.75 49.81l-34.25-18.06 22 54.874c-9.454 21.647-22.362 41.432-38 58.687l-43.158-30.936-64.625 47.72-61.656 6.967-13.906-41.78-49.72 26.844-68.093-18.938 9.157 36.594c-28.41-21.793-51.23-50.466-66-83.563L81.25 304.47l32.25 17.124 59.22-9.875 2.843-40.908-37.344-1.718 4.905-17.844 30.78-25.313-25.093-15.625 67.22-38.593-45.345-29.657-66.625 40.187-49.437-15.28c13.812-32.14 35.21-60.22 61.906-82.064l-3.75 44.375 43.376-34.124 72 22.22-22.5-27.407L233 75.562l26.813 28.468 71 9.845-3.5-34.47 41.468 12.657-.905-23.312zm1.156 120.03L278 199.47l28.906 43.218 3.156 64.468L339.25 321l11.438-28.375 62.656 48.656L395.78 294l6.408-48.344-43.75-22.72 10.593-34.155zM221 192.438l-31.594 21.188 36.47 14.78 16.686-14.78L221 192.437zm22.188 144.688l18.687 52.594 19.78-42.564-38.467-10.03z"/></svg><span class="gb-t">Mondo</span></a>
+  <a href="../journal/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M149.688 85.625c-1.234.005-2.465.033-3.72.063-33.913.806-75.48 10.704-127.25 33.718V362.78c60.77-28.82 106.718-37.067 144.22-33.092 33.502 3.55 59.685 16.66 83.562 31.187v-242.97c-23.217-17.744-50.195-30.04-85.97-32-3.52-.192-7.142-.296-10.843-.28zm211.968 0c-3.7-.016-7.322.088-10.844.28-35.773 1.96-62.75 14.256-85.968 32v242.97c23.876-14.527 50.06-27.637 83.562-31.188 37.502-3.974 83.45 4.272 144.22 33.094V119.407c-51.77-23.014-93.337-32.912-127.25-33.72-1.255-.028-2.486-.056-3.72-.06zm5.72 261.78c-1.038-.002-2.074.017-3.095.033-4.808.075-9.43.37-13.905.843-33.932 3.597-59.603 17.976-85.53 34.44v.28c-6.554-1.99-13.02-2.37-19.408-.97-25.566-16.177-51.003-30.202-84.468-33.75-5.595-.592-11.44-.883-17.564-.842-32.04.213-71.833 9.778-124.687 35.937v42.53c60.77-28.823 106.714-37.067 144.218-33.092 18.545 1.965 34.837 6.845 49.75 13.28-4.682 6.064-9.308 13.268-13.875 21.688h117.156c-5.93-8.22-11.798-15.414-17.626-21.56 14.996-6.503 31.39-11.43 50.062-13.408 37.503-3.974 83.448 4.27 144.22 33.094v-42.53c-53.16-26.31-93.115-35.863-125.25-35.97z"/></svg><span class="gb-t">Diario</span></a>
+  <a class="gb-sec" href="../puzzles/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M146.857 20.842c-12.535-.036-24.268 2.86-37.285 9.424h.004C61.356 54.6 19.966 120.734 17.982 175.91l41.848 14.236c4.33-61.89 47.057-128.37 101.527-155.86h.002c4.423-2.23 8.822-4.162 13.185-5.8l-22.26-7.45c-1.83-.123-3.637-.19-5.428-.194zm59.34 20.19c-10.478-.09-22.832 3.093-36.424 9.943l.004-.004c-48.23 24.34-89.625 90.513-91.548 145.436l156.485 53.24c3.865-62.22 46.797-129.372 101.613-157.035h.002l.002-.003c4.303-2.168 8.584-4.056 12.832-5.666l-134.54-45.036c-2.652-.542-5.458-.847-8.427-.873zm174.97 58.323c-10.476-.09-22.83 3.092-36.42 9.94l-.005.002c-48.577 24.518-90.225 91.473-91.586 146.623l46.205 15.72c3.914-62.188 46.825-129.274 101.607-156.92 4.522-2.283 9.04-4.258 13.53-5.91l-26.544-8.884c-2.164-.35-4.423-.55-6.785-.57zm63.554 22.014c-10.267.093-22.094 3.353-35.333 10.034-47.158 23.8-87.777 87.587-91.362 141.75l174.55-73.726c-.404-39.01-10.754-61.304-24.415-71.082-2.347-1.68-4.867-3.057-7.55-4.137l-.01.034-4.735-1.584c-3.48-.887-7.195-1.327-11.144-1.29zM17.9 195.622l-.035 187.484L59.46 397.58V209.764L17.9 195.624zM78.15 216.12v187.962l156.282 54.37V269.288l-29.053-9.886v119.43l-101.054-34.082V225.025L78.15 216.12zm414.22 3.683L318.433 293.27v189.236l173.935-73.504v-189.2zm-369.354 11.582v99.947l63.675 21.477v-99.763l-63.674-21.662zm31.306 28.797c9.705 0 17.573 7.867 17.573 17.572 0 6.34-3.37 11.88-8.407 14.97v28.53h-18.69v-28.746c-4.838-3.13-8.048-8.562-8.048-14.754 0-9.705 7.867-17.572 17.572-17.572zm98.797 15.464v189.307l46.626 16.22V291.51l-46.627-15.864z"/></svg><span class="gb-t">Enigmi</span></a>
+  <a href="../maps/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M227.4 34.7c-10.1 0-20.2.2-30.2.5l6.1 65.6-61.1-62.5c-31.3 2.5-62.5 6.6-93.8 12.5l34.2 28.4-48-.6c35.1 100.2 6.9 182.6-.3 292.1L130 476.5c10-1.3 19.9-2.4 29.6-3.3l21.5-42.2 18.6 28.8 41.5-33.5.8 43c82.9-.2 157.7 9.1 235.7 7.9-28.2-73-31.2-143.6-31.9-209.2l-33.3-19.1 32.7-33.9c-.4-21.3-1.3-42-3.6-61.9l-57.4.7 50.2-41.7c-3.8-15.5-9-30.4-16.1-44.7l-29.5-23.9C335 38 281.2 34.6 227.4 34.7zm58.7 37c10.6 24.75 21.1 49.5 31.7 74.3 7.5-10.5 14.9-21 22.4-31.5 16 27.2 32 54.3 48 81.5l-16.2 9.5-33.3-56.7-42.5 59.4-15.2-10.9 24-33.5-21.9-51.5-24.6 40.1 12 22.6-16.5 8.8-18.3-34.5-24.8 58.2-17.2-7.4 32.5-76.2 7.7-18c4.8 9.2 9.6 18.3 14.5 27.4 12.5-20.6 25.1-41.11 37.7-61.6zM91.2 128c6.72 1.6 13.4 3.4 19.2 5.3-2.1 5.9-4.1 11.8-6.2 17.6-5.79-1.6-11.72-3.4-16.9-4.7 1.39-6 2.62-12.1 3.9-18.2zm37.9 13.4c6.3 3.8 12 7.2 17 12.8L132.6 167c-4-3.7-8.6-7-12.8-9.4zm28.7 32.3c2.1 7.4 2.1 15.7 1.6 22.5l-18.5-2.4c.1-5.1.3-10-1-14.5zm-21.2 35.7l17.2 7.1c-3.3 6.6-5.1 12.7-8.6 17.8l-16.3-9c2.6-5.4 5.6-10.8 7.7-15.9zm-16.5 34.1l17.7 6.1c-1.5 5.4-3 11.2-3.6 16.2l-18.6-2c1.3-7.5 2.1-14 4.5-20.3zm207.8 17.4c8.5 1 14.6 3 21.7 7.1l-9.8 16c-4.1-2.8-9.4-3.8-13.5-4.5zm-21.2 1.5c1.1 6.1 2.5 12.2 3.9 18.3-5.9 1.3-11.7 3.3-16.5 5.1l-6.8-17.4c6.7-2.4 13.5-4.7 19.4-6zm-37.9 15.9l11 15.1c-5.6 4-11.8 7.8-16.8 10.6l-8.9-16.4c5.1-2.9 10.6-6.3 14.7-9.3zM135.3 281c1.5 4.7 4.2 9.2 6.9 12.1l-13.8 12.6c-5.5-5.7-9.5-13.5-11.2-20.1zm230.3 3.3c3.5 6.4 6.8 12.7 8.7 19.1l-17.8 5.6c-2-5.4-4.3-10.8-6.8-14.8zm-127.4 10.9l6.9 17.3c-6.4 2.7-12.9 4.8-18.6 6.5l-5-18c5.9-1.6 11.3-3.8 16.7-5.8zm-83.8 6.2c5.3 1.7 10.8 3.4 15.7 4.2-1.2 6.1-2 12.3-2.8 18.5-7-1-14.5-3.3-20.5-5.7zm50 3.5l2.8 18.5c-7.2 1.3-13.4 1.6-19.8 1.9l-.4-18.7c5.9-.2 11.6-.8 17.4-1.7zm174.5 18c1 6.4 1.6 12.9 2.2 19.3l-18.7 1.5c-.4-6-.9-11.9-2-17.8zm-67.6 30.8c18.9 3.5 44.9 16.2 68.9 33.9 7.4-9.9 14.4-20.4 21.3-31.1l30.1 12.9c-4.7 12.3-15 25.6-28.6 37.2 17 16.2 30.9 34.5 37 53-13.8-18.1-31.1-31.8-50.3-42.8-23.4 15.8-52.7 25.9-79.6 20.4 22.9-4.4 40.6-16.6 55.8-32.6-16.5-7.5-33.8-13.9-51.3-20.1z"/></svg><span class="gb-t">Mappe</span></a>
+  <button type="button" class="gb-more-btn" id="gbMoreBtn" onclick="gbMore()" aria-expanded="false" aria-controls="gbSheet"><svg class="ico-t" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="gb-t">Altro</span></button>
+  </div>
   </div>
   <div class="hmenu sn-data" id="snData"><button class="btn" onclick="hmToggle(this,event)" aria-haspopup="true" aria-expanded="false" title="Backup e ripristino di tutti i dati della suite"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></svg> <span class="lbl">Dati</span></button><div class="hmenu-list" role="menu"><div class="mi-note" id="snDataInfo"></div><button class="mi-it" role="menuitem" onclick="backupSuite()" title="Salva in un file tutti i dati di tutti i tool"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /> <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /> <path d="M10 12h4" /></svg> Backup suite</button><label class="mi-it" role="menuitem" tabindex="0" onkeydown="hmFileKey(event,this)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1" /> <path d="M4 8v11a2 2 0 0 0 2 2h2" /> <path d="M20 8v11a2 2 0 0 1-2 2h-2" /> <path d="m9 15 3-3 3 3" /> <path d="M12 12v9" /></svg> Ripristina backup<input type="file" id="bkFile" accept=".json" style="display:none" onchange="if(this.files[0])restoreSuite(this.files[0]);this.value=''"></label><div class="mi-note">Il backup salva in un file i dati di tutti i tool. Il ripristino sostituisce i dati di questo browser; le immagini vengono aggiunte alla libreria.</div></div></div>
 </nav>
+<div class="gb-sheet" id="gbSheet" hidden><div class="gb-sheet-box" role="dialog" aria-label="Altri strumenti">
+  <h2 class="gb-h">Altri strumenti</h2>
+  <div class="gb-tiles">
+  <a href="../npcs/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M257.375 32.03C139.957 87.197 42.343 247.886 17.5 367.75c71.742 0 124.22 22.845 162.094 63.03l10.47-11.436c-28.06-28.873-64.935-52.446-113.564-75.906 26.142-65.033 66.028-163.458 116.72-169.188 19.835-2.243 41.05 9.735 64.155 43.438 72.33-120.27 141.014 38.54 180.875 125.75-47.687 25.854-84.5 49.463-112.97 78.718l9.25 10.406c37.335-39.758 89.657-64.812 162.72-64.812C467.784 249.384 377.24 90.37 257.375 32.03zm-79.72 243.314c-15.3-.083-26.405 6.436-26.405 16.656 0 12.58 16.834 26.038 37.594 30.063 20.76 4.024 37.594-2.92 37.594-15.5s-16.835-26.038-37.594-30.063c-3.893-.755-7.657-1.137-11.188-1.156zm156.345 0c-3.53.02-7.295.4-11.188 1.156-20.76 4.025-37.593 17.483-37.593 30.063 0 12.58 16.833 19.524 37.592 15.5 20.76-4.025 37.594-17.484 37.594-30.063 0-10.22-11.105-16.74-26.406-16.656z"/></svg><b>NPC</b><small>Al volo, pronti da giocare</small></a>
+  <a href="../world/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M253.47 17.406C123.76 17.406 18.437 122.76 18.437 252.47c0 129.707 105.324 235.06 235.03 235.06 129.707 0 235.063-105.353 235.063-235.06 0-129.71-105.355-235.064-235.06-235.064zM367.874 68.75c61.246 38.19 101.97 106.14 101.97 183.72 0 17.143-1.993 33.823-5.75 49.81l-34.25-18.06 22 54.874c-9.454 21.647-22.362 41.432-38 58.687l-43.158-30.936-64.625 47.72-61.656 6.967-13.906-41.78-49.72 26.844-68.093-18.938 9.157 36.594c-28.41-21.793-51.23-50.466-66-83.563L81.25 304.47l32.25 17.124 59.22-9.875 2.843-40.908-37.344-1.718 4.905-17.844 30.78-25.313-25.093-15.625 67.22-38.593-45.345-29.657-66.625 40.187-49.437-15.28c13.812-32.14 35.21-60.22 61.906-82.064l-3.75 44.375 43.376-34.124 72 22.22-22.5-27.407L233 75.562l26.813 28.468 71 9.845-3.5-34.47 41.468 12.657-.905-23.312zm1.156 120.03L278 199.47l28.906 43.218 3.156 64.468L339.25 321l11.438-28.375 62.656 48.656L395.78 294l6.408-48.344-43.75-22.72 10.593-34.155zM221 192.438l-31.594 21.188 36.47 14.78 16.686-14.78L221 192.437zm22.188 144.688l18.687 52.594 19.78-42.564-38.467-10.03z"/></svg><b>Mondo</b><small>Luoghi, viaggi, fazioni</small></a>
+  <a href="../puzzles/index.html"><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M146.857 20.842c-12.535-.036-24.268 2.86-37.285 9.424h.004C61.356 54.6 19.966 120.734 17.982 175.91l41.848 14.236c4.33-61.89 47.057-128.37 101.527-155.86h.002c4.423-2.23 8.822-4.162 13.185-5.8l-22.26-7.45c-1.83-.123-3.637-.19-5.428-.194zm59.34 20.19c-10.478-.09-22.832 3.093-36.424 9.943l.004-.004c-48.23 24.34-89.625 90.513-91.548 145.436l156.485 53.24c3.865-62.22 46.797-129.372 101.613-157.035h.002l.002-.003c4.303-2.168 8.584-4.056 12.832-5.666l-134.54-45.036c-2.652-.542-5.458-.847-8.427-.873zm174.97 58.323c-10.476-.09-22.83 3.092-36.42 9.94l-.005.002c-48.577 24.518-90.225 91.473-91.586 146.623l46.205 15.72c3.914-62.188 46.825-129.274 101.607-156.92 4.522-2.283 9.04-4.258 13.53-5.91l-26.544-8.884c-2.164-.35-4.423-.55-6.785-.57zm63.554 22.014c-10.267.093-22.094 3.353-35.333 10.034-47.158 23.8-87.777 87.587-91.362 141.75l174.55-73.726c-.404-39.01-10.754-61.304-24.415-71.082-2.347-1.68-4.867-3.057-7.55-4.137l-.01.034-4.735-1.584c-3.48-.887-7.195-1.327-11.144-1.29zM17.9 195.622l-.035 187.484L59.46 397.58V209.764L17.9 195.624zM78.15 216.12v187.962l156.282 54.37V269.288l-29.053-9.886v119.43l-101.054-34.082V225.025L78.15 216.12zm414.22 3.683L318.433 293.27v189.236l173.935-73.504v-189.2zm-369.354 11.582v99.947l63.675 21.477v-99.763l-63.674-21.662zm31.306 28.797c9.705 0 17.573 7.867 17.573 17.572 0 6.34-3.37 11.88-8.407 14.97v28.53h-18.69v-28.746c-4.838-3.13-8.048-8.562-8.048-14.754 0-9.705 7.867-17.572 17.572-17.572zm98.797 15.464v189.307l46.626 16.22V291.51l-46.627-15.864z"/></svg><b>Enigmi</b><small>Cifrari, rune, logica</small></a>
+  </div>
+  <a class="gb-home" href="../index.html"><svg class="gb-d20" viewBox="0 0 24 24" aria-hidden="true" fill="rgba(201,162,39,.18)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 2 7.5 14h9z" fill="rgba(236,203,98,.25)"/><path d="M3 7l4.5 7M21 7l-4.5 7M7.5 14 12 22l4.5-8M3 17l4.5-3M21 17l-4.5-3" fill="none"/></svg><span><b>Home</b><small>La campagna in corso e gli strumenti</small></span></a>
+</div></div>
+<!-- <<< COMUNE: barra -->
+<header class="app-header">
+  <h1><svg class="ico ico-t" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M257.375 32.03C139.957 87.197 42.343 247.886 17.5 367.75c71.742 0 124.22 22.845 162.094 63.03l10.47-11.436c-28.06-28.873-64.935-52.446-113.564-75.906 26.142-65.033 66.028-163.458 116.72-169.188 19.835-2.243 41.05 9.735 64.155 43.438 72.33-120.27 141.014 38.54 180.875 125.75-47.687 25.854-84.5 49.463-112.97 78.718l9.25 10.406c37.335-39.758 89.657-64.812 162.72-64.812C467.784 249.384 377.24 90.37 257.375 32.03zm-79.72 243.314c-15.3-.083-26.405 6.436-26.405 16.656 0 12.58 16.834 26.038 37.594 30.063 20.76 4.024 37.594-2.92 37.594-15.5s-16.835-26.038-37.594-30.063c-3.893-.755-7.657-1.137-11.188-1.156zm156.345 0c-3.53.02-7.295.4-11.188 1.156-20.76 4.025-37.593 17.483-37.593 30.063 0 12.58 16.833 19.524 37.592 15.5 20.76-4.025 37.594-17.484 37.594-30.063 0-10.22-11.105-16.74-26.406-16.656z"/></svg> <span class="hd-t">NPC<small>Personaggi evocati dal nulla, pronti da improvvisare</small></span></h1>
+  <div class="hdr-actions"><button class="btn" onclick="openSaved()" title="Archivio"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" /></svg> <span class="lbl">Archivio</span></button><button class="btn gold" onclick="genNpc()" title="Genera NPC"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="12" height="12" x="2" y="10" rx="2" ry="2" /> <path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6" /> <path d="M6 18h.01" /> <path d="M10 14h.01" /> <path d="M15 6h.01" /> <path d="M18 9h.01" /></svg> <span class="lbl"><span class="lbl-l">Genera NPC</span><span class="lbl-s">Genera</span></span></button><div class="hmenu"><button class="btn" onclick="hmToggle(this,event)" aria-haspopup="true" aria-expanded="false" title="Altre azioni" aria-label="Altre azioni"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></svg></button><div class="hmenu-list" role="menu"><button class="mi-it" role="menuitem" onclick="importNpc()" id="impBtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <polyline points="17 8 12 3 7 8" /> <line x1="12" x2="12" y1="3" y2="15" /></svg> Importa NPC (JSON)</button><button class="mi-it" role="menuitem" onclick="window.print()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /> <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" /> <rect x="6" y="14" width="12" height="8" rx="1" /></svg> Stampa</button></div></div></div>
+</header>
 <main>
   <div class="panel" data-collapse="filtri">
     <div class="biglogo">🎭</div>
@@ -254,13 +405,16 @@ select,input,textarea,.fld{max-width:100%}
     <p class="hint">Imposta i filtri (o lascia tutto sul fato) e premi <b>Genera NPC</b>: nome, aspetto, personalità, segreti, ganci di trama e un blocco statistiche pronto all'uso. Ogni sezione del dossier ha un dado 🎲 per rigenerarla singolarmente senza perdere il resto.</p>
     <div>
       <label class="fld"><span>Razza</span><select id="fRace"><option value="">Casuale (pesata)</option></select></label>
-      <label class="fld"><span>Sesso</span><select id="fSex"><option value="">Casuale</option><option value="m">Maschio</option><option value="f">Femmina</option></select></label>
       <label class="fld"><span>Categoria / Ruolo</span><select id="fCat"><option value="">Casuale</option></select></label>
       <label class="fld"><span>Potenza (statblock)</span><select id="fPow"><option value="1">In base al ruolo</option><option value="0">Debole</option><option value="2">Forte</option></select></label>
+      <button type="button" class="btn small more-f-btn" id="moreFBtn" onclick="moreFilters()" aria-expanded="false" aria-controls="moreF">Più filtri</button>
+      <div class="more-f" id="moreF" hidden>
+      <label class="fld"><span>Sesso</span><select id="fSex"><option value="">Casuale</option><option value="m">Maschio</option><option value="f">Femmina</option></select></label>
       <label class="fld"><span>Allineamento</span><select id="fAl"><option value="">Casuale</option></select></label>
       <label class="fld"><span>Dove si trova</span><select id="fPlace"><option value="">Ovunque</option></select></label>
       <label class="fld"><span>Nomi</span><select id="fNames"><option value="mix">Misti</option><option value="classic">Dalle liste classiche</option><option value="gen">Generati (infiniti)</option></select></label>
       <label class="fld"><span>Seme</span><input type="text" id="fSeed" size="8" placeholder="casuale"></label>
+      </div>
     </div>
     <div id="pfBadgeN" style="margin:-4px 0 10px"></div>
     <button class="btn gold" onclick="genNpc()">🎲 Genera NPC</button>
@@ -438,18 +592,7 @@ function newSeed(){return Math.random().toString(36).slice(2,8)}
 /* esegue fn con il generatore fissato sul seme indicato */
 function withSeed(seed,fn){const prev=RNG;RNG=mkRng(seed);try{return fn()}finally{RNG=prev}}
 
-/* --- profilo campagna (impostato nel Diario, letto da tutti i generatori) --- */
-const PROF_OPTS={
-  tono:[["eroico","Eroico"],["cupo","Cupo"],["leggero","Leggero"]],
-  amb:[["misto","Misto"],["citta","Città"],["costa","Costa e mare"],["foresta","Foreste"],["montagna","Montagne"],["pianura","Pianure e colline"],["palude","Paludi"],["deserto","Deserto"],["artico","Terre gelide"],["sottosuolo","Sottosuolo"]],
-  magia:[["bassa","Magia rara"],["media","Magia presente"],["alta","Magia ovunque"]]};
-const PROF_DEF={tono:"eroico",amb:"misto",magia:"media"};
-let PROF_OVR=null;/* modifica temporanea, solo per questa pagina */
-function profGet(){let p={};try{p=dbGet("profile",{})||{}}catch(e){}
-  const o=Object.assign({},PROF_DEF,p,PROF_OVR||{});
-  for(const k in PROF_OPTS)if(!PROF_OPTS[k].some(x=>x[0]===o[k]))o[k]=PROF_DEF[k];return o}
-function profSave(p){try{dbSet("profile",p)}catch(e){}}
-function profLabel(k,v){const x=(PROF_OPTS[k]||[]).find(y=>y[0]===v);return x?x[1]:v}
+/* --- profilo campagna: valori e lettura in campagne.js (comune a tutte le pagine); qui le etichette per i generatori --- */
 /* etichette attive: tono, ambiente, magia (es. ["cupo","costa","magia-bassa"]) */
 function profTags(extra){const p=profGet();return[p.tono,p.amb,"magia-"+p.magia].concat(extra||[]).filter(Boolean)}
 /* badge del profilo: clic per cambiarlo solo in questa pagina */
@@ -1149,6 +1292,18 @@ function restoreSuite(file){
 }
 /* ================= CAMPAGNE (uguale in tutti i tool) =================
    Registro e chiavi sono descritti in «STORAGE DELLA SUITE». Qui: cambio di campagna e voci del menu Dati. */
+/* ---- profilo della campagna: tono, ambiente, magia. Si cambia dal menu della campagna nella barra; lo leggono i generatori ---- */
+const PROF_OPTS={
+  tono:[["eroico","Eroico"],["cupo","Cupo"],["leggero","Leggero"]],
+  amb:[["misto","Misto"],["citta","Città"],["costa","Costa e mare"],["foresta","Foreste"],["montagna","Montagne"],["pianura","Pianure e colline"],["palude","Paludi"],["deserto","Deserto"],["artico","Terre gelide"],["sottosuolo","Sottosuolo"]],
+  magia:[["bassa","Magia rara"],["media","Magia presente"],["alta","Magia ovunque"]]};
+const PROF_DEF={tono:"eroico",amb:"misto",magia:"media"};
+let PROF_OVR=null;/* modifica temporanea, solo per questa pagina */
+function profGet(){let p={};try{p=dbGet("profile",{})||{}}catch(e){}
+  const o=Object.assign({},PROF_DEF,p,PROF_OVR||{});
+  for(const k in PROF_OPTS)if(!PROF_OPTS[k].some(x=>x[0]===o[k]))o[k]=PROF_DEF[k];return o}
+function profSave(p){try{dbSet("profile",p)}catch(e){}}
+function profLabel(k,v){const x=(PROF_OPTS[k]||[]).find(y=>y[0]===v);return x?x[1]:v}
 const CAMP_AT_LOAD=campReg().cur;
 function campCur(){const r=campReg();return r.list.find(c=>c.id===r.cur)}
 function campSave(r){localStorage.setItem(STORE.camps,JSON.stringify(r))}
@@ -1234,7 +1389,7 @@ async function campImportData(d){
   if(ans.value==="open"&&campSwitch(c.id)){location.reload();return}
   dataBadge();uiNote("⬆ Campagna «"+name+"» importata: la trovi in «Cambia campagna»")}
 /* voci della campagna in cima al menu Dati (aggiunte qui, così il menu è uguale in tutti i tool) */
-function renderCampMenu(){const m=document.querySelector("#snData .hmenu-list");if(!m)return;let box=document.getElementById("snCamp");
+function renderCampMenu(){const m=document.querySelector("#snCampM .hmenu-list")||document.querySelector("#snData .hmenu-list");if(!m)return;let box=document.getElementById("snCamp");
   if(!box){box=document.createElement("div");box.id="snCamp";m.insertBefore(box,m.firstChild)}
   const r=campReg(),c=campCur(),many=r.list.length>1,it=(fn,ico,l)=>`<button class="mi-it" role="menuitem" onclick="${fn}()">${ico} ${l}</button>`;
   box.innerHTML=`<div class="mi-note">Campagna: <b>${uiEsc(c.name)}</b>${many?` · ${r.list.length} in tutto`:""}</div>`+
@@ -1242,7 +1397,14 @@ function renderCampMenu(){const m=document.querySelector("#snData .hmenu-list");
     it("campNew",'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="M12 5v14" /></svg>',"Nuova campagna")+
     it("campRename",'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></svg>',"Rinomina la campagna")+
     (many?it("campDelete",'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18" /> <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /> <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /> <line x1="10" x2="10" y1="11" y2="17" /> <line x1="14" x2="14" y1="11" y2="17" /></svg>',"Elimina una campagna"):"")+
-    it("campExport",ICO_OPEN+ICO_SVG.download+"</svg>","Esporta questa campagna")+it("campImport",ICO_OPEN+ICO_SVG.upload+"</svg>","Importa una campagna")+`<div class="mi-sep"></div>`}
+    it("campExport",ICO_OPEN+ICO_SVG.download+"</svg>","Esporta questa campagna")+it("campImport",ICO_OPEN+ICO_SVG.upload+"</svg>","Importa una campagna")+
+    (m.closest("#snCampM")?campProfHtml():`<div class="mi-sep"></div>`)}
+/* profilo della campagna nel suo menu: tre scelte che orientano i generatori di tutta la suite */
+function campProfHtml(){const p=profGet();
+  return`<div class="mi-sep"></div><div class="mi-note">Profilo: orienta nomi, luoghi ed eventi dei generatori.</div><div class="gb-prof">`+
+    Object.keys(PROF_OPTS).map(k=>`<label><span>${{tono:"Tono",amb:"Ambiente",magia:"Magia"}[k]}</span><select data-k="${k}" onchange="campProfSet(this)">${PROF_OPTS[k].map(([v,l])=>`<option value="${v}"${p[k]===v?" selected":""}>${l}</option>`).join("")}</select></label>`).join("")+`</div>`}
+function campProfSet(sel){const p=Object.assign({},PROF_DEF,dbGet("profile",{})||{});p[sel.dataset.k]=sel.value;profSave(p);if(typeof gbCamp==="function")gbCamp();
+  try{window.dispatchEvent(new CustomEvent("dnd5e-profile"))}catch(e){}}
 const ICO_OPEN='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
 /* ================= FINESTRE DELLA SUITE (al posto di confirm/prompt del browser) =================
    uiDialog({title,text|html,fields:[{k,label,type,value,min,max,placeholder}],buttons:[{label,value,kind,primary,cancel}]}) → Promise
@@ -1303,7 +1465,7 @@ function uiUndo(msg,restore){const old=document.getElementById("uiUndo");if(old)
 /* ================= MENU ⋯ / ⚙ DATI E PROMEMORIA DEL BACKUP (uguale in tutti i tool) ================= */
 function hmCloseAll(){document.querySelectorAll(".hmenu.open").forEach(m=>{m.classList.remove("open");const b=m.querySelector(":scope>.btn");if(b)b.setAttribute("aria-expanded","false")})}
 function hmToggle(btn,ev){if(ev)ev.stopPropagation();const m=btn.closest(".hmenu"),open=!m.classList.contains("open");hmCloseAll();if(!open)return;
-  m.classList.add("open");btn.setAttribute("aria-expanded","true");if(m.id==="snData")renderDataMenu();
+  m.classList.add("open");btn.setAttribute("aria-expanded","true");if(m.id==="snData")renderDataMenu();if(m.id==="snCampM")renderCampMenu();
   if(ev&&ev.detail===0){const f=m.querySelector(".mi-it");if(f)f.focus()}}
 document.addEventListener("click",e=>{if(!e.target.closest(".hmenu>.btn")&&!e.target.closest(".mi-note"))hmCloseAll()});
 document.addEventListener("keydown",e=>{const m=document.querySelector(".hmenu.open");if(!m)return;
@@ -1322,9 +1484,10 @@ function storeUsage(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k
 function dataBadge(){const el=document.getElementById("snData");if(!el)return;const d=lastBackupDays(),full=storeUsage()/STORE_LIMIT>=STORE_WARN,warn=full||(suiteHasData()&&(d===null||d>=BACKUP_WARN_DAYS));
   el.classList.toggle("warn",warn);const b=el.querySelector(":scope>.btn");
   /* con più campagne il pulsante mostra quella attiva */
-  const r=campReg(),l=el.querySelector(":scope>.btn .lbl");if(l)l.textContent=r.list.length>1?campCur().name:"Dati";
-  if(b)b.title=(r.list.length>1?"Campagna «"+campCur().name+"» · ":"")+(full?"Lo spazio per i dati è quasi esaurito":warn?(d===null?"Non hai ancora fatto un backup dei dati della suite":`L'ultimo backup risale a ${d} giorni fa`):"Backup, ripristino e campagne")}
-function renderDataMenu(){renderCampMenu();const i=document.getElementById("snDataInfo");if(!i)return;const d=lastBackupDays();
+  /* la campagna attiva sta nel suo pulsante della barra (common/cornice.js) */
+  const r=campReg();if(typeof gbCamp==="function")gbCamp();
+  if(b)b.title=(full?"Lo spazio per i dati è quasi esaurito":warn?(d===null?"Non hai ancora fatto un backup dei dati della suite":`L'ultimo backup risale a ${d} giorni fa`):"Backup, ripristino e campagne")}
+function renderDataMenu(){if(!document.getElementById("snCampM"))renderCampMenu();const i=document.getElementById("snDataInfo");if(!i)return;const d=lastBackupDays();
   const quando=d===null?"<b>mai</b>":d===0?"<b>oggi</b>":d===1?"<b>ieri</b>":`<b>${d} giorni fa</b>`;
   i.innerHTML=`Ultimo backup: ${quando}`+(suiteHasData()&&(d===null||d>=BACKUP_WARN_DAYS)?" · è consigliato farne uno":"")+(pwaReady()?"<br>✔ Disponibile anche senza connessione":"")
     +(()=>{const u=storeUsage(),pc=Math.min(100,Math.round(u/STORE_LIMIT*100)),mb=(u/1e6).toFixed(1).replace(".",",");
@@ -1366,7 +1529,8 @@ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nod
 /* ================= ICONE DEI PULSANTI (uguale in tutti i tool) =================
    Nei tool i pulsanti sono scritti con un'emoji davanti al testo. Qui l'emoji viene sostituita con l'icona Lucide corrispondente
    (lucide-static 1.73.0, licenza ISC), anche nei pulsanti creati dopo il caricamento. Il testo del pulsante non cambia.
-   Restano emoji: schede, titoli, voci di elenco e le emoji senza un'icona equivalente. Per aggiungere un'icona: una riga in
+   Nei titoli e nelle schede l'emoji iniziale viene tolta: lì il testo basta e le emoji non stanno con la cornice.
+   Restano emoji: voci di elenco, messaggi e le emoji senza un'icona equivalente nei pulsanti. Per aggiungere un'icona: una riga in
    ICO_MAP (emoji → nome) e il disegno in ICO_SVG (il contenuto del file .svg di Lucide). */
 const ICO_MAP={"🎲":"dices","💾":"save","✕":"x","➕":"plus","📖":"book-open","⬆":"upload","⬇":"download","🗑":"trash-2","↶":"undo-2","↷":"redo-2","🔍":"search","✨":"sparkles","🔗":"link","🗡":"sword","📜":"scroll-text","▶":"play","◀":"arrow-left","🖨":"printer","✏":"pencil","⚡":"zap","👥":"users","📺":"monitor","🌫":"cloud-fog","⤢":"maximize-2","⏸":"pause","🌙":"moon","🏨":"bed","🛒":"shopping-cart","🏘":"house","⛵":"sailboat","🌦":"cloud-sun","🧭":"compass","💰":"coins","💥":"flame","↩":"undo","🏰":"castle","🏁":"flag","🗺":"map","🛠":"wrench","♻":"refresh-cw","⏳":"hourglass","⭐":"star","🏔":"mountain","⚙":"settings","⚔":"swords","↗":"external-link","🚪":"door-open","☀":"sun","🌑":"moon","📍":"map-pin","📣":"megaphone","↔":"move-horizontal","📄":"file-text","🙈":"eye-off","👁":"eye","✔":"check","📋":"clipboard"};
 const ICO_SVG={
@@ -1436,10 +1600,14 @@ function icoOne(el){if(!el.matches||!el.matches(ICO_SEL)||el.matches(ICO_SKIP))r
   const t=document.createElement("template");t.innerHTML='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICO_SVG[name]+"</svg>";
   n.nodeValue=rest?" "+rest:"";el.insertBefore(t.content.firstChild,n);
   if(!el.textContent.trim()){el.classList.add("ico-only");if(!el.getAttribute("aria-label")){const l=el.title||ICO_LABEL[name];if(l)el.setAttribute("aria-label",l)}}}
-function icoFix(root){if(!root||root.nodeType!==1)return;icoOne(root);root.querySelectorAll(ICO_SEL).forEach(icoOne)}
+/* titoli e schede: via l'emoji iniziale */
+const ICO_STRIP="h2,h3,h4,.tab,.ltab,.stab,[role=tab]",ICO_EMO=/^\s*(?:\p{Extended_Pictographic}|[\u2190-\u21ff\u2300-\u23ff\u25a0-\u25ff\u2b00-\u2bff\u16a0-\u16ff])[\uFE0F\u200D\p{Extended_Pictographic}]*\s*/u;
+function icoStrip(el){if(!el.matches||!el.matches(ICO_STRIP)||el.closest(".no-ico"))return;const n=el.firstChild;if(!n||n.nodeType!==3)return;
+  const m=n.nodeValue.match(ICO_EMO);if(m&&m[0].length<n.nodeValue.length)n.nodeValue=n.nodeValue.slice(m[0].length)}
+function icoFix(root){if(!root||root.nodeType!==1)return;icoOne(root);root.querySelectorAll(ICO_SEL).forEach(icoOne);icoStrip(root);root.querySelectorAll(ICO_STRIP).forEach(icoStrip)}
 icoFix(document.body);
-new MutationObserver(ms=>{for(const m of ms){if(m.type==="characterData"){if(m.target.parentElement)icoOne(m.target.parentElement);continue}
-  for(const n of m.addedNodes){if(n.nodeType===1)icoFix(n);else if(n.nodeType===3&&n.parentElement)icoOne(n.parentElement)}}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+new MutationObserver(ms=>{for(const m of ms){if(m.type==="characterData"){const p=m.target.parentElement;if(p){icoOne(p);icoStrip(p)}continue}
+  for(const n of m.addedNodes){if(n.nodeType===1)icoFix(n);else if(n.nodeType===3&&n.parentElement){icoOne(n.parentElement);icoStrip(n.parentElement)}}}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 /* ================= RICERCA NELLA CAMPAGNA (uguale in tutti i tool) =================
    Cerca tra gli elementi salvati della campagna attiva e li apre nel loro tool. Il pulsante viene aggiunto alla barra dei tool;
    da tastiera: «/» oppure Ctrl+K. L'indirizzo di qualunque tool seguito da #cerca apre subito la ricerca. */
@@ -1855,6 +2023,41 @@ function tavInit(){if(!IN_APP||!window.__TAURI_INTERNALS__||!window.__TAURI_INTE
   if(navigator.locks&&navigator.locks.request)navigator.locks.request("antro-tavolo",()=>{TAV.lead=true;tavPoll();return new Promise(()=>{})}).catch(()=>{});
   else{TAV.lead=true;tavPoll()}}
 if(IN_APP){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tavInit);else setTimeout(tavInit,0)}
+/* ================= CORNICE: BARRA GLOBALE E FOGLIO «ALTRO» (uguale in tutti i tool) =================
+   La barra (common/barra.html) ha il nome della suite, la campagna con il suo profilo, gli strumenti, la ricerca e il menu Dati.
+   Sul telefono diventa una barra in basso con quattro strumenti e «Altro», che apre un foglio con gli altri. */
+function gbCamp(){const n=document.getElementById("gbCampName"),p=document.getElementById("gbCampProf");if(!n)return;
+  const c=typeof campCur==="function"?campCur():null;n.textContent=c?c.name:"La mia campagna";
+  if(p&&typeof profGet==="function"){const f=profGet();p.textContent=profLabel("tono",f.tono)+", "+profLabel("magia",f.magia).toLowerCase()}}
+function gbMore(force){const sh=document.getElementById("gbSheet"),b=document.getElementById("gbMoreBtn");if(!sh)return;
+  const open=force!=null?force:sh.hidden;sh.hidden=!open;if(b)b.setAttribute("aria-expanded",String(open));document.body.classList.toggle("gb-sheet-open",open);
+  if(open){const f=sh.querySelector("a");if(f)f.focus()}}
+(function(){const sh=document.getElementById("gbSheet");if(!sh)return;
+  sh.addEventListener("click",e=>{if(e.target===sh)gbMore(false)});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!sh.hidden){gbMore(false);const b=document.getElementById("gbMoreBtn");if(b)b.focus()}});
+  /* su NPC, Mondo ed Enigmi è «Altro» a essere evidenziato nella barra in basso */
+  if(document.querySelector(".gbar .gb-tools a.on.gb-sec")){const b=document.getElementById("gbMoreBtn");if(b)b.classList.add("on")}
+  /* sul telefono campagna, ricerca e Dati passano nel foglio «Altro»; sullo schermo grande tornano nella barra */
+  const row=document.createElement("div");row.className="gb-sheet-row";
+  const h=document.createElement("h2");h.className="gb-h";h.textContent="Campagna e dati";
+  const box=sh.querySelector(".gb-sheet-box"),home=box.querySelector(".gb-home");box.insertBefore(h,home);box.insertBefore(row,home);
+  const mq=window.matchMedia("(max-width:760px)");
+  const place=()=>{const bar=document.querySelector(".gbar"),tools=bar&&bar.querySelector(".sn-tools"),logo=bar&&bar.querySelector(".gb-logo");if(!bar)return;
+    const camp=document.getElementById("snCampM"),srch=document.getElementById("snSearch"),data=document.getElementById("snData");
+    if(mq.matches){[camp,srch,data].forEach(n=>{if(n&&n.parentNode!==row)row.appendChild(n)})}
+    else{if(camp&&logo)logo.after(camp);if(srch)bar.appendChild(srch);if(data)bar.appendChild(data);gbMore(false)}};
+  place();if(mq.addEventListener)mq.addEventListener("change",place);else if(mq.addListener)mq.addListener(place);
+  gbCamp();
+  window.addEventListener("storage",e=>{if(e.key===STORE.profile||e.key===STORE.camps)gbCamp()})})();
+/* descrizioni dei pannelli: una riga, con ⓘ per leggerle intere (il pulsante compare solo se il testo non ci sta) */
+(function(){const ro=window.ResizeObserver?new ResizeObserver(es=>es.forEach(e=>hintCheck(e.target))):null;
+  function hintCheck(el){const b=el.querySelector(":scope>.hint-more");if(!b||el.classList.contains("open"))return;b.hidden=el.scrollHeight<=el.clientHeight+2}
+  function hintSet(el){if(el.dataset.hint||el.closest("#printSheet,.no-ico"))return;el.dataset.hint="1";el.classList.add("clamp");
+    const b=document.createElement("button");b.type="button";b.className="hint-more";b.textContent="ⓘ";b.setAttribute("aria-label","Leggi tutta la descrizione");b.setAttribute("aria-expanded","false");b.hidden=true;
+    b.onclick=()=>{const o=el.classList.toggle("open");b.setAttribute("aria-expanded",String(o));b.setAttribute("aria-label",o?"Riduci la descrizione":"Leggi tutta la descrizione")};
+    el.insertBefore(b,el.firstChild);if(ro)ro.observe(el);else b.hidden=false}
+  const all=r=>{if(r.nodeType!==1)return;if(r.matches(".panel .hint"))hintSet(r);r.querySelectorAll(".panel .hint").forEach(hintSet)};
+  all(document.body);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(all))).observe(document.body,{childList:true,subtree:true})})();
 /* <<< COMUNE: interfaccia */
 function importNpc(){$("impFile").click()}
 $("impFile").addEventListener("change",e=>{
@@ -1896,6 +2099,13 @@ function shareNpc(){
     if(n){N=JSON.parse(JSON.stringify(n));render()}else uiAlert("NPC non trovato tra i salvati: potrebbe essere stato eliminato.");
   }
 })();
+/* «Più filtri»: sesso, allineamento, luogo, nomi e seme stanno chiusi; il pulsante dice quanti sono diversi dal predefinito */
+function moreFilters(open){const box=$("moreF"),b=$("moreFBtn");if(!box||!b)return;if(open==null)open=box.hidden;box.hidden=!open;b.setAttribute("aria-expanded",String(open));
+  try{uiPrefSet("npcMoreF",open)}catch(e){}moreFCount()}
+function moreFCount(){const b=$("moreFBtn");if(!b)return;const n=["fSex","fAl","fPlace","fNames","fSeed"].filter(id=>{const e=$(id);return e&&(e.tagName==="SELECT"?e.selectedIndex>0:e.value.trim())}).length;
+  b.textContent=($("moreF").hidden?"Più filtri":"Meno filtri")+(n?" ("+n+" attiv"+(n===1?"o":"i")+")":"")}
+document.addEventListener("change",e=>{if(e.target&&e.target.closest&&e.target.closest("#moreF"))moreFCount()});
+setTimeout(()=>moreFilters(!!uiPrefGet("npcMoreF",false)),0);
 </script>
 </body>
 </html>
