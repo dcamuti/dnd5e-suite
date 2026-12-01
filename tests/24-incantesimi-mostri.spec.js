@@ -20,7 +20,8 @@ test("bestiario: incantatori con slot, innati e reazioni", async ({ page }) => {
   expect(lich.actions.find(a => a.name === "Trucchetto")).toMatchObject({ kind: "ref", ref: "sp:Ray of Frost" });
   expect(lich.missing).not.toContain("Incantesimi");
   const ns = lich.missing.find(m => m.startsWith("Incantesimi non simulati"));
-  expect(ns).toContain("Dominate Monster");
+  expect(ns).toContain("Plane Shift");
+  expect(ns).not.toContain("Dominate Monster");   /* simulato: dominazione */
   expect(ns).not.toContain("Fireball");
 
   const aco = await mp(page, "Acolyte");

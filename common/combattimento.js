@@ -109,7 +109,16 @@ const SPELL_COMBAT={
 "Fear":{k:"save",s:"wis",cond:"frightened",cdur:"save",a:"cube30",conc:1},
 "Power Word Stun":{k:"auto",cond:"stunned",cdur:"save",cs:"con",hpCap:150},
 "Power Word Kill":{k:"auto",cond:"killed",hpCap:100},
-"Meteor Swarm":{k:"save",s:"dex",d:"20d6",t:"fire",x:["20d6","bludgeoning"],h:1,a:"cone60"}};
+"Meteor Swarm":{k:"save",s:"dex",d:"20d6",t:"fire",x:["20d6","bludgeoning"],h:1,a:"cone60"},
+/* charme e dominazione (cx: altre proprietà della condizione) · day = dura tutto il combattimento ·
+   dmgSave = nuovo TS quando subisce danni · harmEnds = finisce se chi l'ha ammaliato o un suo alleato gli fa del male */
+"Charm Person":{k:"save",s:"wis",cond:"charmed",cdur:"day",tg:1,upTg:1,only:"humanoid",cx:{harmEnds:1}},
+"Charm Monster":{k:"save",s:"wis",cond:"charmed",cdur:"day",tg:1,upTg:1,cx:{harmEnds:1}},
+"Dominate Beast":{k:"save",s:"wis",cond:"dominated",cdur:"day",tg:1,conc:1,only:"beast",cx:{dmgSave:1}},
+"Dominate Person":{k:"save",s:"wis",cond:"dominated",cdur:"day",tg:1,conc:1,only:"humanoid",cx:{dmgSave:1}},
+"Dominate Monster":{k:"save",s:"wis",cond:"dominated",cdur:"day",tg:1,conc:1,cx:{dmgSave:1}}};
+/* nomi italiani ufficiali degli incantesimi simulati, per gli Incontri (le Schede PG hanno la tabella completa) */
+const SPELL_IT={"Acid Splash":"Spruzzo Acido","Chill Touch":"Tocco Gelido","Eldritch Blast":"Deflagrazione Occulta","Fire Bolt":"Dardo di Fuoco","Frostbite":"Morso del Gelo","Infestation":"Infestazione","Lightning Lure":"Frusta Folgorante","Mind Sliver":"Scheggia Mentale","Poison Spray":"Spruzzo Velenoso","Primal Savagery":"Ferocia Primordiale","Produce Flame":"Produrre Fiamma","Ray of Frost":"Raggio di Gelo","Sacred Flame":"Fiamma Sacra","Shocking Grasp":"Presa Folgorante","Sword Burst":"Esplosione di Spade","Thorn Whip":"Frusta di Spine","Toll the Dead":"Rintocco Funebre","Vicious Mockery":"Beffa Crudele","Word of Radiance":"Parola Radiosa","Booming Blade":"Lama Tonante","Green-Flame Blade":"Lama di Fiamme Verdi","Burning Hands":"Mani Brucianti","Catapult":"Catapulta","Chaos Bolt":"Dardo del Caos","Chromatic Orb":"Sfera Cromatica","Cure Wounds":"Cura Ferite","Dissonant Whispers":"Sussurri Dissonanti","Guiding Bolt":"Dardo Guidato","Healing Word":"Parola Guaritrice","Hellish Rebuke":"Rappresaglia Infernale","Ice Knife":"Coltello di Ghiaccio","Inflict Wounds":"Infliggi Ferite","Magic Missile":"Dardo Incantato","Thunderwave":"Onda di Tuono","Aganazzar's Scorcher":"Fiammata di Aganazzar","Melf's Acid Arrow":"Freccia Acida di Melf","Scorching Ray":"Raggio Rovente","Shatter":"Frantumare","Erupting Earth":"Terra Eruttante","Fireball":"Palla di Fuoco","Lightning Bolt":"Fulmine","Mass Healing Word":"Parola Guaritrice di Massa","Blight":"Avvizzire","Ice Storm":"Tempesta di Ghiaccio","Cone of Cold":"Cono di Freddo","Flame Strike":"Colonna di Fuoco","Mass Cure Wounds":"Cura Ferite di Massa","Sapping Sting":"Puntura Prosciugante","Magnify Gravity":"Gravità Amplificata","Wither and Bloom":"Avvizzire e Fiorire","Pulse Wave":"Onda d'Urto","Gravity Sinkhole":"Voragine Gravitazionale","Gravity Fissure":"Fenditura Gravitazionale","Bless":"Benedizione","Bane":"Anatema","Hold Person":"Blocca Persone","Hold Monster":"Blocca Mostri","Web":"Ragnatela","Entangle":"Intralciare","Faerie Fire":"Fuoco Fatato","Hypnotic Pattern":"Schema Ipnotico","Tasha's Hideous Laughter":"Risata Incontenibile di Tasha","Blindness/Deafness":"Cecità/Sordità","Spirit Guardians":"Spiriti Guardiani","Moonbeam":"Raggio di Luna","Spiritual Weapon":"Arma Spirituale","Flaming Sphere":"Sfera Infuocata","Call Lightning":"Invocare il Fulmine","Heat Metal":"Metallo Rovente","Phantasmal Killer":"Assassino Fantasmatico","Cloudkill":"Nube Mortale","Insect Plague":"Piaga degli Insetti","Wall of Fire":"Muro di Fuoco","Destructive Wave":"Onda Distruttiva","Blade Barrier":"Barriera di Lame","Harm":"Danneggiare","Disintegrate":"Disintegrazione","Chain Lightning":"Fulmine Concatenato","Circle of Death":"Cerchio di Morte","Sunbeam":"Raggio di Sole","Finger of Death":"Dito della Morte","Fear":"Paura","Power Word Stun":"Parola del Potere Stordire","Power Word Kill":"Parola del Potere Uccidere","Meteor Swarm":"Sciame di Meteore","Charm Person":"Charme su Persone","Charm Monster":"Charme su Mostri","Dominate Beast":"Dominare Bestie","Dominate Person":"Dominare Persone","Dominate Monster":"Dominare Mostri"};
 /* azione di combattimento da una voce di SPELL_COMBAT: base = livello dell'incantesimo, cast = livello dello slot usato,
    info = {atk, dc, mod} dell'incantatore, lv = livello del personaggio o dell'incantatore (scala dei trucchetti).
    Restano da aggiungere id, nome e uso degli slot (li aggiunge chi la chiama) */
@@ -133,7 +142,7 @@ function spellAction(S,base,cast,info,lv){if(!S||S.k==="wpn")return null;
   if(S.upTg&&extra)a.targets=(a.targets||1)+S.upTg*extra;
   if(S.a){a.area=S.a;a.targets=AREA_N[S.a]||2}
   if(S.cond)a.conds=[Object.assign({c:S.cond,dur:S.cdur||"turn"},S.cdur==="escape"?{escape:info.dc}:{},S.only?{only:S.only}:{},
-    S.cs?{save:{ab:S.cs,dc:info.dc},noInit:1}:{},S.hpCap?{hpCap:S.hpCap}:{})];
+    S.cs?{save:{ab:S.cs,dc:info.dc},noInit:1}:{},S.hpCap?{hpCap:S.hpCap}:{},S.cx||{})];
   if(S.conc)a.conc=1;
   if(S.sets)a.sets=S.sets;
   return a}
