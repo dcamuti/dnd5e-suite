@@ -136,3 +136,14 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
   #dbar,#diceBar{bottom:var(--gb-h) !important}
   .ui-undo,#toast,#toastBox{bottom:calc(var(--gb-h) + 14px) !important}
 }
+/* ==== MISURE UNIFORMI: pulsanti e campi 40 px, pulsanti piccoli 32 px, quelli con la sola icona quadrati ====
+   display con specificità zero (:where): ogni regola esistente che mostra o nasconde un pulsante continua a valere */
+:root{--ctl:40px; --ctl-sm:32px}
+:where(.btn){display:inline-flex; align-items:center; justify-content:center; gap:.3em; vertical-align:middle; box-sizing:border-box}
+:where(.btn)[hidden]{display:none}
+.btn{min-height:var(--ctl)}
+.btn.small,.btn.sm{min-height:var(--ctl-sm); padding-top:4px; padding-bottom:4px}
+.btn.ico-only{min-width:var(--ctl); padding-left:0; padding-right:0}
+.btn.small.ico-only,.btn.sm.ico-only{min-width:var(--ctl-sm)}
+/* campi dei moduli (pannelli, colonne laterali, finestre): tutti alti 40; le caselle nelle tabelle e nella scheda restano come sono */
+:is(.panel,.side,.fld,.ui-ov) :is(select,input[type=text],input[type=number],input[type=search],input[type=date],input:not([type])):not(.ps-in){height:var(--ctl); box-sizing:border-box}

@@ -94,7 +94,7 @@ test("finestra Simula: party dalle Schede PG, mostri dall'incontro, risultati e 
   await page.evaluate(() => { ENC = []; openSim(); });
   await expect(page.locator("#simModal")).toBeHidden();
   await page.evaluate(() => { const i = n => MONSTERS.findIndex(m => m.n === n); ENC = [{ i: i("Goblin"), q: 3 }, { i: i("Bugbear"), q: 1 }]; renderEnc(); });
-  await page.click("text=📊 Simula");
+  await page.locator(".btn", { hasText: "Simula" }).first().click();
   await expect(page.locator("#simModal")).toBeVisible();
   await expect(page.locator(".simPc:checked")).toHaveCount(2);
   await page.selectOption("#simN", "100"); await page.fill("#simSeed", "prova");
@@ -110,6 +110,6 @@ test("finestra Simula: party dalle Schede PG, mostri dall'incontro, risultati e 
   expect(await xss(page)).toEqual({ script: 0, markup: 0 });
   /* le opzioni restano per la sessione */
   await page.selectOption("#simRes", "none"); await page.click("#simGo"); await expect(page.locator(".sim-cards")).toBeVisible({ timeout: 20000 });
-  await page.evaluate(() => closeSim()); await page.click("text=📊 Simula");
+  await page.evaluate(() => closeSim()); await page.locator(".btn", { hasText: "Simula" }).first().click();
   expect(await page.locator("#simRes").inputValue()).toBe("none");
 });
