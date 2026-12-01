@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Antro del Master",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "identifier": "io.github.dcamuti.antrodelmaster",
   "build": {
     "frontendDist": "../app-dist",
@@ -15,18 +15,39 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "publisher": "Davide",
     "copyright": "Strumenti non ufficiali per uso personale al tavolo",
     "category": "Game",
     "shortDescription": "Gli strumenti del master per la 5ª edizione",
     "longDescription": "Schede PG, NPC, incontri e tracker di combattimento, mondo, diario, enigmi e mappe con vista giocatori: tutto in un'unica app, senza bisogno di connessione.",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["Italian"],
+        "languages": [
+          "Italian"
+        ],
         "displayLanguageSelector": false
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM5QTk1NEU5MUVFQzM2NjIKUldSaU51d2U2VlNweVdSRGRmTjVVWXBBYW12ZG9DaU9kNWwxSDhxdDM4QkJPbXBHN2ZBRGEzTm8K",
+      "endpoints": [
+        "https://github.com/dcamuti/dnd5e-suite/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

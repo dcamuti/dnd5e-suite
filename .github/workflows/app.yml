@@ -3,6 +3,8 @@
 #   (scheda «Actions» → esecuzione → «Artifacts»), utile per provarlo prima di pubblicare.
 # - Con un tag «v…» (es. v1.0.0): pubblica una Release con l'installer da scaricare. La versione è in src-tauri/tauri.conf.json.
 # - A mano dalla scheda «Actions».
+# Gli aggiornamenti dell'app sono firmati: servono i Secrets TAURI_SIGNING_PRIVATE_KEY e TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+# (chiave creata con «npx tauri signer generate»); la Release include latest.json, che le app installate controllano.
 name: App Windows
 
 on:
@@ -35,6 +37,8 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           uploadWorkflowArtifacts: true
       - name: Costruisci l'installer e pubblica la Release
@@ -42,12 +46,15 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Antro del Master ${{ github.ref_name }}"
           releaseBody: |
             Installer per Windows 10 e 11: scarica il file «.exe» qui sotto e avvialo (non servono permessi di amministratore).
             Al primo avvio Windows può mostrare «PC protetto da Windows»: «Ulteriori informazioni» → «Esegui comunque».
+            Chi ha già l'app installata (dalla 1.2.0 in poi) riceve l'aggiornamento direttamente nell'app.
             I dati dell'app sono separati da quelli del browser: per portarli, «Backup suite» nel sito e «Ripristina backup» nell'app.
           releaseDraft: false
           prerelease: false
