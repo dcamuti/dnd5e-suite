@@ -6,11 +6,13 @@
 // - un secondo avvio porta in primo piano l'app già aperta invece di aprirne un'altra;
 // - un file salvato (esportazioni, backup) viene segnalato nella pagina con il percorso in cui è finito;
 // - dati su file nella cartella scelta dall'utente, con backup a ogni avvio (dati.rs);
-// - aggiornamenti dalle Release di GitHub, firmati (agg.rs).
+// - aggiornamenti dalle Release di GitHub, firmati (agg.rs);
+// - il tavolo: i giocatori seguono la partita dai loro telefoni, sulla rete di casa (tavolo.rs).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod agg;
 mod dati;
+mod tavolo;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tauri::webview::{DownloadEvent, NewWindowFeatures, NewWindowResponse};
@@ -84,10 +86,13 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(dati::Dati::default())
         .manage(agg::Agg::default())
+        .manage(tavolo::Tavolo::default())
         .invoke_handler(tauri::generate_handler![
             dati::dati_info, dati::dati_scegli, dati::dati_apri, dati::dati_leggi, dati::dati_scrivi,
             dati::dati_leggi_bin, dati::dati_scrivi_bin, dati::dati_elenco, dati::dati_elimina,
-            agg::agg_versione, agg::agg_controlla, agg::agg_installa
+            agg::agg_versione, agg::agg_controlla, agg::agg_installa,
+            tavolo::tavolo_avvia, tavolo::tavolo_ferma, tavolo::tavolo_stato, tavolo::tavolo_invia,
+            tavolo::tavolo_img, tavolo::tavolo_img_elimina, tavolo::tavolo_qr
         ])
         .setup(|app| {
             dati::startup(app.handle());

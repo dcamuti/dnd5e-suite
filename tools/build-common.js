@@ -20,7 +20,7 @@ const REGIONS = [
   { name: "storage", files: ["storage.js"] },
   { name: "dati", files: ["dati-esterni.js", "id-visibilita.js", "combattimento.js"] },   // combattimento.js: solo Schede PG e Incontri
   { name: "motore", files: ["motore.js", "diario.js"], skip: ["characters", "home"] },   // Schede PG e home non generano contenuti e non scrivono nel Diario
-  { name: "interfaccia", files: ["immagini.js", "backup.js", "campagne.js", "finestre.js", "menu.js", "interfaccia.js", "icone.js", "ricerca.js", "pwa.js", "app-dati.js", "app-agg.js"] },
+  { name: "interfaccia", files: ["immagini.js", "backup.js", "campagne.js", "finestre.js", "menu.js", "interfaccia.js", "icone.js", "ricerca.js", "pwa.js", "app-dati.js", "app-agg.js", "tavolo.js"] },
 ];
 const startOf = n => `/* >>> COMUNE: ${n} (generato da common/ con tools/build-common.js: non modificare qui) */\n`;
 const endOf = n => `/* <<< COMUNE: ${n} */\n`;

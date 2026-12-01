@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16100b">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<title>Il tavolo · Antro del Master</title>
+<!--
+  Il tavolo sul telefono del giocatore. La serve l'app Antro del Master (src-tauri/src/tavolo.rs) all'indirizzo che il master
+  mostra nel QR: /tavolo/?k=<codice del PG>. Sola lettura: dal telefono non parte nulla verso il master.
+  I dati arrivano già filtrati dal WebSocket e vengono messi nello storage di questa origine (il telefono), così le pagine
+  della suite li mostrano come al solito: la vista giocatori delle Mappe (maps/index.html#view=<id>&lan=1) e la scheda del PG
+  (characters/index.html#lan=<id>), aperte in due riquadri. Gesti, nebbia, indicazioni e handout passano alla mappa
+  sul canale "dnd5e-maps", come fa il master con la vista giocatori della TV. Le immagini vanno nella libreria del telefono.
+-->
+<style>
+@font-face{font-family:'Cinzel';font-weight:600;font-display:swap;src:url('../fonts/cinzel-latin-600-normal.woff2') format('woff2')}
+:root{--gold:#c9a227;--gold-l:#eccb62;--ink:#ece2d0;--muted:#a89878;--bg:#16100b;--line:#4a3826}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));background:linear-gradient(180deg,#2c2013,#191209);border-bottom:1px solid var(--gold)}
+header .t{flex:1;min-width:0}
+header h1{font-family:'Cinzel',Georgia,serif;font-size:1rem;color:var(--gold-l);margin:0;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header small{display:block;color:var(--muted);font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:10px;height:10px;border-radius:50%;background:#7a2626;flex:none}.dot.on{background:#5fbf6a;box-shadow:0 0 6px #5fbf6a}.dot.wait{background:#c9a227}
+main{flex:1;position:relative;min-height:0}
+.pane{position:absolute;inset:0;display:none}.pane.on{display:block}
+iframe{border:0;width:100%;height:100%;display:block}
+#pMap{background:#000}#pSheet{background:#f3ead7}
+#pIni{overflow:auto;padding:12px 12px 20px}
+#pIni h2{font-family:'Cinzel',Georgia,serif;color:var(--gold-l);font-size:1.1rem;letter-spacing:2px;margin:4px 0 10px;border-bottom:1px solid var(--gold);padding-bottom:6px}
+.r{display:flex;align-items:center;gap:10px;padding:9px 10px;margin:6px 0;background:linear-gradient(160deg,#2a2013,#231a0e);border:1px solid var(--line);border-radius:10px}
+.r.on{border-color:var(--gold-l);background:linear-gradient(160deg,#3d2f1b,#2e2312);box-shadow:0 0 0 1px var(--gold-l)}
+.r.me .nm{color:var(--gold-l)}.r.dead{opacity:.4}.r.dead .nm{text-decoration:line-through}
+.ini{font-family:'Cinzel',Georgia,serif;color:var(--gold-l);min-width:40px;text-align:center;background:#171008;border:1px solid var(--line);border-radius:8px;padding:3px 0}
+.nm{flex:1;min-width:0;font-family:'Cinzel',Georgia,serif}.nm small{font-family:Georgia,serif;color:var(--muted)}
+.cd{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}.ch{background:#7a2626;color:#fff;border-radius:12px;padding:2px 8px;font-size:.72rem}
+.empty{color:var(--muted);text-align:center;margin:40px 16px;line-height:1.5}
+nav{display:flex;border-top:1px solid var(--line);background:#191209;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--muted);font:inherit;font-size:.9rem;padding:11px 4px;position:relative}
+nav button.on{color:var(--gold-l);box-shadow:inset 0 2px 0 var(--gold)}
+nav button .b{display:none;position:absolute;top:7px;margin-left:4px;width:8px;height:8px;border-radius:50%;background:#e05a4a}nav button .b.on{display:inline-block}
+#priv{display:none;position:absolute;top:10px;right:10px;z-index:5;background:#2c2013;color:var(--gold-l);border:1px solid var(--gold);border-radius:20px;padding:8px 14px;font:inherit;font-size:.85rem;box-shadow:0 2px 10px rgba(0,0,0,.6)}
+#msg{display:none;position:absolute;inset:0;z-index:10;background:var(--bg);align-items:center;justify-content:center;flex-direction:column;padding:24px;text-align:center;color:var(--muted);line-height:1.5}
+#msg.on{display:flex}#msg b{color:var(--gold-l);font-family:'Cinzel',Georgia,serif;font-size:1.1rem;display:block;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header><div class="t"><h1 id="hName">Il tavolo</h1><small id="hSub">Antro del Master</small></div><span class="dot wait" id="dot" title="Collegamento al tavolo"></span></header>
+<main>
+  <section class="pane on" id="pMap"><div class="empty" id="noMap">Il master non ha ancora aperto una mappa.</div><button type="button" id="priv">✕ Chiudi l'handout</button></section>
+  <section class="pane" id="pIni"></section>
+  <section class="pane" id="pSheet"></section>
+  <div id="msg" role="status"></div>
+</main>
+<nav role="tablist">
+  <button type="button" role="tab" data-tab="pMap" class="on">🗺 Mappa</button>
+  <button type="button" role="tab" data-tab="pIni">⚔ Iniziativa<span class="b" id="iniB"></span></button>
+  <button type="button" role="tab" data-tab="pSheet" id="tabSheet" style="display:none">📜 Scheda</button>
+</nav>
+<script>
+"use strict";
+const K=new URLSearchParams(location.search).get("k")||"";
+const LS={chars:"dnd5e_chars",trk:"dnd5e_enc_trk",maps:"dnd5e_maps"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+let WS=null,RETRY=null,TRY=0,FAILS=0,Q=Promise.resolve();
+let META=null,MAP=null,VIEW=null,PUB=null,PRIV=null,PRIV_X=false,LAST_SCR="",TRK=null,MAP_SRC="",SHEET_PC="",MY_TURN=false;
+const bc=new BroadcastChannel("dnd5e-maps");
+/* la mappa appena aperta saluta: le si rimanda lo stato attuale */
+bc.onmessage=e=>{const d=e.data||{};if(d.t!=="hello")return;if(MAP)bc.postMessage({t:"map",map:MAP});if(VIEW)bc.postMessage(VIEW);LAST_SCR="";applyScr()};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+/* ---- libreria immagini del telefono (stesso formato della suite: IndexedDB "dnd5e_assets") ---- */
+const IDB=new Promise((res,rej)=>{const r=indexedDB.open("dnd5e_assets",1);
+  r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("assets"))r.result.createObjectStore("assets",{keyPath:"id"})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const tx=(mode,fn)=>IDB.then(db=>new Promise((res,rej)=>{const t=db.transaction("assets",mode),q=fn(t.objectStore("assets"));let out;
+  if(q)q.onsuccess=()=>{out=q.result};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error)}));
+let HAVE=null;
+async function have(){if(!HAVE)HAVE=new Set((await tx("readonly",s=>s.getAllKeys()).catch(()=>[]))||[]);return HAVE}
+async function fetchImgs(ids){const h=await have();let n=0;
+  for(const id of new Set(ids.filter(Boolean))){if(h.has(id))continue;
+    try{const r=await fetch("/img/"+encodeURIComponent(id)+"?k="+encodeURIComponent(K),{cache:"no-store"});if(!r.ok)continue;const blob=await r.blob();
+      await tx("readwrite",s=>s.put({id,name:id,kind:"texture",mime:blob.type,w:0,h:0,hash:"",size:blob.size,blob,created:new Date().toISOString()}));h.add(id);n++}catch(e){}}
+  if(n)bc.postMessage({t:"assets"});return n}
+const mapImgs=m=>m?[...(m.palette||[]).map(p=>p.tex),...(m.objects||[]).map(o=>o.img),m.bg&&m.bg.img]:[];
+const scrImgs=()=>[PUB,PRIV].filter(s=>s&&s.mode==="img").map(s=>s.id);
+/* via le immagini che non servono più (per esempio gli sfondi coperti dalla nebbia, rifatti a ogni cambio) */
+async function gc(){const keep=new Set(mapImgs(MAP).concat(scrImgs()).filter(Boolean)),h=await have(),del=[...h].filter(id=>!keep.has(id));if(!del.length)return;
+  await tx("readwrite",s=>{del.forEach(id=>s.delete(id))}).catch(()=>{});del.forEach(id=>h.delete(id))}
+
+/* ---- schede del telefono ---- */
+function setTab(id){document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id===id));
+  document.querySelectorAll("nav button").forEach(b=>{const on=b.dataset.tab===id;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)})}
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)setTab(b.dataset.tab)});
+function frame(pane,src,title){let f=pane.querySelector("iframe");if(!f){f=document.createElement("iframe");f.title=title;pane.appendChild(f)}
+  if(f.dataset.src!==src){f.dataset.src=src;f.src="about:blank";setTimeout(()=>{f.src=src},0)}}
+function showMsg(title,text){const m=$("msg");m.innerHTML=`<b>${esc(title)}</b>${esc(text)}`;m.classList.add("on")}
+const hideMsg=()=>$("msg").classList.remove("on");
+
+/* ---- handout: quello mandato solo a questo telefono ha la precedenza e si può chiudere da qui ---- */
+const effScr=()=>PRIV&&PRIV.mode!=="map"&&!PRIV_X?PRIV:(PUB||{mode:"map"});
+function applyScr(){const s=effScr(),k=JSON.stringify(s);$("priv").style.display=s===PRIV?"block":"none";if(k===LAST_SCR)return;LAST_SCR=k;
+  bc.postMessage({t:"scr",scr:s});if(s.mode!=="map"&&s.mode!=="black")setTab("pMap")}
+$("priv").onclick=()=>{PRIV_X=true;applyScr()};
+
+function renderIni(){const T=TRK||{list:[]},el=$("pIni");
+  const me=u=>META&&META.pg&&u.pc&&u.charId===META.pg.id,act=T.on&&T.turn>=0?T.list[T.turn]:null,mine=!!(act&&me(act));
+  $("iniB").classList.toggle("on",mine);if(mine&&!MY_TURN&&navigator.vibrate)try{navigator.vibrate([120,80,120])}catch(e){}MY_TURN=mine;
+  if(!T.on||!T.list.length){el.innerHTML='<div class="empty">Nessun combattimento in corso.</div>';return}
+  el.innerHTML=`<h2>⚔ Round ${esc(T.round||1)}</h2>`+T.list.map(u=>{const dead=!u.pc&&u.hp!=null&&u.hp<=0,on=u===act;
+    return`<div class="r ${on?"on":""} ${dead?"dead":""} ${me(u)?"me":""}"><span class="ini">${esc(u.init??"—")}</span><span class="nm">${on?"▶ ":""}${dead?"☠ ":""}${esc(u.name)}${me(u)?" <small>(tu)</small>":""}</span><span class="cd">${(u.cond||[]).map(c=>`<span class="ch">${esc(c)}</span>`).join("")}</span></div>`}).join("")}
+
+/* ---- messaggi dal master ---- */
+async function handle(d){switch(d.t){
+  case"meta":{META=d;$("hName").textContent=d.pg?d.pg.name:"Spettatore";$("hSub").textContent=[d.camp,d.mappa].filter(Boolean).join(" · ")||"Antro del Master";
+    document.title=(d.pg?d.pg.name:"Spettatore")+" · Il tavolo";$("tabSheet").style.display=d.pg?"":"none";
+    if(d.pg&&SHEET_PC!==d.pg.id){SHEET_PC=d.pg.id;frame($("pSheet"),"../characters/index.html#lan="+encodeURIComponent(d.pg.id),"Scheda del personaggio")}
+    if(!d.pg&&$("pSheet").classList.contains("on"))setTab("pMap");renderIni();break}
+  case"chars":put(LS.chars,Array.isArray(d.chars)?d.chars:[]);break;
+  case"trk":TRK=d.trk||null;put(LS.trk,TRK||{list:[],turn:-1,round:0});renderIni();break;
+  case"map":{const m=d.map;$("noMap").style.display=m?"none":"";if(!m){MAP=null;const f=$("pMap").querySelector("iframe");if(f)f.style.display="none";break}
+    await fetchImgs(mapImgs(m));MAP=m;put(LS.maps,[m]);
+    const src="../maps/index.html#view="+encodeURIComponent(m.id)+"&lan=1";
+    if(!MAP_SRC){MAP_SRC=src;frame($("pMap"),src,"Mappa")}else bc.postMessage({t:"map",map:m});
+    const f=$("pMap").querySelector("iframe");if(f)f.style.display="";gc();break}
+  case"view":VIEW=d;bc.postMessage(d);break;
+  case"mv":{const o=MAP&&MAP.id===d.id&&(MAP.objects||[]).find(x=>x.id===d.o);if(o){o.x=d.x;o.y=d.y}bc.postMessage(d);break}
+  case"fog":if(MAP&&MAP.id===d.id&&MAP.fog)MAP.fog.shown=d.shown;bc.postMessage(d);break;
+  case"ar":if(MAP&&MAP.id===d.id)MAP.areas=d.areas;bc.postMessage(d);break;
+  case"ping":bc.postMessage(d);break;
+  case"scr":PUB=d.scr||{mode:"map"};await fetchImgs(scrImgs());applyScr();break;
+  case"scrp":PRIV=d.scr||{mode:"map"};PRIV_X=false;await fetchImgs(scrImgs());applyScr();break}}
+
+/* ---- collegamento: si riprova da solo (il telefono si spegne, la Wi-Fi cade, il master riavvia l'app) ---- */
+function setDot(s){const d=$("dot");d.className="dot"+(s===true?" on":s==="wait"?" wait":"");d.title=s===true?"Collegato al tavolo":"Non collegato"}
+function connect(){clearTimeout(RETRY);RETRY=null;if(WS)return;
+  if(!K){setDot(false);showMsg("Il tavolo","Questa pagina si apre inquadrando il QR code del tuo personaggio, che il master mostra nell'app Antro del Master.");return}
+  setDot("wait");let opened=false,ws;
+  try{ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws?k="+encodeURIComponent(K))}catch(e){FAILS++;retry();return}
+  WS=ws;
+  ws.onopen=()=>{opened=true;FAILS=0;TRY=0;setDot(true);hideMsg()};
+  ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(x){return}Q=Q.then(()=>handle(d)).catch(err=>console.warn("Tavolo:",err))};
+  ws.onclose=()=>{if(WS===ws)WS=null;setDot(false);if(!opened)FAILS++;retry()}}
+function retry(){if(FAILS>=3)showMsg("Non riesco a collegarmi al tavolo","Controlla di essere sulla stessa Wi-Fi del master e che il tavolo sia aperto. Se il master ha rigenerato il codice del tuo personaggio, inquadra il QR nuovo.");
+  else if(FAILS>0||!META)showMsg("Collegamento al tavolo…","");
+  if(!RETRY)RETRY=setTimeout(connect,Math.min(10000,1000*2**Math.min(TRY++,4)))}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!WS){TRY=0;connect()}});
+showMsg("Collegamento al tavolo…","");renderIni();connect();
+</script>
+</body>
+</html>

@@ -520,6 +520,12 @@ select,input,textarea,.fld{max-width:100%}
 .hdr-actions .btn.gold .ico{color:#1a1206}
 .hdr-actions input#q{padding-left:30px; background:#1a130b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a89878' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") no-repeat 9px 50%/15px}
 /* <<< COMUNE: stile */
+/* sul telefono, nella pagina del tavolo: solo la scheda, senza comandi che la cambierebbero */
+body.lan .app-header,body.lan .suite-nav,body.lan .sheetbar,body.lan .footer-note,body.lan #homeView,body.lan #wizardView,body.lan .pm-btn,body.lan .cond-tgl{display:none !important}
+body.lan .cond-chip:not(.on){display:none}body.lan .sh-conds{display:block}
+body.lan .pm-head,body.lan #diceBar{display:none !important}
+body.lan .cond-chip,body.lan .pip,body.lan .rollable{pointer-events:none}
+body.lan main{padding-top:6px}
 </style>
 </head>
 <body>
@@ -746,7 +752,7 @@ select,input,textarea,.fld{max-width:100%}
 const SUITE_ROOT="../";
 const STORE={chars:"dnd5e_chars",draft:"dnd5e_draft",lang:"dnd5e_lang",homebrew:"dnd5e_homebrew",npcs:"dnd5e_npcs",
   encSrc:"dnd5e_enc_src",encSaved:"dnd5e_enc_saved",encTrk:"dnd5e_enc_trk",encHb:"dnd5e_enc_hb",
-  diary:"dnd5e_diary",puzzles:"dnd5e_puzzles",profile:"dnd5e_profile",world:"dnd5e_world",maps:"dnd5e_maps",lastBackup:"dnd5e_last_backup",ui:"dnd5e_ui",camps:"dnd5e_camps"};
+  diary:"dnd5e_diary",puzzles:"dnd5e_puzzles",profile:"dnd5e_profile",world:"dnd5e_world",maps:"dnd5e_maps",lastBackup:"dnd5e_last_backup",ui:"dnd5e_ui",camps:"dnd5e_camps",tavolo:"dnd5e_tavolo"};
 const STORE_RAW=["lang","lastBackup"];/* testo semplice, non JSON */
 const DB_SCHEMA=3,DB_SCHEMA_KEY="dnd5e_schema";
 /* chiavi delle versioni precedenti → chiave attuale (migrazione 1→2 e ripristino di backup vecchi) */
@@ -754,8 +760,8 @@ const STORE_LEGACY={enc_src:"dnd5e_enc_src",enc_saved:"dnd5e_enc_saved",enc_trk:
 function dbKey(n){const k=STORE[n];if(!k)throw new Error("Dato di storage sconosciuto: "+n);return k}
 function dbGet(n,d){try{const v=localStorage.getItem(dbKey(n));if(v==null)return d;return STORE_RAW.includes(n)?v:JSON.parse(v)}catch(e){return d}}
 let DB_WARNED=false,DB_LOCK=false;/* DB_LOCK: durante un cambio di campagna nessuna pagina scrive più (vedi campSwitch) */
-/* appDirty: nell'app per Windows programma la copia nella cartella dei dati (common/app-dati.js) */
-function dbSet(n,v){if(DB_LOCK)return true;try{localStorage.setItem(dbKey(n),STORE_RAW.includes(n)?String(v):JSON.stringify(v));if(typeof appDirty==="function")appDirty();return true}
+/* appDirty: nell'app per Windows programma la copia nella cartella dei dati (common/app-dati.js); tavDirty: i telefoni del tavolo (common/tavolo.js) */
+function dbSet(n,v){if(DB_LOCK)return true;try{localStorage.setItem(dbKey(n),STORE_RAW.includes(n)?String(v):JSON.stringify(v));if(typeof appDirty==="function")appDirty();if(typeof tavDirty==="function")tavDirty(n);return true}
   catch(e){if(!DB_WARNED){DB_WARNED=true;uiAlert("⚠ Spazio di salvataggio del browser pieno: le ultime modifiche non sono state salvate.\n\nFai un 🗄 Backup suite e libera spazio, per esempio eliminando elementi salvati che non usi più.")}return false}}
 function dbDel(n){if(DB_LOCK)return;try{localStorage.removeItem(dbKey(n));if(typeof appDirty==="function")appDirty()}catch(e){}}
 function dbSchema(){const v=parseInt(localStorage.getItem(DB_SCHEMA_KEY),10);return v>0?v:1}
@@ -764,7 +770,9 @@ function dbSchema(){const v=parseInt(localStorage.getItem(DB_SCHEMA_KEY),10);ret
    chiave dnd5e_camp_<id> che contiene i valori grezzi delle sue chiavi. Cambiare campagna scambia i due gruppi (campSwitch).
    Sono comuni a tutte le campagne: lingua, contenuti homebrew, fonti scelte, preferenze dell'interfaccia, data dell'ultimo
    backup e libreria immagini. Il registro dnd5e_camps è {cur:<id>, list:[{id,name,created}]}. */
-const CAMP_DATA=["chars","draft","npcs","encSaved","encTrk","diary","puzzles","profile","world","maps"];
+const CAMP_DATA=["chars","draft","npcs","encSaved","encTrk","diary","puzzles","profile","world","maps","tavolo"];
+/* non escono con «Esporta questa campagna»: i codici del tavolo sui telefoni restano su questo PC */
+const CAMP_LOCAL=["tavolo"];
 const CAMP_PARK="dnd5e_camp_",CAMP_NAME_DEF="La mia campagna";
 const campName=v=>String(v??"").replace(/[<>]/g,"").replace(/\s+/g," ").trim().slice(0,40);
 function campReg(){let r=null;try{r=JSON.parse(localStorage.getItem(STORE.camps))}catch(e){}
@@ -4300,7 +4308,7 @@ function buildSheet(){
   // combattimento
   const hpMax=hpOf(f),P=PLAY?play():null;
   if(P&&(P.hp==null||P.hp>hpMax))P.hp=P.hp==null?hpMax:hpMax;
-  if(PLAY)h+=`<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
+  if(PLAY)h+=`<div class="pm-head" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
     <span style="font-family:var(--font-display);color:#8b2e2e;font-weight:bold;font-size:.85rem">🎲 MODALITÀ GIOCO</span>
     <span class="pm-btn" onclick="shortRest()">⏸ Riposo breve</span>
     <span class="pm-btn" onclick="longRest()">🌙 Riposo lungo</span>
@@ -4620,7 +4628,7 @@ function campParkedMaps(){const out=[];campReg().list.forEach(c=>{try{const o=JS
 function campAssetIds(mapsRaw){const s=new Set();try{(JSON.parse(mapsRaw)||[]).forEach(m=>{if(!m)return;(m.palette||[]).forEach(p=>p&&p.tex&&s.add(p.tex));(m.objects||[]).forEach(o=>o&&o.img&&s.add(o.img));if(m.bg&&m.bg.img)s.add(m.bg.img)})}catch(e){}return[...s]}
 async function campExport(){hmCloseAll();try{window.dispatchEvent(new Event("beforeunload"))}catch(e){}
   const c=campCur(),data={type:"dnd5e_campaign",ver:1,schema:DB_SCHEMA,name:c.name,date:new Date().toISOString(),store:{}};
-  CAMP_DATA.forEach(n=>{const v=localStorage.getItem(STORE[n]);if(v!=null)data.store[STORE[n]]=v});
+  CAMP_DATA.filter(n=>!CAMP_LOCAL.includes(n)).forEach(n=>{const v=localStorage.getItem(STORE[n]);if(v!=null)data.store[STORE[n]]=v});
   if(!Object.keys(data.store).length){uiAlert("In questa campagna non c'è ancora nulla da esportare.");return}
   const ids=campAssetIds(data.store[STORE.maps]||"[]");if(ids.length){try{const a=await assetsForExport(ids);if(a.length)data.assets=a}catch(e){}}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
@@ -4632,7 +4640,7 @@ async function campImportData(d){
   if(d&&d.type==="dnd5e_suite_backup"){uiAlert("Questo file è un backup dell'intera suite, non una singola campagna.\nPer usarlo scegli «Ripristina backup» dal menu Dati.");return}
   if(!d||d.type!=="dnd5e_campaign"||!d.store||typeof d.store!=="object"){uiAlert("File non valido: non è una campagna esportata dalla suite.");return}
   if((parseInt(d.schema,10)||1)>DB_SCHEMA){uiAlert("Questa campagna è stata esportata da una versione più recente della suite.\n\nAggiorna la pagina (o la suite) e riprova.");return}
-  const keys=CAMP_DATA.map(n=>STORE[n]).filter(k=>typeof d.store[k]==="string");if(!keys.length){uiAlert("Il file non contiene dati di una campagna.");return}
+  const keys=CAMP_DATA.filter(n=>!CAMP_LOCAL.includes(n)).map(n=>STORE[n]).filter(k=>typeof d.store[k]==="string");if(!keys.length){uiAlert("Il file non contiene dati di una campagna.");return}
   const r=campReg(),base=campName(d.name)||"Campagna importata";let name=base,k=1;while(r.list.some(c=>c.name===name))name=base+" ("+(++k)+")";
   const nImg=Array.isArray(d.assets)?d.assets.length:0;
   const ans=await uiDialog({title:"⬆ Importare la campagna?",text:`«${name}» verrà aggiunta come nuova campagna: quelle che hai già non vengono toccate.`+(nImg?`\n\nLe ${nImg} immagini del file verranno aggiunte alla libreria.`:""),
@@ -5068,6 +5076,206 @@ async function appUpdInit(){if(!IN_APP||!window.__TAURI_INTERNALS__.invoke)retur
   if(uiPrefGet("appUpdLast","")===new Date().toISOString().slice(0,10))return;
   setTimeout(()=>appUpdCheck(false),4000)}
 if(IN_APP){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",appUpdInit);else setTimeout(appUpdInit,0)}
+/* ================= APP PER WINDOWS: IL TAVOLO SUI TELEFONI (uguale in tutti i tool) =================
+   Solo nell'app. I giocatori seguono la partita dal proprio telefono, in sola lettura: l'app fa da server sulla rete di casa
+   (src-tauri/src/tavolo.rs) e il telefono apre tavolo/index.html. Ogni PG ha il suo QR, con un codice che resta valido tra
+   una sessione e l'altra finché il master non lo rigenera; c'è anche un QR «spettatore» (mappa e iniziativa, senza scheda).
+   - Cosa riceve un telefono lo decide questa pagina, prima dell'invio: la mappa senza note, elementi nascosti e tutto ciò che
+     sta sotto la nebbia (anche nell'immagine di sfondo, coperta di nero); il tracker senza combattenti nascosti né PF dei mostri;
+     la scheda completa solo del proprio PG. Al telefono non arriva nulla di riservato.
+   - Di default tutti vedono la mappa della TV (l'ultima aperta nelle Mappe); con «Mappe separate» ogni PG può averne una sua.
+   - Una sola finestra dell'app fa il lavoro (Web Locks): legge i dati dallo storage e ascolta la vista giocatori delle Mappe
+     sul canale "dnd5e-maps" (spostamenti, nebbia, indicazioni, schermo nero, handout, anche quelli per un solo giocatore). */
+const TAV_SP="spett",TAV_OBJ_VIS={token:"all",poi:"dm",prop:"all",trap:"dm",treasure:"dm",door:"all",note:"dm"};
+const TAV={on:false,lead:false,info:null,keysS:"",live:{},last:{},rm:{},objs:{},bgm:{},imgR:{},imgs:new Set(),scr:null,scrp:{},t:null,poll:null,busy:false,again:false};
+let TAV_BC=null,TAV_BC2=null;
+function tavCfg(){const o=dbGet("tavolo",null)||{};
+  return{tok:o.tok&&typeof o.tok==="object"?o.tok:{},sep:!!o.sep,map:o.map&&typeof o.map==="object"?o.map:{},tv:typeof o.tv==="string"?o.tv:""}}
+function tavNewTok(){const a=new Uint8Array(18);crypto.getRandomValues(a);return btoa(String.fromCharCode.apply(null,a)).replace(/\+/g,"-").replace(/\//g,"_")}
+const tavPcs=()=>{const a=dbGet("chars",[]);return(Array.isArray(a)?a:[]).filter(c=>c&&/^[\w-]+$/.test(c.id||""))};
+const tavPcName=c=>(c.st&&c.st.name)||c.name||"PG";
+const tavRoles=()=>tavPcs().map(c=>c.id).concat(TAV_SP);
+/* codici di tutti i ruoli, creati la prima volta che servono: {codice: ruolo} */
+function tavKeys(){const c=tavCfg();let ch=false;
+  tavRoles().forEach(r=>{if(typeof c.tok[r]!=="string"||c.tok[r].length<20){c.tok[r]=tavNewTok();ch=true}});if(ch)dbSet("tavolo",c);
+  const k={};tavRoles().forEach(r=>{k[c.tok[r]]=r});return k}
+/* ---- cosa vede ciascuno ---- */
+function tavMaps(){const a=dbGet("maps",[]);return(Array.isArray(a)?a:[]).filter(m=>m&&m.id&&m.grid)}
+const tavMapGet=id=>TAV.live[id]||tavMaps().find(m=>m.id===id)||null;
+function tavTv(c){const all=tavMaps();if(c.tv&&(TAV.live[c.tv]||all.some(m=>m.id===c.tv)))return c.tv;
+  const s=all.slice().sort((a,b)=>String(b.updated||"").localeCompare(String(a.updated||"")))[0];return s?s.id:""}
+const tavRoleMap=(c,r)=>r!==TAV_SP&&c.sep&&c.map[r]&&tavMapGet(c.map[r])?c.map[r]:tavTv(c);
+function tavNames(){const a=n=>{const v=dbGet(n,[]);return Array.isArray(v)?v:[]},pc={},npc={},hb={};
+  a("chars").forEach(c=>{if(c&&c.id)pc[c.id]=tavPcName(c)});a("npcs").forEach(n=>{if(n&&n.id)npc[n.id]=n.name||""});a("encHb").forEach(m=>{if(m&&m.id)hb[m.id]=m.it||m.n||""});return{pc,npc,hb}}
+const tavShownFn=m=>{const f=m.fog&&m.fog.on?m.fog.shown||[]:null;return(x,y)=>!f||(f[y]||"")[x]==="1"};
+/* la mappa per i giocatori: niente note, niente elementi nascosti o sotto la nebbia, terreno coperto azzerato; nomi già decisi */
+function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Object.assign({pcHp:true,names:"all"},m.players||{});
+  const vis=o=>o.vis==="dm"||o.vis==="all"?o.vis:o.secret?"dm":(TAV_OBJ_VIS[o.type]||"dm");
+  const seen=o=>{const s=Math.max(1,Math.min(4,o.size|0||1));for(let j=0;j<s;j++)for(let i=0;i<s;i++)if(shown(o.x+i,o.y+j))return true;return false};
+  const name=o=>{if(o.alias)return o.alias;const r=o.ref||{};return(r.t==="pc"?N.pc[r.id]:r.t==="npc"?N.npc[r.id]:r.t==="hb"?N.hb[r.id]:"")||o.label||""};
+  const lbl=o=>{const n=name(o);if(!n)return"";if(o.type!=="token")return n;if(pl.names==="none")return"";if(pl.names==="pc")return o.ref&&o.ref.t==="pc"?n:"";return n};
+  const objects=(Array.isArray(m.objects)?m.objects:[]).filter(o=>o&&o.type!=="note"&&vis(o)==="all"&&seen(o)).map(o=>{const l=lbl(o),r={id:o.id,type:o.type,x:o.x,y:o.y,size:o.size,icon:o.icon,label:l};
+    if(l)r.alias=l;if(o.img)r.img=o.img;if(o.trk)r.trk=o.trk;if(o.own)r.own=o.own;if(o.ref&&o.ref.t==="pc"&&o.ref.id)r.ref={t:"pc",id:o.ref.id};r.vis="all";return r});
+  const terrain=(m.terrain||[]).slice(0,h).map((row,y)=>{let s="";for(let x=0;x<w;x++)s+=shown(x,y)?(row[x]||"0"):"0";return s});
+  const areas=(Array.isArray(m.areas)?m.areas:[]).filter(a=>a&&a.vis!=="dm"&&shown(Math.floor(a.x),Math.floor(a.y))).map(a=>{const c=Object.assign({},a);delete c.fx;return c});
+  return{id:m.id,v:m.v,name:m.name,grid:m.grid,palette:m.palette,terrain,objects,areas,fog:{on:!!(m.fog&&m.fog.on),shown:(m.fog&&m.fog.shown)||[]},notes:"",
+    created:m.created,updated:m.updated,players:Object.assign({},pl,{init:false})}}
+/* tracker: solo le righe visibili; dei mostri solo se sono a terra; i PF dei PG se la mappa li mostra (il proprio sempre) */
+function tavTrk(r,pl){const t=dbGet("encTrk",null);if(!t||!Array.isArray(t.list))return{list:[],turn:-1,round:0,fx:[],on:false};
+  const rows=t.list.filter(u=>u&&u.id&&visOf("trk",u)==="all"),act=t.list[t.turn];
+  const list=rows.map(u=>{const o={id:u.id,name:String(u.name||""),pc:!!u.pc,init:u.init??null,cond:Array.isArray(u.cond)?u.cond.map(String):[]};
+    if(u.pc){o.charId=u.charId;if(pl.pcHp!==false||u.charId===r){o.hp=u.hp;o.hpMax=u.hpMax;o.thp=u.thp||0}}
+    else o.hp=u.hp==null?null:u.hp<=0?0:1;return o});
+  return{list,turn:act?rows.indexOf(act):-1,round:+t.round||0,fx:[],on:t.turn>=0}}
+function tavChars(r,pl){return tavPcs().map(c=>{if(c.id===r)return{id:c.id,name:c.name,info:c.info,ts:c.ts,syncTs:c.syncTs,data:c.data,st:c.st};
+  const s=c.st||{},st={name:tavPcName(c)};if(pl.pcHp!==false){st.hpM=s.hpM;st.hpC=s.hpC}return{id:c.id,name:c.name,st}})}
+/* ---- immagini: lo sfondo coperto dove c'è nebbia (nuova immagine a ogni cambio, dopo una breve attesa) ---- */
+function tavBg(m){const b=m.bg;if(!b||!b.img)return null;if(!(m.fog&&m.fog.on))return b.img;
+  const key=[b.img,b.x,b.y,b.wc,(m.fog.shown||[]).join("")].join("|"),S=TAV.bgm[m.id]||(TAV.bgm[m.id]={n:0});
+  if(S.key!==key&&S.pend!==key){S.pend=key;clearTimeout(S.t);S.t=setTimeout(()=>tavBgMake(m.id),S.id?400:0)}
+  return S.key&&S.img===b.img?S.id:null}
+async function tavMask(m){const b=m.bg,a=await assetGet(b.img).catch(()=>null);if(!a||!a.blob)return null;
+  const bmp=await createImageBitmap(a.blob),cv=document.createElement("canvas");cv.width=bmp.width;cv.height=bmp.height;
+  const x=cv.getContext("2d");x.drawImage(bmp,0,0);x.fillStyle="#000";const s=bmp.width/b.wc,f=m.fog.shown||[],W=cv.width,H=cv.height;
+  const gx0=-b.x*s,gy0=-b.y*s,gx1=(m.grid.w-b.x)*s,gy1=(m.grid.h-b.y)*s;
+  /* fuori dalla griglia non si vede nulla; dentro, nero sulle caselle coperte (con un pixel in più per non lasciare righe) */
+  x.fillRect(0,0,W,Math.max(0,gy0));x.fillRect(0,gy1,W,H);x.fillRect(0,0,Math.max(0,gx0),H);x.fillRect(gx1,0,W,H);
+  for(let y=0;y<m.grid.h;y++){const row=f[y]||"";for(let c=0;c<m.grid.w;c++)if(row[c]!=="1"){const px=gx0+c*s,py=gy0+y*s;
+    if(px+s<0||py+s<0||px>W||py>H)continue;x.fillRect(Math.floor(px)-1,Math.floor(py)-1,Math.ceil(s)+2,Math.ceil(s)+2)}}
+  return new Promise(res=>cv.toBlob(res,"image/jpeg",.85))}
+async function tavBgMake(mid){const S=TAV.bgm[mid],m=tavMapGet(mid);if(!S||!m||!m.bg||!m.fog||!m.fog.on||!TAV.on){if(S)S.pend=null;return}
+  const key=[m.bg.img,m.bg.x,m.bg.y,m.bg.wc,(m.fog.shown||[]).join("")].join("|");
+  try{const blob=await tavMask(m);if(!blob)throw new Error("immagine di sfondo non trovata");
+    const u=await blobToDataUrl(blob),id="lanbg_"+mid+"_"+(++S.n),old=S.id,roles=tavRoles();
+    await appInvoke("tavolo_img",{id,mime:"image/jpeg",b64:u.slice(u.indexOf(",")+1),ruoli:roles});TAV.imgs.add(id);TAV.imgR[id]=new Set(roles);
+    if(old){appInvoke("tavolo_img_elimina",{ids:[old]}).catch(()=>{});TAV.imgs.delete(old);delete TAV.imgR[old]}
+    Object.assign(S,{key,id,img:m.bg.img})}
+  catch(e){console.warn("Tavolo, sfondo:",e);S.key=key}
+  if(S.pend===key)S.pend=null;tavSoon()}
+/* mette a disposizione le immagini per i ruoli che le vedono (un ruolo che ha visto un'immagine continua a poterla scaricare) */
+async function tavGrant(g){for(const id in g){const want=g[id],have=TAV.imgR[id];if(have&&[...want].every(r=>have.has(r)))continue;
+  const roles=[...new Set([...(have||[]),...want])];
+  if(TAV.imgs.has(id))await appInvoke("tavolo_img",{id,mime:"",b64:"",ruoli:roles});
+  else{if(id.indexOf("lanbg_")===0)continue;const a=await assetGet(id).catch(()=>null);if(!a||!a.blob)continue;const u=await blobToDataUrl(a.blob);
+    await appInvoke("tavolo_img",{id,mime:a.mime||a.blob.type,b64:u.slice(u.indexOf(",")+1),ruoli:roles});TAV.imgs.add(id)}
+  TAV.imgR[id]=new Set(roles)}}
+/* ---- invio: per ogni ruolo e tipo parte solo ciò che è cambiato; ruoli con lo stesso contenuto in un'unica chiamata ---- */
+function tavSoon(ms){clearTimeout(TAV.t);TAV.t=setTimeout(tavPublish,ms==null?150:ms)}
+async function tavPublish(){if(!TAV.lead||!TAV.on)return;if(TAV.busy){TAV.again=true;return}TAV.busy=true;
+  try{const keys=tavKeys(),ks=JSON.stringify(keys);if(ks!==TAV.keysS){TAV.info=await appInvoke("tavolo_avvia",{chiavi:keys});TAV.keysS=ks}
+    const c=tavCfg(),N=tavNames(),roles=tavRoles(),pcs=tavPcs(),camp=(typeof campCur==="function"&&campCur()||{}).name||"",byMap={},out=[],grant={};
+    const give=(id,rs)=>{if(!id)return;const s=grant[id]||(grant[id]=new Set());rs.forEach(r=>s.add(r))};
+    TAV.rm={};roles.forEach(r=>{const id=tavRoleMap(c,r);TAV.rm[r]=id;(byMap[id]=byMap[id]||[]).push(r)});
+    for(const id in byMap){const rs=byMap[id],m=id?tavMapGet(id):null;let fm=null,pl={pcHp:true};
+      if(m){fm=tavMapFor(m,N);pl=fm.players;const bg=tavBg(m);if(bg){fm.bg=Object.assign({},m.bg,{img:bg});give(bg,rs)}
+        (fm.palette||[]).forEach(p=>give(p.tex,rs));fm.objects.forEach(o=>give(o.img,rs));TAV.objs[id]=new Set(fm.objects.map(o=>o.id))}
+      rs.forEach(r=>{const pc=pcs.find(x=>x.id===r);
+        out.push([r,"meta",{t:"meta",ruolo:r,pg:pc?{id:pc.id,name:tavPcName(pc)}:null,camp,mappa:m?m.name:"",sep:c.sep}]);
+        out.push([r,"chars",{t:"chars",chars:tavChars(r,pl)}]);out.push([r,"trk",{t:"trk",trk:tavTrk(r,pl)}]);out.push([r,"map",{t:"map",map:fm}])})}
+    if(TAV.scr){roles.forEach(r=>out.push([r,"scr",{t:"scr",scr:TAV.scr}]));if(TAV.scr.mode==="img")give(TAV.scr.id,roles)}
+    Object.keys(TAV.scrp).forEach(r=>{if(!roles.includes(r))return;const s=TAV.scrp[r];out.push([r,"scrp",{t:"scrp",scr:s}]);if(s.mode==="img")give(s.id,[r])});
+    await tavGrant(grant);
+    const groups={};out.forEach(([r,t,o])=>{const s=JSON.stringify(o),k=r+"|"+t;if(TAV.last[k]===s)return;TAV.last[k]=s;const g=t+"\n"+s;(groups[g]=groups[g]||{t,s,r:[]}).r.push(r)});
+    for(const g of Object.values(groups))await appInvoke("tavolo_invia",{ruoli:g.r,tipo:g.t,dati:g.s,tieni:true})}
+  catch(e){console.warn("Tavolo:",e)}
+  finally{TAV.busy=false;if(TAV.again){TAV.again=false;tavSoon()}}}
+/* messaggi della vista giocatori delle Mappe: quelli dei gesti vanno subito a chi guarda quella mappa */
+function tavFwd(mid,msg,tieni,ok){const rs=Object.keys(TAV.rm).filter(r=>TAV.rm[r]===mid&&(!ok||ok(r)));if(!rs.length)return;
+  appInvoke("tavolo_invia",{ruoli:rs,tipo:msg.t,dati:JSON.stringify(msg),tieni:!!tieni}).catch(()=>{})}
+function tavMsg(d){if(!d||typeof d!=="object"||!TAV.lead)return;
+  if(d.t==="map"&&d.map&&d.map.id){TAV.live[d.map.id]=d.map;const c=tavCfg();if(c.tv!==d.map.id){c.tv=d.map.id;dbSet("tavolo",c)}if(TAV.on)tavSoon();return}
+  if(!TAV.on)return;
+  if(d.t==="mv"){const m=TAV.live[d.id],o=m&&(m.objects||[]).find(x=>x.id===d.o);if(o){o.x=d.x;o.y=d.y}const s=TAV.objs[d.id];if(s&&s.has(d.o))tavFwd(d.id,{t:"mv",id:d.id,o:d.o,x:d.x,y:d.y})}
+  else if(d.t==="fog"&&Array.isArray(d.shown)){const m=TAV.live[d.id];if(m&&m.fog)m.fog.shown=d.shown;tavFwd(d.id,{t:"fog",id:d.id,shown:d.shown})}
+  else if(d.t==="ar"&&Array.isArray(d.areas)){const m=TAV.live[d.id],shown=m?tavShownFn(m):()=>true;
+    tavFwd(d.id,{t:"ar",id:d.id,areas:d.areas.filter(a=>a&&a.vis!=="dm"&&shown(Math.floor(a.x),Math.floor(a.y))).map(a=>{const c=Object.assign({},a);delete c.fx;return c})})}
+  else if(d.t==="ping")tavFwd(d.id,{t:"ping",id:d.id,x:+d.x,y:+d.y})
+  else if(d.t==="view")tavFwd(d.id,d.auto?{t:"view",id:d.id,auto:true}:{t:"view",id:d.id,x:+d.x,y:+d.y,w:+d.w,h:+d.h},true)
+  else if(d.t==="scr"&&d.scr){TAV.scr=d.scr;tavSoon(0)}
+  else if(d.t==="scrp"&&d.scr){if(d.to==="all")tavRoles().forEach(r=>{TAV.scrp[r]={mode:"map"}});else(Array.isArray(d.to)?d.to:[]).forEach(r=>{TAV.scrp[r]=d.scr});tavSoon(0)}}
+/* la finestra che fa il lavoro controlla ogni pochi secondi se il tavolo è aperto */
+async function tavPoll(){clearTimeout(TAV.poll);if(!TAV.lead)return;let s=null;try{s=await appInvoke("tavolo_stato")}catch(e){}
+  const on=!!(s&&s.attivo);TAV.info=s;
+  if(on&&!TAV.on){TAV.on=true;Object.assign(TAV,{last:{},keysS:"",imgR:{},bgm:{},imgs:new Set((s.imgs||[]).filter(i=>i.indexOf("lanbg_")!==0))});
+    const old=(s.imgs||[]).filter(i=>i.indexOf("lanbg_")===0);if(old.length)appInvoke("tavolo_img_elimina",{ids:old}).catch(()=>{});tavSoon(0)}
+  else if(!on)TAV.on=false;
+  TAV.poll=setTimeout(tavPoll,4000)}
+function tavDirty(n){if(TAV.lead&&TAV.on&&["chars","maps","encTrk","tavolo","npcs","encHb"].includes(n))tavSoon()}
+/* ---- pannello «Il tavolo sui telefoni» ---- */
+let TAV_QR={},TAV_UI=null;
+function tavCss(){if(document.getElementById("tavCss"))return;const st=document.createElement("style");st.id="tavCss";st.textContent=`
+.tav-ov{position:fixed;inset:0;z-index:300;background:rgba(10,7,4,.78);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;padding:24px 14px;overflow:auto}
+.tav-box{background:linear-gradient(160deg,#2a2013,#1c150c);border:1px solid var(--gold,#c9a227);border-radius:14px;max-width:980px;width:100%;padding:18px 20px;color:#ece2d0;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.tav-box h3{font-family:var(--font-display,Georgia);color:#eccb62;margin:0 0 6px;letter-spacing:1.5px}
+.tav-box p{margin:6px 0;color:#cbbd9f;font-size:.9rem}.tav-st{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;padding:10px;border:1px solid #4a3826;border-radius:10px;background:#171008}
+.tav-st b{color:#eccb62}.tav-st select{max-width:200px}.tav-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#6b5a45;margin-right:6px;vertical-align:middle}.tav-dot.on{background:#5fbf6a;box-shadow:0 0 6px #5fbf6a}
+.tav-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:10px}
+.tav-card{border:1px solid #4a3826;border-radius:12px;padding:10px;background:#211810;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+.tav-card h4{margin:0;font-family:var(--font-display,Georgia);color:#eccb62;font-size:1rem}.tav-card small{color:#a89878}
+.tav-qr{background:#fff;border-radius:8px;padding:4px;width:170px;height:170px;cursor:zoom-in}.tav-qr svg{width:100%;height:100%;display:block}
+.tav-qr.big{position:fixed;inset:0;margin:auto;width:min(86vw,86vh);height:min(86vw,86vh);z-index:310;cursor:zoom-out;box-shadow:0 0 0 100vmax rgba(0,0,0,.85)}
+.tav-off{width:170px;height:170px;border:1px dashed #4a3826;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#6b5a45;font-size:.8rem;padding:10px}
+.tav-card select{width:100%}.tav-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.tav-sep{display:flex;gap:8px;align-items:center;margin:8px 0}`;document.head.appendChild(st)}
+async function tavQr(url){if(!TAV_QR[url])TAV_QR[url]=await appInvoke("tavolo_qr",{testo:url});return TAV_QR[url]}
+function tavOpen(){if(!IN_APP)return;if(typeof hmCloseAll==="function")hmCloseAll();tavCss();tavKeys();
+  const old=document.getElementById("tavOv");if(old)old.remove();
+  const ov=document.createElement("div");ov.className="tav-ov";ov.id="tavOv";ov.innerHTML=`<div class="tav-box" role="dialog" aria-modal="true" aria-labelledby="tavT"><div id="tavBody">…</div>
+    <div class="tav-btns"><button type="button" class="btn" data-x="1">Chiudi la finestra</button></div></div>`;
+  document.body.appendChild(ov);TAV_UI={ov,ip:"",s:null,sig:""};
+  const close=()=>{clearInterval(TAV_UI&&TAV_UI.iv);ov.remove();TAV_UI=null;document.removeEventListener("keydown",key,true)};
+  const key=e=>{if(e.key!=="Escape")return;e.preventDefault();e.stopPropagation();const big=ov.querySelector(".tav-qr.big");if(big)big.classList.remove("big");else close()};
+  document.addEventListener("keydown",key,true);
+  ov.addEventListener("mousedown",e=>{if(e.target===ov)close()});
+  ov.addEventListener("click",async e=>{const q=e.target.closest(".tav-qr");if(q){q.classList.toggle("big");return}
+    const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.x){close();return}
+    if(b.dataset.a==="on"){b.disabled=true;try{await appInvoke("tavolo_avvia",{chiavi:tavKeys()})}catch(err){b.disabled=false;uiAlert(String(err).slice(0,300),{title:"⚠ Il tavolo non si è aperto"});return}
+      if(TAV_BC2)TAV_BC2.postMessage({t:"on"});tavPoll();tavRefresh(true);return}
+    if(b.dataset.a==="off"){await appInvoke("tavolo_ferma").catch(()=>{});if(TAV_BC2)TAV_BC2.postMessage({t:"on"});tavPoll();tavRefresh(true);uiNote("📱 Tavolo chiuso: i telefoni non ricevono più nulla");return}
+    if(b.dataset.regen){const r=b.dataset.regen,nm=r===TAV_SP?"lo spettatore":"«"+(b.dataset.n||"")+"»";
+      if(!await uiConfirm(`Il QR attuale di ${nm} smetterà di funzionare e il dispositivo collegato verrà scollegato. Serve un QR nuovo.`,{title:"↻ Rigenerare il codice?",yes:"Rigenera"}))return;
+      const c=tavCfg();c.tok[r]=tavNewTok();dbSet("tavolo",c);await tavRekey();tavRefresh(true);uiNote("↻ Nuovo codice per "+nm)}});
+  ov.addEventListener("change",async e=>{const t=e.target;
+    if(t.id==="tavSep"){const c=tavCfg();c.sep=t.checked;dbSet("tavolo",c);tavRefresh(true)}
+    else if(t.id==="tavIp"){TAV_UI.ip=t.value;tavRefresh(true)}
+    else if(t.dataset.map){const c=tavCfg();if(t.value)c.map[t.dataset.map]=t.value;else delete c.map[t.dataset.map];dbSet("tavolo",c)}});
+  tavRefresh(true);TAV_UI.iv=setInterval(()=>tavRefresh(false),2000);
+  setTimeout(()=>{const f=ov.querySelector("button[data-a]");if(f)f.focus()},30)}
+/* nuovi codici al server subito, senza aspettare la finestra che fa il lavoro */
+async function tavRekey(){try{const s=await appInvoke("tavolo_stato");if(s&&s.attivo)await appInvoke("tavolo_avvia",{chiavi:tavKeys()})}catch(e){}}
+async function tavRefresh(full){if(!TAV_UI)return;let s=null;try{s=await appInvoke("tavolo_stato")}catch(e){}if(!TAV_UI)return;s=s||{attivo:false,ips:[]};
+  const sig=JSON.stringify([s.attivo,s.porta,s.ips,TAV_UI.ip]);
+  if(!full&&sig===TAV_UI.sig){/* solo i pallini dei dispositivi collegati */
+    TAV_UI.ov.querySelectorAll("[data-dot]").forEach(el=>{const n=(s.collegati||{})[el.dataset.dot]||0;el.querySelector(".tav-dot").classList.toggle("on",n>0);
+      el.querySelector("span:last-child").textContent=n?(n===1?"collegato":n+" dispositivi collegati"):"non collegato"});return}
+  TAV_UI.sig=sig;const c=tavCfg(),ips=s.ips||[];if(!ips.includes(TAV_UI.ip))TAV_UI.ip=ips[0]||"";
+  const base=s.attivo&&TAV_UI.ip?`http://${TAV_UI.ip}:${s.porta}/tavolo/?k=`:"",maps=tavMaps(),pcs=tavPcs();
+  const card=(r,name,sub)=>{const n=(s.collegati||{})[r]||0,mapSel=c.sep&&r!==TAV_SP?`<select data-map="${uiEsc(r)}" aria-label="Mappa di ${uiEsc(name)}"><option value="">Segue la TV</option>${maps.map(m=>`<option value="${uiEsc(m.id)}" ${c.map[r]===m.id?"selected":""}>${uiEsc(m.name||"Mappa")}</option>`).join("")}</select>`:"";
+    return`<div class="tav-card"><h4>${uiEsc(name)}</h4><small>${sub}</small>${base?`<div class="tav-qr" data-qr="${uiEsc(base+encodeURIComponent(c.tok[r]||""))}" title="Clicca per ingrandire"></div>`:`<div class="tav-off">Apri il tavolo per vedere il QR</div>`}
+      <small data-dot="${uiEsc(r)}"><span class="tav-dot ${n?"on":""}"></span><span>${n?(n===1?"collegato":n+" dispositivi collegati"):"non collegato"}</span></small>${mapSel}
+      <button type="button" class="btn small" data-regen="${uiEsc(r)}" data-n="${uiEsc(name)}" title="Il QR attuale smette di funzionare (per esempio se un giocatore lascia il gruppo)">↻ Rigenera il codice</button></div>`};
+  TAV_UI.ov.querySelector("#tavBody").innerHTML=`<h3 id="tavT">📱 Il tavolo sui telefoni</h3>
+    <p>I giocatori inquadrano il QR del proprio personaggio e seguono la partita dal telefono o dal tablet, in sola lettura: la mappa come sulla TV, l'ordine di iniziativa e la propria scheda. Il QR resta valido anche le volte successive, finché non lo rigeneri.</p>
+    <div class="tav-st">${s.attivo?`<span><span class="tav-dot on"></span><b>Tavolo aperto</b> su</span>${ips.length>1?`<select id="tavIp" aria-label="Indirizzo del PC sulla rete">${ips.map(i=>`<option ${i===TAV_UI.ip?"selected":""}>${uiEsc(i)}</option>`).join("")}</select>`:`<b>${uiEsc(TAV_UI.ip||"—")}</b>`}<span>porta ${uiEsc(s.porta)}</span>
+      <button type="button" class="btn danger" data-a="off" style="margin-left:auto">⏹ Chiudi il tavolo</button>`
+      :`<span><span class="tav-dot"></span><b>Tavolo chiuso</b></span><button type="button" class="btn gold" data-a="on" style="margin-left:auto">📱 Apri il tavolo ai telefoni</button>`}</div>
+    ${s.attivo&&s.porta!==7337?`<p>⚠ La porta 7337 è occupata da un altro programma: il tavolo usa la ${uiEsc(s.porta)}, quindi chi si era già collegato deve inquadrare di nuovo il QR.</p>`:""}
+    ${s.attivo&&!ips.length?`<p>⚠ Il PC non sembra collegato a una rete: i telefoni devono essere sulla stessa Wi-Fi.</p>`:""}
+    <label class="tav-sep"><input type="checkbox" id="tavSep" ${c.sep?"checked":""}> Mappe separate: scegli per ogni PG quale mappa vede (altrimenti tutti seguono la TV)</label>
+    <div class="tav-grid">${pcs.map(p=>card(p.id,tavPcName(p),uiEsc(p.info||"Personaggio"))).join("")}${card(TAV_SP,"Spettatore","Mappa e iniziativa, senza scheda")}</div>
+    ${pcs.length?"":`<p>In questa campagna non ci sono ancora PG: si creano nelle Schede PG.</p>`}
+    <p style="font-size:.8rem">Telefoni e PC devono essere sulla stessa rete Wi-Fi. La prima volta Windows chiede se consentire l'app nel firewall: va consentita sulle <b>reti private</b>. Il tavolo si chiude da qui o chiudendo l'app; se l'indirizzo del PC cambia, i QR vanno inquadrati di nuovo.</p>`;
+  for(const el of TAV_UI.ov.querySelectorAll("[data-qr]")){try{el.innerHTML=await tavQr(el.dataset.qr)}catch(e){el.textContent="QR non disponibile"}}}
+function tavMenu(){const m=document.querySelector("#snData .hmenu-list");if(!m||!IN_APP)return;let b=document.getElementById("snTavolo");
+  if(!b){b=document.createElement("div");b.id="snTavolo";const up=document.getElementById("snAppUpd")||document.getElementById("snAppDir");m.insertBefore(b,up?up.nextSibling:m.firstChild)}
+  b.innerHTML=`<button class="mi-it" role="menuitem" onclick="tavOpen()">📱 Il tavolo sui telefoni</button><div class="mi-sep"></div>`}
+function tavInit(){if(!IN_APP||!window.__TAURI_INTERNALS__||!window.__TAURI_INTERNALS__.invoke)return;tavMenu();setTimeout(tavMenu,800);
+  try{TAV_BC=new BroadcastChannel("dnd5e-maps");TAV_BC.addEventListener("message",e=>tavMsg(e.data))}catch(e){}
+  try{TAV_BC2=new BroadcastChannel("antro-tavolo");TAV_BC2.addEventListener("message",()=>tavPoll())}catch(e){}
+  window.addEventListener("storage",e=>{const n=Object.keys(STORE).find(k=>STORE[k]===e.key);if(n)tavDirty(n)});
+  if(navigator.locks&&navigator.locks.request)navigator.locks.request("antro-tavolo",()=>{TAV.lead=true;tavPoll();return new Promise(()=>{})}).catch(()=>{});
+  else{TAV.lead=true;tavPoll()}}
+if(IN_APP){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tavInit);else setTimeout(tavInit,0)}
 /* <<< COMUNE: interfaccia */
 applyHB();
 srcBadge();
@@ -5105,7 +5313,19 @@ function checkLvupHash(){const m=/^#lvup=([\w-]+)(?:&to=(\d+))?/.exec(location.h
 /* aperto da un collegamento ↗ (es. un token sulla mappa): mostra la scheda del PG */
 function checkOpenHash(){const m=/^#open=([\w-]+)/.exec(location.hash);if(!m)return;history.replaceState(null,"",location.pathname+location.search);
   const it=roster().find(x=>x.id===m[1]);if(!it){uiAlert("Personaggio non trovato tra quelli salvati in questo browser.");return}loadChar(it.id)}
-checkLvupHash();checkOpenHash();
+/* sul telefono, dentro la pagina del tavolo (tavolo/index.html): #lan=<id> mostra solo la scheda di quel PG, in sola lettura.
+   I dati arrivano dall'app del master nello storage di questa pagina; qui non si salva nulla (DB_LOCK) e i comandi che
+   cambierebbero il PG (e i tiri di dado, che qui non avrebbero dove comparire) non fanno niente. */
+let LAN_PC=null;
+function lanShow(){const it=roster().find(x=>x.id===LAN_PC);
+  if(!it||!it.data||!it.data.race||!it.data.cls){$("sheetWrap").style.display="none";$("lanMsg").style.display="";return}
+  $("lanMsg").style.display="none";const y=window.scrollY;loadChar(it.id);window.scrollTo(0,y)}
+function checkLanHash(){const m=/^#lan=([\w-]+)/.exec(location.hash);if(!m)return false;LAN_PC=m[1];DB_LOCK=true;PLAY=true;document.body.classList.add("lan");
+  ["hpMod","thpMod","pipSet","toggleInsp","condToggle","shortRest","longRest","resMod","togglePlay","startWizard","saveChar","generateRandom","openCharModal","exportChar","autosave","doRoll","rollDmg","rollDie","rollHp"].forEach(f=>{window[f]=()=>{}});
+  const msg=document.createElement("p");msg.id="lanMsg";msg.style.cssText="display:none;text-align:center;color:var(--muted);margin:40px 16px";msg.textContent="La scheda del tuo personaggio non è ancora pronta: chiedi al master di completarla.";
+  document.querySelector("main").appendChild(msg);
+  window.addEventListener("storage",e=>{if(e.key===dbKey("chars"))lanShow()});lanShow();return true}
+if(!checkLanHash()){checkLvupHash();checkOpenHash()}
 
 </script>
 </body>

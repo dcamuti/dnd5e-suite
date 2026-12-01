@@ -58,7 +58,7 @@ function campParkedMaps(){const out=[];campReg().list.forEach(c=>{try{const o=JS
 function campAssetIds(mapsRaw){const s=new Set();try{(JSON.parse(mapsRaw)||[]).forEach(m=>{if(!m)return;(m.palette||[]).forEach(p=>p&&p.tex&&s.add(p.tex));(m.objects||[]).forEach(o=>o&&o.img&&s.add(o.img));if(m.bg&&m.bg.img)s.add(m.bg.img)})}catch(e){}return[...s]}
 async function campExport(){hmCloseAll();try{window.dispatchEvent(new Event("beforeunload"))}catch(e){}
   const c=campCur(),data={type:"dnd5e_campaign",ver:1,schema:DB_SCHEMA,name:c.name,date:new Date().toISOString(),store:{}};
-  CAMP_DATA.forEach(n=>{const v=localStorage.getItem(STORE[n]);if(v!=null)data.store[STORE[n]]=v});
+  CAMP_DATA.filter(n=>!CAMP_LOCAL.includes(n)).forEach(n=>{const v=localStorage.getItem(STORE[n]);if(v!=null)data.store[STORE[n]]=v});
   if(!Object.keys(data.store).length){uiAlert("In questa campagna non c'è ancora nulla da esportare.");return}
   const ids=campAssetIds(data.store[STORE.maps]||"[]");if(ids.length){try{const a=await assetsForExport(ids);if(a.length)data.assets=a}catch(e){}}
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
@@ -70,7 +70,7 @@ async function campImportData(d){
   if(d&&d.type==="dnd5e_suite_backup"){uiAlert("Questo file è un backup dell'intera suite, non una singola campagna.\nPer usarlo scegli «Ripristina backup» dal menu Dati.");return}
   if(!d||d.type!=="dnd5e_campaign"||!d.store||typeof d.store!=="object"){uiAlert("File non valido: non è una campagna esportata dalla suite.");return}
   if((parseInt(d.schema,10)||1)>DB_SCHEMA){uiAlert("Questa campagna è stata esportata da una versione più recente della suite.\n\nAggiorna la pagina (o la suite) e riprova.");return}
-  const keys=CAMP_DATA.map(n=>STORE[n]).filter(k=>typeof d.store[k]==="string");if(!keys.length){uiAlert("Il file non contiene dati di una campagna.");return}
+  const keys=CAMP_DATA.filter(n=>!CAMP_LOCAL.includes(n)).map(n=>STORE[n]).filter(k=>typeof d.store[k]==="string");if(!keys.length){uiAlert("Il file non contiene dati di una campagna.");return}
   const r=campReg(),base=campName(d.name)||"Campagna importata";let name=base,k=1;while(r.list.some(c=>c.name===name))name=base+" ("+(++k)+")";
   const nImg=Array.isArray(d.assets)?d.assets.length:0;
   const ans=await uiDialog({title:"⬆ Importare la campagna?",text:`«${name}» verrà aggiunta come nuova campagna: quelle che hai già non vengono toccate.`+(nImg?`\n\nLe ${nImg} immagini del file verranno aggiunte alla libreria.`:""),

@@ -1,11 +1,12 @@
-// Prepara la cartella app-dist/ con i file del sito per l'app Windows (Tauri): la home, i 7 tool, font, icone e manifest.
+// Prepara la cartella app-dist/ con i file del sito per l'app Windows (Tauri): la home, i 7 tool, la pagina del tavolo, font, icone e manifest.
 // Restano fuori test, strumenti di sviluppo, node_modules e il service worker (nell'app i file sono già tutti in locale).
 // Lo lancia da solo «npx tauri build» (beforeBuildCommand in src-tauri/tauri.conf.json).
 "use strict";
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), out = path.join(root, "app-dist");
 const TOOLS = ["characters", "npcs", "encounters", "world", "journal", "puzzles", "maps"];
-const ITEMS = ["index.html", "manifest.webmanifest", "fonts", "icons", ...TOOLS];
+/* tavolo/: la pagina che i giocatori aprono sul telefono (servita dall'app, src-tauri/src/tavolo.rs) */
+const ITEMS = ["index.html", "manifest.webmanifest", "fonts", "icons", "tavolo", ...TOOLS];
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out);
