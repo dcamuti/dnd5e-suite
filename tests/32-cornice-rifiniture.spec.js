@@ -50,3 +50,25 @@ test("mondo: scheda vuota con due righe di aiuto, poi gli ultimi tre salvati di 
   await expect(page.locator("#out-inn .w-rec")).toHaveCount(1);
   await expect(page.locator("#out-rov .w-rec")).toHaveCount(0);
 });
+
+test("vista giocatori sul telefono: nomi solo dove c'è spazio, il tocco su un token mostra il suo", async ({ page, context }) => {
+  await open(page, "maps");
+  await page.evaluate(() => { if (!M) newMap(); const all = PALETTE_ITEMS.flatMap(g => g[1]), tok = all.find(i => JSON.stringify(i).includes("token")) || all[0];
+    [[4, 3], [3, 4], [4, 4], [5, 4]].forEach(([x, y], i) => { addObject(tok, x, y); const o = M.objects[M.objects.length - 1]; o.type = "token"; o.label = "Melma Grigia " + (i + 1) }); saveNow(); });
+  const id = await page.evaluate(() => M.id);
+  const pv = await context.newPage(); await pv.setViewportSize({ width: 412, height: 915 });
+  await pv.goto("/maps/index.html#view=" + id + "&lan=1"); await pv.waitForTimeout(600);
+  const state = () => pv.evaluate(() => { VIEW.z = 1.25; applyView(); return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const ls = [...document.querySelectorAll("#objs .obj>.lbl")], on = ls.filter(l => !l.classList.contains("lbl-off"));
+    const rs = on.map(l => l.getBoundingClientRect()), hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+    r({ total: ls.length, shown: on.map(l => l.textContent), overlap: rs.some((a, i) => rs.some((b, j) => i !== j && hit(a, b))) }) }))) });
+  const s1 = await state();
+  expect(s1.total).toBe(4); expect(s1.shown.length).toBeGreaterThan(0); expect(s1.shown.length).toBeLessThan(4); expect(s1.overlap).toBe(false);
+  const hidden = ["Melma Grigia 1", "Melma Grigia 2", "Melma Grigia 3", "Melma Grigia 4"].find(n => !s1.shown.includes(n));
+  /* tocco sul token col nome nascosto */
+  const box = await pv.locator("#objs .obj", { hasText: hidden }).locator(".ic").boundingBox();
+  await pv.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(pv.locator("#objs .obj.pin")).toHaveCount(1);
+  const s2 = await state();
+  expect(s2.shown).toContain(hidden); expect(s2.overlap).toBe(false);
+});

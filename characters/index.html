@@ -440,6 +440,36 @@ label.fld span{display:block; font-size:.72rem; color:var(--muted); margin-botto
 .ps-xtra .sh-box{background:var(--ps-paper); border:1.3px solid var(--ps-ink); border-radius:8px; padding:6px 9px}
 .ps-xtra h3{font-family:'Cinzel',Georgia,serif; font-size:10pt; margin:0 0 4px; color:#8b2e2e}
 .ps-xtra .sh-line{display:flex; justify-content:space-between; gap:8px; border-bottom:1px dotted var(--ps-soft); padding:2px 0}
+/* ==== SCHEDA A SEZIONI (telefono e tavolo): riquadri, nastri e colori della scheda stampabile ==== */
+#sheet:not(.sheet-pages){--k-ink:#3b2a17; --k-band:#3d2a18; --k-on:#f6ecd2; --k-paper:#fdf8ea; --k-tint:#e9dcbc; --k-line:#a8916a; --k-mut:#6b5636;
+  color:#2a1d10; font-family:"Segoe UI",Arial,sans-serif}
+#sheet:not(.sheet-pages) .sh-head{display:grid; grid-template-columns:1fr; gap:8px; border:0; padding:0}
+#sheet:not(.sheet-pages) .sh-head>div:first-child{border:1.3px solid var(--k-ink); border-radius:8px 30px 8px 30px; padding:8px 14px 6px; background:var(--k-paper);
+  box-shadow:inset 0 0 0 2px var(--k-paper),inset 0 0 0 2.7px var(--k-line)}
+#sheet:not(.sheet-pages) .sh-head .pname{font-family:'Cinzel',Georgia,serif; font-weight:700; color:var(--k-ink); text-shadow:none; letter-spacing:.5px;
+  border-bottom:1px solid var(--k-line); padding-bottom:2px; margin-bottom:3px}
+#sheet:not(.sheet-pages) .sh-head .pmeta{border:1.3px solid var(--k-ink); border-radius:8px; padding:6px 12px; background:var(--k-tint); text-align:left}
+#sheet:not(.sheet-pages) .sh-abil,#sheet:not(.sheet-pages) .sh-combat{background:var(--k-tint); border-radius:8px; padding:6px}
+#sheet:not(.sheet-pages) .sh-abil .box{background:var(--k-paper); border:1.3px solid var(--k-ink); border-radius:8px 8px 45% 45%/8px 8px 22% 22%;
+  box-shadow:inset 0 0 0 2px var(--k-paper),inset 0 0 0 2.7px var(--k-line); padding-bottom:10px}
+#sheet:not(.sheet-pages) .sh-abil .nm,#sheet:not(.sheet-pages) .sh-combat .cl{font-family:'Cinzel',Georgia,serif; font-weight:700; color:var(--k-ink)}
+#sheet:not(.sheet-pages) .sh-abil .md,#sheet:not(.sheet-pages) .sh-combat .cv{font-family:'Cinzel',Georgia,serif; color:var(--k-ink)}
+#sheet:not(.sheet-pages) .sh-abil .sc{border:1.2px solid var(--k-ink); border-radius:50%; background:var(--k-paper); font-weight:600}
+#sheet:not(.sheet-pages) .sh-combat .cbox{background:var(--k-paper); border:1.2px solid var(--k-ink); border-radius:7px; box-shadow:none}
+#sheet:not(.sheet-pages) .sh-combat .cbox:first-child{border-radius:8px 8px 50% 50%/8px 8px 30% 30%; box-shadow:inset 0 0 0 2px var(--k-paper),inset 0 0 0 2.7px var(--k-line)}
+/* riquadri: bordo doppio come in stampa, titolo su un nastro scuro */
+#sheet:not(.sheet-pages) .sh-box{background:var(--k-paper); border:1.3px solid var(--k-ink); border-radius:8px; padding:0 10px 8px; overflow:hidden;
+  box-shadow:inset 0 0 0 2px var(--k-paper),inset 0 0 0 2.7px var(--k-line)}
+#sheet:not(.sheet-pages) .sh-box h3{margin:0 -10px 8px; padding:5px 10px 4px; background:var(--k-band); color:var(--k-on); border:0;
+  font-family:'Cinzel',Georgia,serif; font-weight:700; letter-spacing:.7px; justify-content:center; text-align:center}
+#sheet:not(.sheet-pages) .sh-box h3::before{display:none}
+#sheet:not(.sheet-pages) .sh-line{border-bottom:1px solid #e2d4b6}
+#sheet:not(.sheet-pages) .prof-dot{border:1.1px solid var(--k-ink)}
+#sheet:not(.sheet-pages) .prof-dot.on{background:var(--k-ink); box-shadow:none}
+#sheet:not(.sheet-pages) .sh-tab{border-color:var(--k-ink); background:var(--k-paper); color:var(--k-ink); font-family:inherit; font-weight:600}
+/* campi sulla pergamena: chiari, non quelli scuri della cornice */
+#sheet:not(.sheet-pages) :is(input[type=text],input[type=number],select,textarea){background:#fffaf0; color:var(--k-ink); border:1.2px solid var(--k-ink); box-shadow:none}
+#sheet:not(.sheet-pages) .sh-tab.on{background:var(--k-band); color:var(--k-on); border-color:var(--k-band)}
 /* >>> COMUNE: stile (generato da common/ con tools/build-common.js: non modificare qui) */
 /* ==== FONT LOCALI (cartella fonts/, licenza SIL OFL 1.1): nessuna richiesta a server esterni, la suite funziona senza connessione ==== */
 @font-face{font-family:'Cinzel'; font-style:normal; font-weight:500; font-display:swap; src:url('../fonts/cinzel-latin-500-normal.woff2') format('woff2')}

@@ -120,6 +120,8 @@ label.f{display:block; font-size:.74rem; color:var(--muted); margin:8px 0 3px; l
 .ahandle.hid{border-style:dashed; opacity:.8}
 .ahandle .lbl,.alabel{position:absolute; left:50%; top:calc(100% + 2px); transform:translateX(-50%); white-space:nowrap; font-size:10px; font-family:Georgia,serif; color:#f4ead6; background:rgba(16,11,6,.82); border:1px solid var(--c,#c9a227); border-radius:4px; padding:0 4px; pointer-events:none}
 .alabel{top:auto; margin-top:6px}
+body.pv .obj .lbl.lbl-off{visibility:hidden}
+body.pv .obj.pin{z-index:6}
 body.pv .alabel{font-size:clamp(calc(max(10px, .75vw) * var(--inv,1)), 10px, calc(max(18px, 1.1vw) * var(--inv,1))); padding:.05em .4em}
 .arow{display:flex; gap:5px; margin-top:8px; flex-wrap:wrap; align-items:center; font-size:.76rem; color:var(--muted)}
 .arow .btn{padding:5px 8px; font-size:.74rem}
@@ -1922,18 +1924,33 @@ function objIcon(o,t){return o.img&&imgOk(o.img)?`<div class="ic has-img"><img s
 function pvLabel(o,nm){if(!nm||o.type==="note")return"";if(o.type!=="token")return nm;const n=(M.players&&M.players.names)||"all";
   if(n==="none")return"";if(n==="pc")return o.ref&&o.ref.t==="pc"?nm:"";return nm}
 function hpBar(i){if(!i||!i.live||!i.hpM)return"";const p=Math.max(0,Math.min(100,Math.round(i.hp/i.hpM*100)));return`<span class="hpb"><i class="${p<=25?"low":p<=50?"mid":""}" style="width:${p}%"></i></span>`}
+/* vista giocatori: un nome compare solo se non copre un nome già mostrato o l'icona di un altro elemento. Precedenza: il token toccato,
+   quello di turno, i PG, gli altri token, poi porte e oggetti; a parità, nell'ordine della mappa */
+let PV_DC=0,PV_PIN=null,PV_PIN_T=0;
+function pvDeclutter(){if(!PVMODE)return;cancelAnimationFrame(PV_DC);PV_DC=requestAnimationFrame(()=>{
+  const ls=[...document.querySelectorAll("#objs .obj>.lbl")];ls.forEach(l=>l.classList.remove("lbl-off"));
+  const rank=o=>o.classList.contains("pin")?0:o.classList.contains("turn")?1:o.dataset.pc?2:o.classList.contains("t-token")?3:4;
+  const hit=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;
+  /* anche le icone degli altri elementi fanno da ostacolo: un nome finito sotto un token non si legge */
+  const icons=[...document.querySelectorAll("#objs .obj>.ic")].map(e=>({o:e.parentElement,r:e.getBoundingClientRect()}));
+  const kept=[];ls.map((l,i)=>({l,i,o:l.parentElement,p:rank(l.parentElement),r:l.getBoundingClientRect()})).sort((a,b)=>a.p-b.p||a.i-b.i).forEach(x=>{
+    if(kept.some(k=>hit(x.r,k))||(x.p&&icons.some(c=>c.o!==x.o&&hit(x.r,c.r))))x.l.classList.add("lbl-off");else kept.push(x.r)})})}
+/* sul telefono un tocco su un token ne mostra il nome per qualche secondo, anche se copre altri nomi */
+function pvPin(x,y){const o=document.elementsFromPoint(x,y).map(e=>e.closest&&e.closest("#objs .obj")).find(Boolean);
+  document.querySelectorAll("#objs .obj.pin").forEach(e=>e.classList.remove("pin"));clearTimeout(PV_PIN_T);
+  PV_PIN=o?o.dataset.oid:null;if(o){o.classList.add("pin");PV_PIN_T=setTimeout(()=>{PV_PIN=null;o.classList.remove("pin");pvDeclutter()},4000)}pvDeclutter()}
 function renderObjs(){REFC=null;const list=PVMODE?M.objects.filter(pvVisible):M.objects;$("objs").innerHTML=list.map(o=>{const s=o.size*C,t=OBJ_TYPES[o.type],hid=!PVMODE&&objVis(o)!=="all",info=refInfo(o),nm=dispName(o);
   /* stato nel combattimento: i giocatori lo vedono solo per le righe non nascoste nel tracker; PF in numeri o barre solo per i PG */
   const st=trkState(o),show=st&&(!PVMODE||!st.hidden),u=st&&st.u,hp=u&&u.hpMax?{live:true,hp:u.hp,hpM:u.hpMax}:info;
   const cls=show?(st.turn?" turn":"")+(st.dead?" dead":""):"",skull=show&&st.dead?`<span class="skull" style="font-size:${Math.round(s*.55)}px">☠</span>`:"",cnd=show&&st.cond.length?`<span class="cnd">${esc(st.cond.join(" · "))}</span>`:"";
   if(PVMODE){const l=pvLabel(o,nm),isPc=(u&&u.pc)||(o.ref&&o.ref.t==="pc");
-    return`<div class="obj t-${o.type}${cls}" style="left:${o.x*C}px;top:${o.y*C}px;width:${s}px;height:${s}px">${objIcon(o,t)}${skull}${M.players.pcHp!==false&&isPc?hpBar(hp):""}${l||cnd?`<span class="lbl">${esc(l)}${cnd}</span>`:""}</div>`}
+    return`<div class="obj t-${o.type}${cls}${PV_PIN===o.id?" pin":""}"${isPc?' data-pc="1"':""} data-oid="${esc(o.id)}" style="left:${o.x*C}px;top:${o.y*C}px;width:${s}px;height:${s}px">${objIcon(o,t)}${skull}${M.players.pcHp!==false&&isPc?hpBar(hp):""}${l||cnd?`<span class="lbl">${esc(l)}${cnd}</span>`:""}</div>`}
   const tip=[nm||t.n,info&&!info.missing?[info.sub,info.ac?"CA "+info.ac:"",!u&&info.hp!==""&&info.hp!=null?("PF "+(info.live?info.hp+"/"+info.hpM:info.hp)):""].filter(Boolean).join(" · "):"",
     u?["nel tracker",u.hp!=null?"PF "+u.hp+(u.hpMax?"/"+u.hpMax:""):"",st.cond.join(", "),st.dead?"sconfitto":"",st.turn?"è il suo turno":""].filter(Boolean).join(" · "):"",
     info&&info.missing?"⚠ elemento originale non più presente":"",hid?"nascosto ai giocatori":""].filter(Boolean).join(" — ");
   return`<div class="obj t-${o.type} vis-${objVis(o)} ${hid?"hid":""} ${SEL===o.id?"sel":""}${cls}" data-id="${o.id}" style="left:${o.x*C}px;top:${o.y*C}px;width:${s}px;height:${s}px"
     title="${esc(tip)}">${objIcon(o,t)}${skull}${hpBar(hp)}${(info&&info.missing)||imgMissing(o.img)?'<span class="warn">⚠</span>':""}${nm||cnd?`<span class="lbl">${esc(nm)}${cnd}</span>`:""}</div>`}).join("")+areaHandles();
-  renderAreas();if(!PVMODE)renderCbar()}
+  renderAreas();if(!PVMODE)renderCbar();else pvDeclutter()}
 function addObject(def,x,y){if(!M)return;const [type,icon,label,extra]=def;const sz=type==="token"&&/dragon/.test(icon)?2:1;
   x=Math.max(0,Math.min(M.grid.w-sz,x));y=Math.max(0,Math.min(M.grid.h-sz,y));snap();
   const o={id:newId("obj"),type,x,y,size:sz,icon,label,note:""};if(extra&&extra.secret){o.secret=true}
@@ -1967,7 +1984,7 @@ function dupObj(){const o=selObj();if(!o)return;snap();const c=JSON.parse(JSON.s
 function delObj(){const o=selObj();if(!o)return;snap();M.objects=M.objects.filter(x=>x.id!==o.id);SEL=null;renderObjs();renderSel();saveSoon()}
 /* ================= VISTA: zoom e spostamento ================= */
 const VIEW={z:1,x:20,y:20};
-function applyView(){$("stage").style.transform=`translate(${VIEW.x}px,${VIEW.y}px) scale(${VIEW.z})`;if(PVMODE)$("stage").style.setProperty("--inv",(1/VIEW.z).toFixed(4))}
+function applyView(){$("stage").style.transform=`translate(${VIEW.x}px,${VIEW.y}px) scale(${VIEW.z})`;if(PVMODE){$("stage").style.setProperty("--inv",(1/VIEW.z).toFixed(4));pvDeclutter()}}
 function zoomAt(f,cx,cy){const z=Math.max(.2,Math.min(4,VIEW.z*f));const k=z/VIEW.z;VIEW.x=cx-(cx-VIEW.x)*k;VIEW.y=cy-(cy-VIEW.y)*k;VIEW.z=z;applyView()}
 function zoomBy(f){const r=$("vp").getBoundingClientRect();zoomAt(f,r.width/2,r.height/2)}
 function fitView(){if(!M)return;const r=$("vp").getBoundingClientRect(),W=M.grid.w*C,H=M.grid.h*C;
@@ -2635,7 +2652,7 @@ function pvFit(force){if(!M||(PV_LAN&&!PV_FOLLOW&&!force))return;const r=$("vp")
 function pvRender(m){M=fogNorm(normalizeMap(m));if(!M.players)M.players={pcHp:true};document.title="📺 "+M.name+" · Vista giocatori";
   $("cvGrid").style.display="";buildStage();drawFog();renderObjs();pvInitRender();pvFit()}
 let PV_SCR=null;
-function pvStart(id){PVMODE=true;document.body.classList.add("pv");
+function pvStart(id){PVMODE=true;document.body.classList.add("pv");if(document.fonts)document.fonts.ready.then(()=>pvDeclutter());
   const m=mapsAll().find(x=>x.id===id);if(!m){document.body.innerHTML='<p style="padding:40px;color:#a89878;font-family:Georgia">Mappa non trovata.</p>';return}
   pvRender(m);
   if(PVCH)PVCH.onmessage=e=>{const d=e.data||{};if(d.t==="map"&&d.map){if(d.map.id!==M.id)PV_LOCK=null;pvRender(d.map)}
@@ -2657,11 +2674,14 @@ function pvTouch(){document.body.classList.add("pv-lan");const vp=$("vp"),P=new 
   b.onclick=()=>{PV_FOLLOW=true;b.style.display="none";pvFit(true)};document.body.appendChild(b);
   const free=()=>{if(PV_FOLLOW){PV_FOLLOW=false;b.style.display=""}};
   const mid=()=>{const a=[...P.values()];return a.length>1?{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}:{x:a[0].x,y:a[0].y,d:0}};
-  vp.addEventListener("pointerdown",e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY});last=mid();try{vp.setPointerCapture(e.pointerId)}catch(err){}});
+  let tap=null;
+  vp.addEventListener("pointerdown",e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY});last=mid();tap=P.size===1?{x:e.clientX,y:e.clientY,t:Date.now()}:null;try{vp.setPointerCapture(e.pointerId)}catch(err){}});
   vp.addEventListener("pointermove",e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});const m=mid(),r=vp.getBoundingClientRect();
+    if(tap&&Math.abs(e.clientX-tap.x)+Math.abs(e.clientY-tap.y)>10)tap=null;
     if(Math.abs(m.x-last.x)+Math.abs(m.y-last.y)+Math.abs(m.d-last.d)<2)return;free();
     VIEW.x+=m.x-last.x;VIEW.y+=m.y-last.y;if(P.size>1&&last.d>0)zoomAt(m.d/last.d,m.x-r.left,m.y-r.top);else applyView();last=m});
-  const up=e=>{P.delete(e.pointerId);last=P.size?mid():null};vp.addEventListener("pointerup",up);vp.addEventListener("pointercancel",up);
+  const up=e=>{P.delete(e.pointerId);last=P.size?mid():null;
+    if(e.type==="pointerup"&&tap&&!P.size&&Date.now()-tap.t<500)pvPin(e.clientX,e.clientY);if(!P.size)tap=null};vp.addEventListener("pointerup",up);vp.addEventListener("pointercancel",up);
   vp.addEventListener("wheel",e=>{e.preventDefault();free();const r=vp.getBoundingClientRect();zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX-r.left,e.clientY-r.top)},{passive:false})}
 
 /* ================= AVVIO ================= */
