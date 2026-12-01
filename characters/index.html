@@ -4172,7 +4172,11 @@ function featureList(){return featureItems().map(x=>`<b>${x.name}</b> <i>(${x.ta
 function resForFeature(rs,x){const low=t=>String(t||"").toLowerCase().replace(/\s*\(.*$/,"").trim();
   return rs.find(rr=>{const n=String(rr.name).toLowerCase();return x.en&&n.includes(low(x.en))||low(x.name.replace(/^[^:]*: /,""))===low(rr.name)})}
 /* ---- scheda stampabile: la disposizione della scheda ufficiale in tre pagine (PG, dettagli, incantesimi) ---- */
-window.addEventListener("beforeprint",()=>{if($("sheetWrap").style.display==="block")$("printSheet").innerHTML=printSheetHtml()});
+/* durante la stampa il titolo della pagina è il nome del PG: compare nell'intestazione della stampa e come nome del PDF */
+let PRINT_TITLE=null;
+window.addEventListener("beforeprint",()=>{if($("sheetWrap").style.display!=="block")return;$("printSheet").innerHTML=printSheetHtml();
+  if(PRINT_TITLE===null){PRINT_TITLE=document.title;document.title=((C&&C.name)||"Personaggio")+" — Scheda del personaggio"}});
+window.addEventListener("afterprint",()=>{if(PRINT_TITLE!==null){document.title=PRINT_TITLE;PRINT_TITLE=null}});
 function printSheetHtml(){try{return printSheetBuild()}catch(e){console.error(e);return`<div class="ps-err">Errore nella preparazione della scheda di stampa.</div>`}}
 function printSheetBuild(){
   const f=finalScores(),c=clsObj(),r=raceObj(),s=subObj(),bg=bgObj(),pb=prof(totLevel());

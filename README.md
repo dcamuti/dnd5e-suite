@@ -27,7 +27,8 @@ La suite esiste anche come app per Windows 10 e 11, «Antro del Master», costru
 
 - Scaricare l'app: pagina **Releases** del repository, file `.exe`. Si installa per l'utente corrente, senza permessi di amministratore. L'app non è firmata: al primo avvio Windows può mostrare «PC protetto da Windows» → «Ulteriori informazioni» → «Esegui comunque».
 - Dati: l'app ha un archivio suo, separato dal browser. Per portarli: «Backup suite» nel sito, «Ripristina backup» nell'app (e viceversa).
-- Finestre: la vista giocatori delle Mappe, l'iniziativa degli Incontri e le mappe aperte dal tracker si aprono come finestre dell'app, da trascinare sulla TV. I collegamenti a siti esterni si aprono nel browser predefinito.
+- Finestre: la vista giocatori delle Mappe, l'iniziativa degli Incontri e le mappe aperte dal tracker si aprono come finestre dell'app, da trascinare sulla TV. I collegamenti a siti esterni si aprono nel browser predefinito. Un secondo avvio porta in primo piano l'app già aperta, invece di aprirne un'altra.
+- File salvati (esportazioni, backup): vanno nella cartella Download e un avviso nella pagina dice dove. In stampa, la scheda di un PG ha come titolo il suo nome (intestazione e nome del PDF).
 - Costruzione: il lavoro «App Windows» di GitHub Actions costruisce l'installer a ogni push (artefatto dell'esecuzione) e, con un tag `v…` (es. `v1.0.0`), pubblica una Release. Prima del tag si aggiorna `version` in `src-tauri/tauri.conf.json`.
 - File: `src-tauri/` (configurazione, finestre in `src/main.rs`, icone), `tools/build-app.js` (copia in `app-dist/` solo i file del sito, senza service worker). In locale servono Rust e `npm run app:build`; non è necessario, la costruzione avviene su GitHub.
 - L'origine delle pagine nell'app è `https://tauri.localhost` e non va cambiata: i dati dell'app sono legati a quella.

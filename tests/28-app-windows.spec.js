@@ -31,3 +31,21 @@ test("nel browser: la home resta Suite D&D 5E", async ({ page }) => {
   await page.goto("/index.html"); await page.waitForTimeout(300);
   await expect(page.locator("#homeTitle")).toHaveText("Suite D&D 5E");
 });
+
+test("stampa della scheda: il titolo della pagina diventa il nome del PG e poi torna com'era", async ({ page }) => {
+  await open(page, "characters");
+  await page.evaluate(() => { C = Object.assign(newChar(), { name: "Elora", race: "Elf", cls: "Wizard", level: 1 }); buildSheet(); });
+  const before = await page.title();
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  expect(await page.title()).toBe("Elora — Scheda del personaggio");
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  expect(await page.title()).toBe(before);
+});
+
+test("app: un solo avvio alla volta e avviso dei file salvati (configurazione)", async () => {
+  const main = fs.readFileSync(path.join(root, "src-tauri", "src", "main.rs"), "utf8"), cargo = fs.readFileSync(path.join(root, "src-tauri", "Cargo.toml"), "utf8");
+  expect(cargo).toContain("tauri-plugin-single-instance");
+  expect(main).toContain("tauri_plugin_single_instance::init");
+  expect(main).toContain("DownloadEvent::Finished");
+  expect(main).toContain("uiNote");
+});
