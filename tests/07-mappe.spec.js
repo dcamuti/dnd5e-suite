@@ -86,3 +86,19 @@ test("pannello a schede: la scheda segue lo strumento e viene ricordata", async 
   await page.evaluate(() => setFogOn(true)); expect(await tab()).toBe("play");
   await page.reload(); await page.waitForTimeout(300); expect(await tab()).toBe("play");
 });
+
+test("vista giocatori: i nomi scalano con le caselle, tra un minimo e un massimo leggibili", async ({ page, context }) => {
+  await fresh(page);
+  await page.evaluate(() => { const all = PALETTE_ITEMS.flatMap(g => g[1]); addObject(all.find(i => JSON.stringify(i).includes("token")) || all[0], 4, 4);
+    const o = M.objects[M.objects.length - 1]; o.type = "token"; o.label = "Melma Grigia 1"; saveNow(); });
+  const pv = await context.newPage(); await pv.setViewportSize({ width: 412, height: 915 });
+  await pv.goto("/maps/index.html#view=" + await page.evaluate(() => M.id) + "&lan=1"); await pv.waitForTimeout(600);
+  /* dimensione del nome sullo schermo e di una casella, allo zoom z */
+  const at = z => pv.evaluate(z => { VIEW.z = z; applyView(); const l = document.querySelector("#objs .lbl");
+    return { font: parseFloat(getComputedStyle(l).fontSize) * z, cell: C * z }; }, z);
+  const mid = await at(1.25), small = await at(.3), big = await at(4);
+  expect(mid.font).toBeCloseTo(mid.cell / 32 * 11, 1);        // un terzo di casella circa: 40 px di casella → 13,75 px
+  expect(mid.font).toBeLessThan(15);
+  expect(small.font).toBeCloseTo(10, 1);                      // mai sotto i 10 px sullo schermo del telefono
+  expect(big.font).toBeCloseTo(20, 1);                        // né sopra i 20
+});

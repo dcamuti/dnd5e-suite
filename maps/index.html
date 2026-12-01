@@ -118,7 +118,7 @@ label.f{display:block; font-size:.74rem; color:var(--muted); margin:8px 0 3px; l
 .ahandle.hid{border-style:dashed; opacity:.8}
 .ahandle .lbl,.alabel{position:absolute; left:50%; top:calc(100% + 2px); transform:translateX(-50%); white-space:nowrap; font-size:10px; font-family:Georgia,serif; color:#f4ead6; background:rgba(16,11,6,.82); border:1px solid var(--c,#c9a227); border-radius:4px; padding:0 4px; pointer-events:none}
 .alabel{top:auto; margin-top:6px}
-body.pv .alabel{font-size:calc(18px * var(--inv,1)); padding:calc(1px * var(--inv,1)) calc(6px * var(--inv,1))}
+body.pv .alabel{font-size:clamp(calc(max(10px, .75vw) * var(--inv,1)), 10px, calc(max(18px, 1.1vw) * var(--inv,1))); padding:.05em .4em}
 .arow{display:flex; gap:5px; margin-top:8px; flex-wrap:wrap; align-items:center; font-size:.76rem; color:var(--muted)}
 .arow .btn{padding:5px 8px; font-size:.74rem}
 .acol{width:22px; height:22px; border-radius:50%; border:2px solid var(--border); cursor:pointer; padding:0}
@@ -198,9 +198,11 @@ body.pv .app-header,body.pv .suite-nav,body.pv .side,body.pv .zoombar,body.pv .s
 body.pv .layout{display:block; max-width:none; padding:0; margin:0}
 body.pv .vp{height:100vh; min-height:0; border:none; border-radius:0; background:#000; cursor:none}
 body.pv .obj{cursor:none}
-/* vista giocatori: nomi leggibili sulla TV, circa 20 px sullo schermo a qualunque zoom */
-body.pv .obj .lbl{font-size:calc(20px * var(--inv,1)); padding:calc(1px * var(--inv,1)) calc(6px * var(--inv,1)); border-radius:calc(5px * var(--inv,1));
-  border-width:calc(1px * var(--inv,1)); top:calc(100% + 2px * var(--inv,1)); max-width:none; background:rgba(16,11,6,.88); font-weight:bold; letter-spacing:.2px}
+/* vista giocatori: i nomi crescono e calano con le caselle (circa un terzo di casella), ma restano tra 10 e 20 px sullo schermo
+   (sugli schermi grandi il minimo sale con la larghezza): leggibili sulla TV, senza coprire il campo sul telefono; i nomi lunghi si accorciano oltre tre caselle abbondanti */
+body.pv .obj .lbl{font-size:clamp(calc(max(10px, .8vw) * var(--inv,1)), 11px, calc(max(20px, 1.2vw) * var(--inv,1))); padding:.05em .4em; border-radius:.3em;
+  border-width:calc(1px * var(--inv,1)); top:calc(100% + .1em); max-width:max(110px, calc(90px * var(--inv,1))); overflow:hidden; text-overflow:ellipsis;
+  background:rgba(16,11,6,.88); font-weight:bold; letter-spacing:.2px}
 .ltabs{display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin:-4px -4px 10px; position:sticky; top:-14px; z-index:2; background:linear-gradient(170deg,#241b12,#1e160d); padding:4px 0 6px}
 .ltabs button{background:#1a130b; color:var(--muted); border:1px solid var(--border); border-radius:8px; padding:7px 4px; font-family:var(--font-display); font-size:.74rem; cursor:pointer}
 .ltabs button[aria-selected=true]{background:linear-gradient(180deg,#a13636,#7a2626); border-color:#c95454; color:#fff}
