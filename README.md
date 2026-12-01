@@ -48,6 +48,7 @@ Il pulsante **Cerca** nella barra dei tool (da tastiera `/` oppure Ctrl+K) cerca
 - Warlock: le suppliche hanno i prerequisiti strutturati (livello, fonte, dono del patto); quelli non verificabili (Deflagrazione Occulta, Sortilegio) sono scritti nella descrizione. Il Patto del Tomo fa scegliere i 3 trucchetti; il patrono Genio fa scegliere il tipo di genio, che decide metà della lista ampliata (`GENIE_SP`).
 - Incantesimi sempre preparati: domini, giuramenti, Circolo della Terra, stregoni di Tasha e le sottoclassi di `SUBCL_SP` (Artefice, Ranger di Xanathar e Tasha, Circoli delle Spore, del Fuoco Selvaggio e delle Stelle).
 - Armi (`wpnAbil`): la caratteristica migliore tra quelle consentite (accurata, Lama del Sortilegio, Fabbro da Guerra, armi da monaco), sia nella scheda sia nel profilo di combattimento.
+- Telefono (fino a 640 px): barra della scheda ridotta a Modalità gioco e Salva (il resto nel menu ⋯), caratteristiche in griglia 3×2, sezioni a schede (Combattimento, Abilità, Incantesimi, Privilegi) con la barra che resta in alto, in modalità gioco pulsanti da 40 px, caselle da 32 e condizioni comprimibili; nella creazione guidata tappe su una riga, Indietro/Avanti fissi in basso ed elenchi senza scorrimento interno. Testi di almeno 13 px. Il desktop non cambia.
 - Stampa (`printSheetBuild`): un solo formato, con la disposizione della scheda ufficiale ma senza logo né cornici. Pagina 1: caratteristiche, TS e abilità, combattimento, attacchi (armi e trucchetti d'attacco), equipaggiamento con le monete, personalità, risorse e nomi di privilegi e tratti. Pagina 2: aspetto, storia, alleati e tesoro da compilare a mano, poi privilegi, talenti e opzioni di classe per esteso. Pagina 3: una per ogni classe da incantatore, incantesimi per livello con gli slot e righe libere. Grimorio: la scheda riassuntiva di ogni incantesimo (tempo di lancio, gittata, componenti, durata, effetto), per livello su due colonne, anche su più pagine. Le risorse di classe non si ripetono tra i privilegi. Lo stile (font Cinzel, fregi, nastri delle etichette, emblema della suite) è originale.
 
 ## Profilo di combattimento
@@ -148,6 +149,7 @@ npm run build                       # copia common/ nei 7 tool dopo una modifica
 | `tests/12-campagne` | dati separati per campagna, contenuti comuni, cambio con altre finestre aperte, spazio insufficiente, backup di tutte le campagne |
 | `tests/13-ricerca` | ricerca nella campagna: risultati da tutti i tool, apertura nel tool giusto, tastiera, solo la campagna attiva |
 | `tests/14-offline` | nessuna risorsa esterna, file del service worker presenti, tutti i tool aperti senza connessione |
+| `tests/26-schede-mobile` | Schede PG su un telefono emulato: sezioni, misure di testi e controlli, desktop invariato |
 
 Ogni test fallisce anche se la pagina genera un errore JavaScript o apre una finestra nativa del browser.
 

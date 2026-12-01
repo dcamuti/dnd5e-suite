@@ -204,6 +204,83 @@ label.fld span{display:block; font-size:.72rem; color:var(--muted); margin-botto
 .home-srcline a{color:var(--gold-l); cursor:pointer; text-decoration:underline dotted}
 .footer-note{text-align:center; color:var(--muted); font-size:.75rem; padding:20px; letter-spacing:.3px}
 @media(max-width:820px){.sh-cols{grid-template-columns:1fr}}
+/* ==== SCHERMI STRETTI (telefono): numeri compatti, sezioni a schede, controlli più grandi; il desktop non cambia ==== */
+.sh-tabs,.cond-tgl,.sheetbar .sb-more{display:none}
+@media (max-width:640px){
+  main{padding-left:10px; padding-right:10px}
+  /* barra della scheda: Modalità gioco e Salva, il resto nel menu ⋯ */
+  .sheetbar{flex-wrap:nowrap; gap:8px; margin-bottom:10px}
+  .sheetbar .sb-sec{display:none}
+  .sheetbar .sb-more{display:block}
+  .sheetbar>.btn{flex:1 1 0; padding:9px 8px; justify-content:center}
+  .sheet{padding:16px 12px; font-size:15px}
+  .sh-head{padding-bottom:8px; margin-bottom:10px}
+  .sh-head .pname{font-size:1.45rem}
+  .sh-head .pmeta{text-align:left}
+  /* le colonne non contano più: le sezioni seguono una sola colonna e la barra delle schede resta in alto */
+  .sh-cols,.sh-cols>div:not(.sh-abil){display:contents}
+  .sh-abil{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:8px}
+  .sh-abil .box{margin:0; padding:5px 2px 6px}
+  .sh-abil .nm{font-size:13px; letter-spacing:.5px}
+  .sh-abil .md{font-size:1.35rem}
+  .sh-abil .sc{font-size:14px}
+  .sh-combat{gap:6px; margin-bottom:8px}
+  .sh-combat .cbox{padding:6px 3px}
+  .sh-combat .cv{font-size:1.25rem}
+  .sh-combat .cl{font-size:13px; letter-spacing:.5px}
+  .sh-tabs{display:flex; gap:5px; position:sticky; top:0; z-index:20; margin:0 -12px 10px; padding:7px 12px; overflow-x:auto; scrollbar-width:none;
+    background:linear-gradient(180deg,#f6f0e0,#efe6cf); border-bottom:1px solid #c9b88f; box-shadow:0 3px 8px rgba(90,60,20,.12)}
+  .sh-tabs::-webkit-scrollbar{display:none}
+  .sh-tab{flex:1 1 auto; min-height:40px; padding:0 7px; border:1px solid #8a744c; border-radius:8px; background:#fffdf6; color:#6b5636;
+    font-family:Georgia,serif; font-size:14px; font-weight:600; cursor:pointer}
+  .sh-tab.on{background:#8b2e2e; color:#fff; border-color:#8b2e2e}
+  #sheet[data-tab="cmb"] [data-tab]:not([data-tab="cmb"]),#sheet[data-tab="abl"] [data-tab]:not([data-tab="abl"]),
+  #sheet[data-tab="spl"] [data-tab]:not([data-tab="spl"]),#sheet[data-tab="prv"] [data-tab]:not([data-tab="prv"]){display:none}
+  /* testi: almeno 13 px (anche quelli con dimensione scritta nell'elemento) */
+  .sheet [style*="font-size:.6"],.sheet [style*="font-size:.7"],.sheet [style*="font-size:0.6"],.sheet [style*="font-size:0.7"],
+  #wizardView [style*="font-size:.6"],#wizardView [style*="font-size:.7"],#wizardView [style*="font-size:.8"]{font-size:13px !important}
+  .sh-line{font-size:15px; padding:6px 0}
+  .ft-desc,.sh-trait,.sh-list li{font-size:14px}
+  /* modalità gioco: controlli da almeno 40 px, condizioni comprimibili */
+  .pm-btn{display:inline-flex; align-items:center; justify-content:center; min-width:40px; min-height:40px; padding:0 9px; margin:2px; font-size:14px; border-radius:7px}
+  .sh-conds .cond-lbl{display:none}
+  .cond-tgl{display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 12px; margin:0 6px 4px 0; border:1px solid #8b2e2e; border-radius:20px;
+    background:#fffdf6; color:#8b2e2e; font-family:var(--font-display); font-size:13px; font-weight:600; cursor:pointer}
+  .sh-conds.open .cond-tgl span{display:inline-block; transform:rotate(180deg)}
+  .sh-conds:not(.open) .cond-chip:not(.on){display:none}
+  .cond-chip{font-size:14px; padding:9px 13px; margin:0 4px 6px 0}
+  .rollable{min-height:40px}
+  #sheetWrap.play-on{padding-bottom:170px}
+  #diceBar{padding:6px 8px !important; gap:5px !important}
+  #diceBar .chip{padding:8px 11px; min-height:40px}
+  #diceLog{flex:1 0 100% !important; order:-1; text-align:left !important; min-width:0 !important; font-size:14px !important}
+  /* creazione guidata: tappe su una riga, comandi in basso sempre a portata, elenchi senza scorrimento interno */
+  #wizardNav{flex-wrap:nowrap; gap:4px; margin-bottom:12px}
+  #wizardNav .wstep{flex:0 0 auto; min-width:0; padding:9px 8px; min-height:40px}
+  #wizardNav .wstep .wlbl{display:none}
+  #wizardNav .wstep.active{flex:1 1 auto}
+  #wizardNav .wstep.active .wlbl{display:inline; font-size:13px}
+  .panel{padding:16px 12px}
+  .wizfoot{position:sticky; bottom:0; z-index:15; margin:16px -12px -16px; padding:10px 12px; background:linear-gradient(180deg,rgba(30,22,13,.92),#1a130b); border-top:1px solid var(--border); flex-wrap:wrap}
+  .wizfoot .err:not(:empty){flex:1 0 100%; order:-1}
+  .spell-cols{max-height:none; overflow:visible; grid-template-columns:1fr}
+  .spell-item{font-size:15px; padding:9px 10px}
+  .spell-item .sinfo,.spell-item .sdesc{font-size:13px}
+  .spell-item .info-btn{min-width:42px; min-height:42px; display:inline-flex; align-items:center; justify-content:center; font-size:18px; margin:-6px -6px 0 4px}
+  .chip{font-size:14px; padding:9px 14px}
+  .card .csrc,.card .cinfo{font-size:13px}
+  .counter{font-size:14px}
+  .sheet h3{font-size:14px}
+  .cb-hint,.sh-cbprof label,.aname,#wizardView .fld>span,#wizardView label>span{font-size:13px}
+  #wizardNav .wstep .num{width:26px; height:26px; font-size:13px}
+  #sheetWrap .btn.small,#wizardView .btn.small,#sheetWrap .btn.sm,#wizardView .btn.sm{min-height:42px; font-size:13px}
+  .sh-spells .lvlblock h4{font-size:14px}
+  input[type=checkbox],input[type=radio]{width:22px; height:22px}
+  .play-on .pip,.play-on .pip[style]{width:32px !important; height:32px !important; margin:3px 2px}
+  .play-on .sh-combat .cbox .pip{margin:2px 1px}
+  #homeView a{display:inline-block; padding:9px 2px}
+  .abil-box .aname,.abil-box .abonus,.sh-cbprof .cb-hint,.sh-cbprof .cb-miss,#diceBar span{font-size:13px !important}
+}
 /* ==== SCHEDA STAMPABILE: disposizione della scheda ufficiale (pagina del PG, dettagli, incantesimi) ==== */
 .psheet{display:none}
 @page{size:A4; margin:9mm}
@@ -484,13 +561,18 @@ select,input,textarea,.fld{max-width:100%}
   <div id="sheetWrap">
     <div class="sheetbar">
       <button class="btn" id="playBtn" onclick="togglePlay()">🎲 Modalità gioco</button>
-      <button class="btn" onclick="startWizard(true)">✏️ Modifica / Sali di livello</button>
-      <button class="btn" onclick="generateRandom()">🎲 Rigenera casuale</button>
-      <span class="sep"></span>
+      <button class="btn sb-sec" onclick="startWizard(true)">✏️ Modifica / Sali di livello</button>
+      <button class="btn sb-sec" onclick="generateRandom()">🎲 Rigenera casuale</button>
+      <span class="sep sb-sec"></span>
       <button class="btn gold" onclick="saveChar()">💾 Salva</button>
-      <button class="btn" onclick="exportChar()">⬇ Esporta JSON</button>
-      <span class="sep"></span>
-      <button class="btn primary" onclick="window.print()" title="Scheda nella disposizione ufficiale: personaggio, dettagli e incantesimi">🖨️ Stampa / Salva PDF</button>
+      <button class="btn sb-sec" onclick="exportChar()">⬇ Esporta JSON</button>
+      <span class="sep sb-sec"></span>
+      <button class="btn primary sb-sec" onclick="window.print()" title="Scheda nella disposizione ufficiale: personaggio, dettagli e incantesimi">🖨️ Stampa / Salva PDF</button>
+      <div class="hmenu sb-more"><button class="btn" onclick="hmToggle(this,event)" aria-haspopup="true" aria-expanded="false" title="Altre azioni" aria-label="Altre azioni"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></svg></button><div class="hmenu-list" role="menu">
+        <button class="mi-it" role="menuitem" onclick="startWizard(true)">✏️ Modifica / Sali di livello</button>
+        <button class="mi-it" role="menuitem" onclick="generateRandom()">🎲 Rigenera casuale</button>
+        <button class="mi-it" role="menuitem" onclick="exportChar()">⬇ Esporta JSON</button>
+        <button class="mi-it" role="menuitem" onclick="window.print()">🖨️ Stampa / Salva PDF</button></div></div>
     </div>
     <div class="sheet" id="sheet"></div>
   </div>
@@ -2925,7 +3007,7 @@ function combatBox(){
   const ov=C.combat||{},row=a=>{const id=jsa(a.id);
     return`<div class="sh-line cb-act${a.off?" off":""}"><label><input type="checkbox" ${a.off?"":"checked"} onchange="cbToggle(${id})" aria-label="Includi nella simulazione"> ${htmlEsc(a.name)} <i>(${CB_COST[a.cost]||a.cost})</i></label>
       <b>${htmlEsc(cbActionText(a))}${a.from==="manual"?` <button class="xbtn" onclick="cbDel(${id})" aria-label="Elimina azione">✕</button>`:""}</b></div>`};
-  let h=`<div class="sh-box sh-cbprof"><h3>Profilo di combattimento</h3>
+  let h=`<div class="sh-box sh-cbprof" data-tab="cmb"><h3>Profilo di combattimento</h3>
     <div class="cb-hint">Quello che il simulatore degli Incontri userà per questo PG. Togli la spunta per escludere un'azione; salva il PG per aggiornare il simulatore.</div>`;
   h+=cb.actions.map(row).join("")||`<div class="hint">Nessuna azione.</div>`;
   h+=`<div class="cb-ov"><label>CA <input type="number" value="${+ov.ac||0}" onchange="cbSet('ac',this.value)"></label>
@@ -3404,7 +3486,7 @@ function hideDice(){const db=$("diceBar");if(db)db.style.display="none"}
 function goHome(){$("homeView").style.display="";$("wizardView").style.display="none";$("sheetWrap").style.display="none";hideDice()}
 function startWizard(keep){if(!keep||!C)C=newChar();step=0;_wizStep=-1;$("homeView").style.display="none";$("sheetWrap").style.display="none";$("wizardView").style.display="block";hideDice();renderStep()}
 function nav(){
-  $("wizardNav").innerHTML=STEPS.map((s,i)=>`<div class="wstep ${i===step?"active":i<step?"done":""}" ${i<step?`onclick="step=${i};renderStep()"`:""}><span class="num">${i<step?"✓":i+1}</span> ${s}</div>`).join("");
+  $("wizardNav").innerHTML=STEPS.map((s,i)=>`<div class="wstep ${i===step?"active":i<step?"done":""}" ${i<step?`onclick="step=${i};renderStep()"`:""}><span class="num">${i<step?"✓":i+1}</span> <span class="wlbl">${s}</span></div>`).join("");
 }
 let _wizStep=-1;
 function renderStep(){nav();const b=$("wizardBody");
@@ -3980,7 +4062,7 @@ function resMod(key,d,max){const p=play();p.res=p.res||{};p.res[key]=Math.max(0,
 function classResBox(){
   const rs=classResources();if(!rs.length)return"";
   const P=PLAY?play():null;
-  let h=`<div class="sh-box"><h3>Risorse di classe</h3>`;
+  let h=`<div class="sh-box" data-tab="cmb"><h3>Risorse di classe</h3>`;
   rs.forEach(r=>{
     const rst=r.reset==="breve"?"riposo breve":"riposo lungo";
     h+=`<div class="sh-trait"><b>${resN(r)}</b> <i>(${r.who}${r.max?" · "+rst:""})</i>`;
@@ -4195,6 +4277,11 @@ function featRowsFor(){const featRows=[];
   const alvS=asiSlots();
   (C.asi||[]).forEach((sl,i)=>{if(sl&&sl.type==="feat"&&sl.feat){const fo2=FEATS.find(x=>x[0]===sl.feat);if(fo2)featRows.push([fo2,alvS[i]?asiLabel(alvS[i]):"",sl.featAbil])}});
   return featRows}
+/* sezione visibile della scheda su schermi stretti, e condizioni aperte in modalità gioco */
+let SH_TAB="cmb",COND_OPEN=false;
+function shTab(k){SH_TAB=k;const sh=$("sheet");sh.dataset.tab=k;
+  sh.querySelectorAll(".sh-tab").forEach(b=>{const on=b.getAttribute("onclick").includes("'"+k+"'");b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
+  const bar=sh.querySelector(".sh-tabs");if(bar&&bar.getBoundingClientRect().top<0)bar.scrollIntoView({block:"start"})}
 function buildSheet(){
   const _sy=window.scrollY,_wasSheet=$("sheetWrap").style.display==="block";
   const f=finalScores(),c=clsObj(),r=raceObj(),s=subObj(),bg=bgObj(),pb=prof(totLevel());
@@ -4213,7 +4300,7 @@ function buildSheet(){
     <span class="pm-btn" onclick="shortRest()">⏸ Riposo breve</span>
     <span class="pm-btn" onclick="longRest()">🌙 Riposo lungo</span>
     <span style="font-size:.72rem;color:#6b5636">Clicca su TS, abilità, attacchi e caselle per tirare e tracciare. Le risorse si salvano col personaggio.</span></div>
-    <div style="margin:-4px 0 10px"><span style="font-family:var(--font-display);font-size:.62rem;letter-spacing:1.5px;color:#8b2e2e">CONDIZIONI</span> ${PC_CONDS.map(cc=>`<span class="cond-chip ${(P.cond||[]).includes(cc)?"on":""}" title="${PC_COND_DESC[cc]||""}" onclick="condToggle('${cc}')">${cc}</span>`).join("")}</div>`;
+    <div class="sh-conds${COND_OPEN?" open":""}" style="margin:-4px 0 10px"><span class="cond-lbl" style="font-family:var(--font-display);font-size:.62rem;letter-spacing:1.5px;color:#8b2e2e">CONDIZIONI</span><button type="button" class="cond-tgl" onclick="COND_OPEN=!COND_OPEN;this.parentNode.classList.toggle('open',COND_OPEN)" aria-expanded="${COND_OPEN}">Condizioni (${(P.cond||[]).length}) <span aria-hidden="true">▾</span></button> ${PC_CONDS.map(cc=>`<span class="cond-chip ${(P.cond||[]).includes(cc)?"on":""}" title="${PC_COND_DESC[cc]||""}" onclick="condToggle('${cc}')">${cc}</span>`).join("")}</div>`;
   h+=`<div class="sh-combat">
    <div class="cbox"><div class="cv">${acOf(f)}</div><div class="cl">CA</div><div style="font-size:.6rem">${acNote()}</div></div>
    <div class="cbox ${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll('Iniziativa',${mod(f.dex)})"`:""}><div class="cv">${fm(mod(f.dex))}</div><div class="cl">Iniziativa${PLAY?" 🎲":""}</div></div>
@@ -4226,13 +4313,17 @@ function buildSheet(){
    <div class="cbox"><div class="cv"><span class="writein">&nbsp;</span></div><div class="cl">PF temporanei</div></div>`}
    <div class="cbox"><div style="font-size:.72rem;margin:4px 0 2px">Succ. ${pips(3,P?P.dsS:0,"pipSet('dsS',%K)",1)}</div><div style="font-size:.72rem">Fall. ${pips(3,P?P.dsF:0,"pipSet('dsF',%K)",1)}</div><div class="cl">TS contro Morte</div></div></div>`;
   h+=`<div style="font-size:.74rem;margin:-4px 0 10px;color:#6b5636"><b>Dadi Vita spesi:</b> ${pips(Math.min(20,totLevel()),P?P.hd:0,"pipSet('hd',%K)")} · <b>Ispirazione:</b> <span class="pip rnd ${P&&P.insp?"on":""}"${PLAY?` style="cursor:pointer;width:13px;height:13px" onclick="toggleInsp()"`:""}></span></div>`;
+  /* sezioni della scheda: su schermi stretti se ne vede una alla volta */
+  const tabs=[["cmb","Combattimento"],["abl","Abilità"],...(casterEntries().length?[["spl","Incantesimi"]]:[]),["prv","Privilegi"]];
+  if(!tabs.some(t=>t[0]===SH_TAB))SH_TAB="cmb";
+  h+=`<div class="sh-tabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" class="sh-tab${k===SH_TAB?" on":""}" aria-selected="${k===SH_TAB}" onclick="shTab('${k}')">${l}</button>`).join("")}</div>`;
   // tiri salvezza
-  h+=`<div class="sh-box"><h3>Tiri Salvezza</h3>`;
+  h+=`<div class="sh-box" data-tab="cmb"><h3>Tiri Salvezza</h3>`;
   ABILS.forEach(a=>{const p=c.saves.includes(a);const md=mod(f[a])+(p?pb:0);
     h+=`<div class="sh-line ${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll('TS ${ABIL_IT[a]}',${md})"`:""}><span><span class="prof-dot ${p?"on":""}"></span>${ABIL_IT[a]}</span><b>${fm(md)}</b></div>`});
   h+=`</div>`;
   // abilità
-  h+=`<div class="sh-box"><h3>Abilità</h3>`;
+  h+=`<div class="sh-box" data-tab="abl"><h3>Abilità</h3>`;
   const expSet=new Set(C.expertise||[]);
   Object.keys(SKILLS).sort((a,b)=>skN(a).localeCompare(skN(b))).forEach(sk=>{const p=skProf.has(sk),x=p&&expSet.has(sk);
     const md=mod(f[SKILLS[sk]])+(p?(x?2*pb:pb):0);
@@ -4240,7 +4331,7 @@ function buildSheet(){
   if(expSet.size)h+=`<div style="font-size:.68rem;color:#8a7a5a;margin-top:3px">★ = Maestria (competenza raddoppiata)</div>`;
   h+=`</div>`;
   // attacchi (dalle armi equipaggiate)
-  h+=`<div class="sh-box"><h3>Attacchi</h3>`;
+  h+=`<div class="sh-box" data-tab="cmb"><h3>Attacchi</h3>`;
   const gw=gear().weapons;
   if(gw.length)gw.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;
     const ab=wpnAbil(w,f);
@@ -4255,36 +4346,37 @@ function buildSheet(){
   h+=combatBox();
   h+=`</div><div>`;
   // tratti razziali e privilegi
-  h+=`<div class="sh-box"><h3>Tratti razziali — ${rN(C.race)}${C.sub?" ("+rN(C.sub)+")":""} <i>[${(s&&s.src)||r.src}]</i></h3><ul class="sh-list">`;
+  h+=`<div class="sh-box" data-tab="prv"><h3>Tratti razziali — ${rN(C.race)}${C.sub?" ("+rN(C.sub)+")":""} <i>[${(s&&s.src)||r.src}]</i></h3><ul class="sh-list">`;
   const trLine=t=>{const d=traitDet(t);return`<li><b>${trN(t)}</b>${d?`<div class="ft-desc">${d}</div>`:""}</li>`};
   r.traits.forEach(t=>h+=trLine(t));if(s)s.traits.forEach(t=>h+=trLine(t));
   h+=`</ul></div>`;
   const featRows=featRowsFor();
-  if(featRows.length)h+=`<div class="sh-box"><h3>Talenti</h3>${featRows.map(([fo2,srcF,fab])=>`<div class="sh-trait"><b>${biName(fo2)}</b> <i>[${fo2[2]} · ${srcF}]</i>${fab&&FEAT_ASI[fo2[0]]?` <span style="color:#8b2e2e;font-size:.78rem"><b>+1 ${ABIL_IT[fab]}</b> (applicato)</span>`:""}<div class="ft-desc">${fo2[3]}</div></div>`).join("")}</div>`;
+  if(featRows.length)h+=`<div class="sh-box" data-tab="prv"><h3>Talenti</h3>${featRows.map(([fo2,srcF,fab])=>`<div class="sh-trait"><b>${biName(fo2)}</b> <i>[${fo2[2]} · ${srcF}]</i>${fab&&FEAT_ASI[fo2[0]]?` <span style="color:#8b2e2e;font-size:.78rem"><b>+1 ${ABIL_IT[fab]}</b> (applicato)</span>`:""}<div class="ft-desc">${fo2[3]}</div></div>`).join("")}</div>`;
   // opzioni di classe (stili, suppliche, metamagia, manovre, infusioni…)
   const shOpts=classOptGroups().filter(g=>optSel(g).length);
-  if(shOpts.length){h+=`<div class="sh-box"><h3>Opzioni di classe</h3>`;
+  if(shOpts.length){h+=`<div class="sh-box" data-tab="prv"><h3>Opzioni di classe</h3>`;
     shOpts.forEach(g=>{h+=`<div class="sh-trait"><b>${g.name}</b> <i>(${g.who})</i>${g.note?`<div class="ft-desc"><i>${g.note}</i></div>`:""}`;
       optSel(g).forEach(n=>{const p=g.pool.find(x=>x[0]===n);if(p)h+=`<div class="ft-desc"><b>${biName(p)}</b>${p[2]?" — "+p[2]:""}</div>`});
       h+=`</div>`});
     h+=`</div>`}
-  h+=`<div class="sh-box"><h3>Privilegi di classe</h3><ul class="sh-list">${featureList().map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
-  h+=`<div class="sh-box"><h3>Competenze ed equipaggiamento</h3><div class="sh-trait"><b>Competenza armature:</b> ${c.armor}</div><div class="sh-trait"><b>Competenza armi:</b> ${c.weapons}</div>${bg?`<div class="sh-trait sh-xtra"><b>Background (${bg.src}):</b> ${bg.x}</div>`:""}
+  h+=`<div class="sh-box" data-tab="prv"><h3>Privilegi di classe</h3><ul class="sh-list">${featureList().map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
+  h+=`<div class="sh-box" data-tab="prv"><h3>Competenze ed equipaggiamento</h3><div class="sh-trait"><b>Competenza armature:</b> ${c.armor}</div><div class="sh-trait"><b>Competenza armi:</b> ${c.weapons}</div>${bg?`<div class="sh-trait sh-xtra"><b>Background (${bg.src}):</b> ${bg.x}</div>`:""}
   <div class="sh-trait"><b>Armatura indossata:</b> ${LANG==="it"?armorObj()[1]:armorObj()[0]}${shieldOf(gear().shield)?" + "+(LANG==="it"?shieldOf(gear().shield)[1]:shieldOf(gear().shield)[0]):""}</div>
   <div class="sh-trait"><b>Armi:</b> ${gear().weapons.map(wn=>{const w=WEAPONS.find(x=>x[0]===wn);return w?(LANG==="it"?w[1]:w[0]):wn}).join(", ")||"—"}</div>
   ${gear().inv?`<div class="sh-trait"><b>Inventario:</b> ${htmlEsc(gear().inv)}</div>`:""}
   <div class="sh-trait sh-xtra"><b>Dotazione di classe suggerita:</b> ${eqN(c.equip)}</div>${isMulti()?`<div class="sh-trait sh-xtra"><b>Multiclasse:</b> TS e abilità dalla classe primaria (${cN(C.cls)}); dalla classe aggiuntiva si ottengono solo le competenze previste dal PHB (cap. 6, "Multiclassing").</div>`:""}</div>`;
-  h+=`<div class="sh-box sh-pers"><h3>Personalità</h3>
+  h+=`<div class="sh-box sh-pers" data-tab="prv"><h3>Personalità</h3>
    <div class="sh-trait"><b>Tratto:</b> ${htmlEsc(C.trait)||"—"}</div><div class="sh-trait"><b>Ideale:</b> ${htmlEsc(C.ideal)||"—"}</div>
    <div class="sh-trait"><b>Legame:</b> ${htmlEsc(C.bond)||"—"}</div><div class="sh-trait"><b>Difetto:</b> ${htmlEsc(C.flaw)||"—"}</div></div>`;
   const comps=sheetComps();
-  if(comps.length){h+=`<div class="sh-box"><h3>Compagni</h3>${comps.map(([n2,d2])=>`<div class="sh-trait"><b>${n2}</b><div class="ft-desc">${d2}</div></div>`).join("")}</div>`}
+  if(comps.length){h+=`<div class="sh-box" data-tab="prv"><h3>Compagni</h3>${comps.map(([n2,d2])=>`<div class="sh-trait"><b>${n2}</b><div class="ft-desc">${d2}</div></div>`).join("")}</div>`}
   h+=`</div></div>`;
   h+=sheetSpellsHtml(f,pb);
-  $("sheet").innerHTML=h;
+  $("sheet").innerHTML=h;$("sheet").dataset.tab=SH_TAB;
   $("printSheet").innerHTML=printSheetHtml();
   $("homeView").style.display="none";$("wizardView").style.display="none";$("sheetWrap").style.display="block";
   const db=$("diceBar");if(db)db.style.display=PLAY?"flex":"none";
+  $("sheetWrap").classList.toggle("play-on",!!PLAY);
   const pbn=$("playBtn");if(pbn){pbn.textContent=PLAY?"📄 Modalità stampa":"🎲 Modalità gioco";pbn.classList.toggle("gold",PLAY)}
   if(!_wasSheet)window.scrollTo(0,0);
   else requestAnimationFrame(()=>window.scrollTo(0,_sy));
@@ -4317,7 +4409,7 @@ function sheetSpellsHtml(f,pb){let h="";
   if(ces.length){
     const shared=sharedSlots(),pact=pactSlotsOf();
     const slotTxt=arr=>arr.map((n,i)=>n?`${n}×${i+1}°`:"").filter(Boolean).join(", ");
-    h+=`<div class="sh-box sh-spells"><h3>Incantesimi${shared&&shared.length?` · Slot: ${slotTxt(shared)}`:""}${pact?` · Pact Magic: ${slotTxt(pact)} (riposo breve)`:""}${isMulti()&&combinedCasterLv()>0?` · Liv. incantatore combinato: ${combinedCasterLv()}`:""}</h3>`;
+    h+=`<div class="sh-box sh-spells" data-tab="spl"><h3>Incantesimi${shared&&shared.length?` · Slot: ${slotTxt(shared)}`:""}${pact?` · Pact Magic: ${slotTxt(pact)} (riposo breve)`:""}${isMulti()&&combinedCasterLv()>0?` · Liv. incantatore combinato: ${combinedCasterLv()}`:""}</h3>`;
     if((shared&&shared.length)||pact){
       const Pp=PLAY?play():null;
       h+=`<div style="font-size:.78rem;margin:3px 0 6px">`;
