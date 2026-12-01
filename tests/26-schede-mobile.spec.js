@@ -77,12 +77,14 @@ test.describe("telefono", () => {
   });
 });
 
-test("desktop: nessuna barra delle sezioni, tutta la scheda visibile, pulsanti della barra al loro posto", async ({ page }) => {
+test("desktop: la scheda a pagine come la stampa, pulsanti della barra al loro posto", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, "characters"); await show(page, PC);
-  expect(await page.locator("#sheet .sh-tabs").isVisible()).toBe(false);
-  expect(await page.locator("#sheet .sh-spells").isVisible()).toBe(true);
-  expect(await page.locator("#sheet h3", { hasText: "Tiri Salvezza" }).isVisible()).toBe(true);
+  expect(await page.locator("#sheet .sh-tabs").count()).toBe(0);
+  /* pagine: scheda, dettagli, incantesimi, grimorio e profilo di combattimento */
+  const titles = await page.locator("#sheet .ps-page .ps-title").allTextContents();
+  expect(titles).toEqual(["Scheda del personaggio", "Dettagli del personaggio", "Incantesimi", "Grimorio", "Profilo di combattimento"]);
+  await expect(page.locator("#sheet .ps-p1 .ps-lab", { hasText: "Tiri salvezza" })).toBeVisible();
   /* barra: Scheda / Gioco, Modifica e Salva in vista; esporta, stampa e rigenera nel menu ⋯ */
   expect(await page.locator(".sheetbar > .sb-sec", { hasText: "Modifica e sali di livello" }).isVisible()).toBe(true);
   await page.locator(".sheetbar .sb-more > .btn").click();
@@ -90,4 +92,30 @@ test("desktop: nessuna barra delle sezioni, tutta la scheda visibile, pulsanti d
   expect(await page.locator(".sb-more .mi-it", { hasText: "Modifica e sali di livello" }).isVisible()).toBe(false);
   await page.keyboard.press("Escape");
   await page.click("#playBtn"); await expect(page.locator("#playBtn")).toHaveClass(/on/); await expect(page.locator("#viewBtn")).not.toHaveClass(/on/);
+});
+
+test("desktop: dettagli compilabili, salvati con il PG e stampati; in Gioco PF e tiri dalla scheda", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, "characters"); await show(page, PC);
+  const p2 = page.locator("#sheet .ps-p2");
+  await p2.locator('input[aria-label="Età"]').fill("112");
+  await p2.locator('textarea[aria-label="Storia del personaggio"]').fill("Cresciuta tra i libri.\nCerca un tomo <perduto>.");
+  await page.locator('#sheet .ps-coins input[aria-label="Monete MO"]').fill("35");
+  expect(await page.evaluate(() => C.det)).toEqual({ age: "112", story: "Cresciuta tra i libri.\nCerca un tomo <perduto>.", mo: "35" });
+  const pr = await page.evaluate(() => printSheetBuild());
+  expect(pr).toContain("Cerca un tomo &lt;perduto&gt;.");
+  expect(pr).toContain("Cresciuta tra i libri.<br>");
+  expect(pr).not.toContain("<textarea"); expect(pr).not.toContain("<input");
+  /* campi sconosciuti o non di testo scartati all'importazione */
+  expect(await page.evaluate(() => { C.det = { age: 5, hair: "rossi", evil: "x" }; sanitizeChar(); return C.det })).toEqual({ hair: "rossi" });
+  await page.click("#playBtn");
+  const hp = page.locator("#sheet .ps-p1 .ps-hpcur").first();
+  await expect(hp.locator("b")).toHaveText(/^(\d+)\/\1$/);
+  const max = +(await hp.locator("b").textContent()).split("/")[1];
+  await hp.locator(".pm-btn", { hasText: "-5" }).click();
+  await expect(page.locator("#sheet .ps-p1 .ps-hpcur").first().locator("b")).toHaveText(`${max - 5}/${max}`);
+  await page.locator("#sheet .ps-p1 .ps-row", { hasText: "Arcano" }).click();
+  await expect(page.locator("#diceLog")).toContainText("Arcano");
+  await page.locator("#sheet .ps-play .cond-chip", { hasText: "Prono" }).click();
+  await expect(page.locator("#sheet .ps-play .cond-chip.on")).toHaveText("Prono");
 });

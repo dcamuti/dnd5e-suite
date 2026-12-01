@@ -28,6 +28,8 @@ Tutte le pagine hanno la stessa cornice, in stile «cuoio e oro» con la pergame
 
 La Home mostra la campagna in corso e «Riprendi da dove eri» (combattimento in corso, ultima mappa, ultima sessione del Diario). Codice: `common/barra.html` (barra, blocco HTML comune), `common/stile-cornice.css`, `common/cornice.js`.
 
+**Scheda del personaggio.** Sugli schermi larghi la scheda a schermo ha la stessa impaginazione della stampa (Scheda del personaggio, Dettagli, Incantesimi, Grimorio), su pergamena, con in fondo il profilo di combattimento; in modalità Gioco PF, dadi vita, tiri salvezza contro morte, risorse e slot si segnano direttamente sulle pagine e i tiri partono con un clic. La pagina Dettagli (età, aspetto, storia, alleati, tesoro), i punti esperienza e le monete si compilano a schermo, si salvano con il PG e finiscono nel PDF. Sul telefono resta la scheda a sezioni.
+
 ## Vista giocatori (Mappe)
 
 Dalle Mappe, «📺 Apri vista giocatori» apre una seconda finestra per la TV o un secondo schermo, aggiornata in tempo reale. Nel pannello «Cosa vedono i giocatori» il master può mettere lo schermo nero (con una scritta, tasto N per alternarlo) o mostrare a tutto schermo un handout: un enigma salvato (solo la versione per i giocatori), un'immagine della libreria o un testo scritto al momento. «Torna alla mappa» li toglie; una riga indica cosa stanno vedendo i giocatori. Lo stato non si salva nella mappa e una vista giocatori riaperta riprende quello che si sta mostrando. Dagli Enigmi, «Invia alla vista giocatori» manda l'enigma corrente alla stessa finestra (serve la finestra delle Mappe aperta); l'enigma è disegnato dagli Enigmi stessi in modalità TV (`puzzles/index.html#tv=…`).
