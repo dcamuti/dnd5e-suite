@@ -55,7 +55,7 @@ const FIG = Object.assign({}, PRINT_PC, { name: "Brann", race: "Human", sub: nul
   gear: { armor: "Plate", shield: true, weapons: ["Longsword", "Javelin"], inv: "" } });
 const showPc = (page, pc) => page.evaluate(pc => { C = JSON.parse(JSON.stringify(pc)); buildSheet(); }, pc);
 
-test("stampa: solo la scheda ufficiale, con le tre pagine al loro posto", async ({ page }) => {
+test("stampa: solo la scheda ufficiale, con le pagine al loro posto e il grimorio", async ({ page }) => {
   await open(page, "characters");
   expect(await page.locator("button", { hasText: "Stampa compatta" }).count()).toBe(0);
   await showPc(page, WIZ);
@@ -63,11 +63,11 @@ test("stampa: solo la scheda ufficiale, con le tre pagine al loro posto", async 
   const r = await page.evaluate(() => { const vis = sel => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== "none"; };
     const pages = [...document.querySelectorAll("#printSheet .ps-page")];
     const txt = i => pages[i] ? pages[i].textContent : "";
-    return { header: vis(".app-header"), sheet: vis("#sheetWrap"), print: vis("#printSheet"), n: pages.length, p1: txt(0), p2: txt(1), p3: txt(2),
+    return { header: vis(".app-header"), sheet: vis("#sheetWrap"), print: vis("#printSheet"), n: pages.length, p1: txt(0), p2: txt(1), p3: txt(2), p4: txt(3),
       saves: [...pages[0].querySelectorAll(".ps-c1r .ps-box")[0].querySelectorAll(".ps-dot.on")].length,
       lv1: [...pages[2].querySelectorAll(".ps-lv")][1].textContent };
   });
-  expect(r).toMatchObject({ header: false, sheet: false, print: true, n: 3, saves: 2 });
+  expect(r).toMatchObject({ header: false, sheet: false, print: true, n: 4, saves: 2 });
   for (const t of ["Elora", "Mago 9", "Elfo", "Sapiente", "Davide", "Neutrale Buono", "Cito i libri.", "Massimo dei Punti Ferita", "Bastone Ferrato", "Dardo di Fuoco", "Privilegi"]) expect(r.p1).toContain(t);
   /* pagina 2: i privilegi per esteso; pagina 3: incantesimi per livello con gli slot */
   expect(r.p2).toContain("Aspetto del personaggio");
@@ -75,6 +75,10 @@ test("stampa: solo la scheda ufficiale, con le tre pagine al loro posto", async 
   expect(r.p3).toContain("CD tiro salvezza incantesimi");
   expect(r.lv1).toContain("Dardo Incantato");
   expect(r.lv1).toContain("4");
+  /* grimorio: la scheda di ogni incantesimo, per livello */
+  expect(r.p4).toContain("Grimorio");
+  expect(r.p4).toMatch(/Palla di Fuoco \(Fireball\)1 az · 45 m/);
+  expect(r.p4).toContain("Sfera raggio 6 m");
 });
 
 test("stampa: la pagina del PG resta una sola anche al 20° livello; senza incantesimi niente terza pagina", async ({ page, browserName }) => {
@@ -89,7 +93,7 @@ test("stampa: la pagina del PG resta una sola anche al 20° livello; senza incan
   const feats = await page.locator("#printSheet .ps-feats").textContent();
   expect(feats.match(/Indomito/g).length).toBe(1);
   await showPc(page, WIZ);
-  expect(await pdfPages()).toBe(3);
+  expect(await pdfPages()).toBe(4);   /* PG, dettagli, incantesimi, grimorio */
 });
 
 /* Umano Variante e Tiefling Ferino: i bonus della sottorazza prendono il posto di quelli della razza (non si sommano) */
