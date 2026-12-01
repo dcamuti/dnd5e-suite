@@ -1,7 +1,6 @@
 // Configurazione dei test: un piccolo server locale serve la cartella del repository, i test usano Chromium.
 // Sono definiti anche Firefox e WebKit (il motore di Safari): servono «npx playwright install firefox webkit» e si lanciano
-// con «npm run test:altri». «npm test» usa solo Chromium. Su GitHub Actions gli altri due girano in un lavoro a parte,
-// che non blocca quello principale.
+// a mano con «npm run test:altri» (su GitHub Actions gira solo Chromium). «npm test» usa solo Chromium.
 const { defineConfig } = require("@playwright/test");
 module.exports = defineConfig({
   testDir: "tests",
