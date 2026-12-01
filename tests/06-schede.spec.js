@@ -139,3 +139,22 @@ test("PG salvati prima della correzione: all'apertura delle schede i dati riassu
   await page.reload(); await page.waitForTimeout(250);
   expect(await page.evaluate(() => localStorage.getItem("dnd5e_chars"))).toBe(before);
 });
+
+test("caratteristiche: un valore dell'array assegnato sparisce dagli altri elenchi; i bonus a scelta non si ripetono", async ({ page }) => {
+  await open(page, "characters");
+  await page.evaluate(() => { startWizard(); C.race = "Half-Elf"; C.cls = "Bard"; setMethod("array"); step = 2; renderStep(); });
+  const opts = () => page.evaluate(() => [...document.querySelectorAll(".abil-grid select")].map(s => [...s.options].map(o => o.value).filter(v => v !== "0").map(Number)));
+  expect((await opts())[0]).toEqual([15, 14, 13, 12, 10, 8]);
+  await page.locator(".abil-grid select").nth(5).selectOption("15");          // Carisma 15
+  let o = await opts();
+  expect(o[5]).toContain(15);                                                  // resta nel suo elenco
+  for (const i of [0, 1, 2, 3, 4]) expect(o[i]).not.toContain(15);              // sparisce dagli altri
+  expect(await page.locator(".counter", { hasText: "Valori ancora da assegnare" }).textContent()).toContain("14, 13, 12, 10, 8");
+  await page.locator(".abil-grid select").nth(5).selectOption("0");           // tolto: torna disponibile
+  expect((await opts())[0]).toContain(15);
+  /* mezzelfo: due +1 a scelta su caratteristiche diverse */
+  await page.locator(".flexrow select").nth(0).selectOption("str");
+  const flex2 = await page.evaluate(() => [...document.querySelectorAll(".flexrow select")[1].options].map(x => x.value));
+  expect(flex2).not.toContain("str");
+  expect(flex2).toContain("dex");
+});

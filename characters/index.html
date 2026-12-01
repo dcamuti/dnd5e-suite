@@ -3520,20 +3520,24 @@ function stAbil(){
    <span class="chip ${C.hpMode!=="roll"?"sel":""}" onclick="C.hpMode='avg';renderStep()">Valore medio (consigliato)</span>
    <span class="chip ${C.hpMode==="roll"?"sel":""}" onclick="C.hpMode='roll';rollHp();renderStep()">Tirati 🎲</span>
    ${C.hpMode==="roll"?`<button class="btn small" onclick="rollHp();renderStep()">↻ Ritira</button> <span style="font-size:.78rem;color:var(--muted)">Tiri: ${(C.hpRolls||[]).join(", ")||"—"}</span>`:""}</div>`;
+  if(C.method!=="pb"&&C.pool.length){const left=poolLeft(null);
+    h+=`<div class="counter" style="margin:0 0 8px">Valori ancora da assegnare: <b>${left.length?left.sort((x,y)=>y-x).join(", "):"nessuno"}</b></div>`}
   h+=`<div class="abil-grid">`;
   const fin=finalScores();
   ABILS.forEach(a=>{
     const rb=C.customOrigin?0:raceFixedBonus(a);
     let sel="";
     if(C.method==="pb"){sel=`<select onchange="C.base['${a}']=+this.value;renderStep()">${[8,9,10,11,12,13,14,15].map(v=>`<option ${C.base[a]===v?"selected":""}>${v}</option>`).join("")}</select>`}
-    else{const opts=[...new Set(C.pool)].sort((x,y)=>y-x);
+    else{const opts=[...new Set(poolLeft(a))].sort((x,y)=>y-x);
       sel=`<select onchange="C.base['${a}']=+this.value;renderStep()"><option value="0" ${!C.base[a]?"selected":""}>—</option>${opts.map(v=>`<option value="${v}" ${C.base[a]===v?"selected":""}>${v}</option>`).join("")}</select>`}
     h+=`<div class="abil-box"><div class="aname">${ABIL_IT[a]}</div>${sel}<div class="aval">${fin[a]}</div><div class="amod">mod ${fm(mod(fin[a]))}</div><div class="abonus">${rb?`razza +${rb}`:""}</div></div>`;
   });
   h+=`</div>`;
   const fx=flexGroups();
   if(fx.length){h+=`<h3 style="color:var(--gold-l)">Bonus razziali a scelta</h3><div class="flexrow" style="margin-top:8px">`;
-    fx.forEach((g,i)=>{h+=`<label class="fld"><span>+${g[1]} a</span><select onchange="C.flexPick[${i}]=this.value;renderStep()"><option value="">—</option>${ABILS.map(a=>`<option value="${a}" ${C.flexPick[i]===a?"selected":""}>${ABIL_IT[a]}</option>`).join("")}</select></label>`});
+    /* ogni bonus a scelta va a una caratteristica diversa: quelle già scelte dagli altri bonus non compaiono */
+    fx.forEach((g,i)=>{const taken=C.flexPick.slice(0,fx.length).filter((x,j)=>j!==i&&x);
+      h+=`<label class="fld"><span>+${g[1]} a</span><select onchange="C.flexPick[${i}]=this.value;renderStep()"><option value="">—</option>${ABILS.filter(a=>!taken.includes(a)).map(a=>`<option value="${a}" ${C.flexPick[i]===a?"selected":""}>${ABIL_IT[a]}</option>`).join("")}</select></label>`});
     h+=`</div>`}
   // ASI / talenti dal livello 4
   syncAsi();
@@ -3571,6 +3575,10 @@ function stAbil(){
   return h+footBtns(true);
 }
 function setMethod(m){C.method=m;C.base={str:0,dex:0,con:0,int:0,wis:0,cha:0};if(m==="array")C.pool=ARRAY_STD.slice();else if(m==="pb"){C.pool=[];ABILS.forEach(a=>C.base[a]=8)}renderStep()}
+/* valori dell'array (o dei tiri) non ancora assegnati ad altre caratteristiche; con a, il valore di a resta disponibile per a */
+function poolLeft(a){const left=C.pool.slice();
+  ABILS.forEach(b=>{if(b===a||!C.base[b])return;const i=left.indexOf(C.base[b]);if(i>=0)left.splice(i,1)});
+  return left}
 function pbUsed(){return ABILS.reduce((t,a)=>t+(PB_COST[C.base[a]]||0),0)}
 function abilValid(){
   if(C.method==="pb"){if(pbUsed()>27)return"Hai superato i 27 punti del Point Buy.";}
