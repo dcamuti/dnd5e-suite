@@ -161,6 +161,7 @@ function tavApply(ruolo,q){if(!q||typeof q!=="object"||ruolo===TAV_SP)return nul
   if(typeof uiUndo==="function")uiUndo(`📱 ${name}: ${txt}`,()=>{e.undo();e.undone=true;tavLogRender()});tavLogRender();return e}
 /* tiro dal telefono: nel registro, come avviso al master e per qualche secondo sulla TV */
 function tavRoll(r){const s=`🎲 ${r.who} · ${r.l}: ${r.tot}${r.nat===20?" ⭐":r.nat===1?" 💀":""}`;TAV_LOG.unshift({t:Date.now(),who:r.who,txt:`${r.l}: ${r.d} = ${r.tot}`,roll:true});TAV_LOG=TAV_LOG.slice(0,40);
+  if(r.nat===20||r.nat===1)sessNote("roll",`${r.who} · ${r.l}: ${r.nat===20?"20":"1"} naturale`);
   if(typeof uiNote==="function")uiNote(s,5000);if(TAV_BC)try{TAV_BC.postMessage({t:"roll",who:r.who,l:r.l,d:r.d,tot:r.tot,nat:r.nat})}catch(e){}tavLogRender()}
 async function tavReqPoll(){clearTimeout(TAV.rq);TAV.rq=null;if(!TAV.lead||!TAV.on)return;let r=[];try{r=await appInvoke("tavolo_richieste")||[]}catch(e){}
   r.forEach(x=>{if(!Array.isArray(x))return;let q=null;try{q=JSON.parse(x[1])}catch(e){}try{tavApply(String(x[0]),q)}catch(e){console.warn("Tavolo:",e)}});

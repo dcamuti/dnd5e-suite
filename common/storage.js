@@ -9,7 +9,7 @@ const SUITE_ROOT="../";
 /*#endif*/
 const STORE={chars:"dnd5e_chars",draft:"dnd5e_draft",lang:"dnd5e_lang",homebrew:"dnd5e_homebrew",npcs:"dnd5e_npcs",
   encSrc:"dnd5e_enc_src",encSaved:"dnd5e_enc_saved",encTrk:"dnd5e_enc_trk",encHb:"dnd5e_enc_hb",
-  diary:"dnd5e_diary",puzzles:"dnd5e_puzzles",profile:"dnd5e_profile",world:"dnd5e_world",maps:"dnd5e_maps",lastBackup:"dnd5e_last_backup",ui:"dnd5e_ui",camps:"dnd5e_camps",tavolo:"dnd5e_tavolo"};
+  diary:"dnd5e_diary",puzzles:"dnd5e_puzzles",profile:"dnd5e_profile",world:"dnd5e_world",maps:"dnd5e_maps",lastBackup:"dnd5e_last_backup",ui:"dnd5e_ui",camps:"dnd5e_camps",tavolo:"dnd5e_tavolo",sessLog:"dnd5e_sess"};
 const STORE_RAW=["lang","lastBackup"];/* testo semplice, non JSON */
 const DB_SCHEMA=3,DB_SCHEMA_KEY="dnd5e_schema";
 /* chiavi delle versioni precedenti → chiave attuale (migrazione 1→2 e ripristino di backup vecchi) */
@@ -27,9 +27,9 @@ function dbSchema(){const v=parseInt(localStorage.getItem(DB_SCHEMA_KEY),10);ret
    chiave dnd5e_camp_<id> che contiene i valori grezzi delle sue chiavi. Cambiare campagna scambia i due gruppi (campSwitch).
    Sono comuni a tutte le campagne: lingua, contenuti homebrew, fonti scelte, preferenze dell'interfaccia, data dell'ultimo
    backup e libreria immagini. Il registro dnd5e_camps è {cur:<id>, list:[{id,name,created}]}. */
-const CAMP_DATA=["chars","draft","npcs","encSaved","encTrk","diary","puzzles","profile","world","maps","tavolo"];
+const CAMP_DATA=["chars","draft","npcs","encSaved","encTrk","diary","puzzles","profile","world","maps","tavolo","sessLog"];
 /* non escono con «Esporta questa campagna»: i codici del tavolo sui telefoni restano su questo PC */
-const CAMP_LOCAL=["tavolo"];
+const CAMP_LOCAL=["tavolo","sessLog"];
 const CAMP_PARK="dnd5e_camp_",CAMP_NAME_DEF="La mia campagna";
 const campName=v=>String(v??"").replace(/[<>]/g,"").replace(/\s+/g," ").trim().slice(0,40);
 function campReg(){let r=null;try{r=JSON.parse(localStorage.getItem(STORE.camps))}catch(e){}

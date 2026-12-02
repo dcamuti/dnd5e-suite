@@ -21,7 +21,7 @@ const REGIONS = [
   { name: "storage", files: ["storage.js"] },
   { name: "dati", files: ["dati-esterni.js", "id-visibilita.js", "combattimento.js"] },   // combattimento.js: solo Schede PG e Incontri
   { name: "motore", files: ["motore.js", "diario.js"], skip: ["characters", "home"] },   // Schede PG e home non generano contenuti e non scrivono nel Diario
-  { name: "interfaccia", files: ["immagini.js", "backup.js", "campagne.js", "finestre.js", "menu.js", "interfaccia.js", "icone.js", "ricerca.js", "pwa.js", "app-dati.js", "app-agg.js", "luci.js", "tavolo.js", "cornice.js"] },
+  { name: "interfaccia", files: ["immagini.js", "backup.js", "campagne.js", "finestre.js", "menu.js", "interfaccia.js", "icone.js", "ricerca.js", "pwa.js", "app-dati.js", "app-agg.js", "luci.js", "sessione.js", "tavolo.js", "cornice.js"] },
   { name: "barra", files: ["barra.html"], html: true },   // barra globale della suite e foglio «Altro» del telefono, in cima al <body>
 ];
 const regionOf = n => REGIONS.find(r => r.name === n) || {};

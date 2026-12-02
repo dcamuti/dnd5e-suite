@@ -1,6 +1,6 @@
 [package]
 name = "antro-del-master"
-version = "2.0.0"
+version = "2.1.0"
 description = "Antro del Master: gli strumenti del master per la 5ª edizione, come app per Windows"
 authors = ["Davide"]
 edition = "2021"

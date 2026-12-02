@@ -16,7 +16,7 @@ function uiDialog(o){return new Promise(res=>{
     res({i,value:i>=0?o.buttons[i].value:null,fields:vals()})};
   btns.forEach((b,i)=>b.onclick=()=>close(i));
   const key=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close(ci)}
-    else if(e.key==="Enter"&&pi>=0&&e.target.tagName!=="BUTTON"){e.preventDefault();e.stopPropagation();close(pi)}
+    else if(e.key==="Enter"&&pi>=0&&e.target.tagName!=="BUTTON"&&e.target.tagName!=="TEXTAREA"){e.preventDefault();e.stopPropagation();close(pi)}
     else if(e.key==="Tab"){const f=[...ins,...btns],i=f.indexOf(document.activeElement);
       if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}
     else if(!ov.contains(e.target)){e.stopPropagation()}};

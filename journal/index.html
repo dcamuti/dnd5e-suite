@@ -333,6 +333,12 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
 /* campi dei moduli (pannelli, colonne laterali, finestre): tutti alti 40; le caselle nelle tabelle e nella scheda restano come sono */
 :is(.panel,.side,.fld,.ui-ov) :is(select,input[type=text],input[type=number],input[type=search],input[type=date],input:not([type])):not(.ps-in){height:var(--ctl); box-sizing:border-box}
 /* <<< COMUNE: stile */
+/* sessione in corso */
+.sess-live{display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 12px; margin:10px 0 12px; border-radius:10px; border:1px dashed #5a4430; color:var(--muted)}
+.sess-live span{flex:1 1 260px}
+.sess-live.on{border:1px solid #c9a227; background:rgba(201,162,39,.08); color:var(--ink)}
+.sess-live.on b{color:#e0705a}
+.sess-recap{width:100%; min-height:240px; margin-top:10px; font:inherit; line-height:1.45; box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -389,7 +395,8 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
   <div class="panel" data-collapse="sessioni">
     <h2>📜 Sessioni</h2>
     <div class="hint">Il racconto della campagna, sessione per sessione. Tutto si salva da solo mentre scrivi.</div>
-    <button class="btn gold" onclick="addSess()">➕ Nuova sessione</button>
+    <div id="sessLive"></div>
+    <div class="toolbar" style="margin-top:0"><button class="btn" onclick="addSess()">➕ Nuova sessione</button></div>
     <div id="sessList" style="margin-top:12px"></div>
   </div>
   <div class="panel" data-collapse="png">
@@ -421,7 +428,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
 const SUITE_ROOT="../";
 const STORE={chars:"dnd5e_chars",draft:"dnd5e_draft",lang:"dnd5e_lang",homebrew:"dnd5e_homebrew",npcs:"dnd5e_npcs",
   encSrc:"dnd5e_enc_src",encSaved:"dnd5e_enc_saved",encTrk:"dnd5e_enc_trk",encHb:"dnd5e_enc_hb",
-  diary:"dnd5e_diary",puzzles:"dnd5e_puzzles",profile:"dnd5e_profile",world:"dnd5e_world",maps:"dnd5e_maps",lastBackup:"dnd5e_last_backup",ui:"dnd5e_ui",camps:"dnd5e_camps",tavolo:"dnd5e_tavolo"};
+  diary:"dnd5e_diary",puzzles:"dnd5e_puzzles",profile:"dnd5e_profile",world:"dnd5e_world",maps:"dnd5e_maps",lastBackup:"dnd5e_last_backup",ui:"dnd5e_ui",camps:"dnd5e_camps",tavolo:"dnd5e_tavolo",sessLog:"dnd5e_sess"};
 const STORE_RAW=["lang","lastBackup"];/* testo semplice, non JSON */
 const DB_SCHEMA=3,DB_SCHEMA_KEY="dnd5e_schema";
 /* chiavi delle versioni precedenti → chiave attuale (migrazione 1→2 e ripristino di backup vecchi) */
@@ -439,9 +446,9 @@ function dbSchema(){const v=parseInt(localStorage.getItem(DB_SCHEMA_KEY),10);ret
    chiave dnd5e_camp_<id> che contiene i valori grezzi delle sue chiavi. Cambiare campagna scambia i due gruppi (campSwitch).
    Sono comuni a tutte le campagne: lingua, contenuti homebrew, fonti scelte, preferenze dell'interfaccia, data dell'ultimo
    backup e libreria immagini. Il registro dnd5e_camps è {cur:<id>, list:[{id,name,created}]}. */
-const CAMP_DATA=["chars","draft","npcs","encSaved","encTrk","diary","puzzles","profile","world","maps","tavolo"];
+const CAMP_DATA=["chars","draft","npcs","encSaved","encTrk","diary","puzzles","profile","world","maps","tavolo","sessLog"];
 /* non escono con «Esporta questa campagna»: i codici del tavolo sui telefoni restano su questo PC */
-const CAMP_LOCAL=["tavolo"];
+const CAMP_LOCAL=["tavolo","sessLog"];
 const CAMP_PARK="dnd5e_camp_",CAMP_NAME_DEF="La mia campagna";
 const campName=v=>String(v??"").replace(/[<>]/g,"").replace(/\s+/g," ").trim().slice(0,40);
 function campReg(){let r=null;try{r=JSON.parse(localStorage.getItem(STORE.camps))}catch(e){}
@@ -630,6 +637,22 @@ if(!DIA.xp||typeof DIA.xp.total!=="number")DIA.xp={total:0,log:[]};
 function save(){dbSet("diary",DIA)}
 const match=(q,...fields)=>!q||fields.some(f=>(f||"").toLowerCase().includes(q));
 
+/* SESSIONE IN CORSO: «Inizia» crea la voce e accende l'annotazione (common/sessione.js); «Chiudi» propone il riepilogo da rivedere */
+function sessStart(){if(sessGet())return;const id=newId("ses");DIA.sessions.unshift({id,date:new Date().toISOString().slice(0,10),title:"Sessione "+(DIA.sessions.length+1),text:""});save();
+  const hooks={};DIA.hooks.forEach(h=>{if(h&&h.id)hooks[h.id]=!!h.done});
+  dbSet("sessLog",{live:{id,start:Date.now(),snap:{npcs:DIA.npcs.map(n=>n.id),places:DIA.places.map(p=>p.id),hooks}},log:[]});render();
+  uiNote("▶ Sessione iniziata: mappe, combattimenti e tiri memorabili vengono annotati per il riepilogo")}
+async function sessClose(){const s=sessGet();if(!s)return;let txt=sessRecap(DIA,s);
+  const r=await uiDialog({title:"⏹ Chiudi la sessione",html:`Il riepilogo va in fondo alla voce della sessione. Puoi correggerlo prima di salvarlo.<textarea id="sessRecapTa" class="sess-recap" oninput="window.__sessRecap=this.value">${esc(txt)}</textarea>`,
+    buttons:[{label:"Annulla",value:null,cancel:true},{label:"Chiudi senza riepilogo",value:"no"},{label:"Salva nel Diario",value:"ok",primary:true,kind:"gold"}]});
+  if(!r||!r.value)return;if(window.__sessRecap!=null)txt=window.__sessRecap;window.__sessRecap=null;
+  if(r.value==="ok"){let it=DIA.sessions.find(x=>x.id===s.live.id);if(!it){it={id:s.live.id,date:new Date().toISOString().slice(0,10),title:"Sessione "+(DIA.sessions.length+1),text:""};DIA.sessions.unshift(it)}
+    it.text=(it.text?it.text.replace(/\s+$/,"")+"\n\n":"")+txt.trim();save()}
+  localStorage.removeItem(dbKey("sessLog"));render();uiNote(r.value==="ok"?"⏹ Sessione chiusa: riepilogo salvato nel Diario":"⏹ Sessione chiusa")}
+function renderSessLive(){const el=$("sessLive");if(!el)return;const s=sessGet();
+  if(!s){el.innerHTML=`<div class="sess-live off"><span>Quando inizia la partita, la suite annota mappe, combattimenti e tiri memorabili; alla fine propone il riepilogo.</span><button class="btn gold" onclick="sessStart()">▶ Inizia la sessione</button></div>`;return}
+  const n=(s.log||[]).length,it=DIA.sessions.find(x=>x.id===s.live.id);
+  el.innerHTML=`<div class="sess-live on"><span><b>● Sessione in corso</b> da ${new Date(+s.live.start).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}${it?` · ${esc(it.title)}`:""} · ${n} ${n===1?"evento annotato":"eventi annotati"}</span><button class="btn gold" onclick="sessClose()">⏹ Chiudi la sessione</button></div>`}
 function addSess(){DIA.sessions.unshift({id:newId("ses"),date:new Date().toISOString().slice(0,10),title:"Sessione "+(DIA.sessions.length+1),text:""});save();render()}
 function addRow(k){
   if(k==="npcs")DIA.npcs.unshift({id:newId("dnpc"),name:"",where:"",att:"Neutrale",note:""});
@@ -650,7 +673,7 @@ function srcLink(x){const s=x&&x.src;if(!s||!SRC_TOOL[s.t]||!/^[\w-]+$/.test(s.i
   return srcExists(s)?`<a class="srcl" href="${toolUrl(dir==="npcs"?"npc":"world")}#open=${s.id}" title="Apri l'originale nel tool ${lbl}">↗</a>`
     :`<span class="srcl off" title="Elemento originale non più presente nel tool ${lbl} (eliminato o mai salvato). La voce del Diario resta valida.">↗</span>`}
 function render(){
-  ks();
+  ks();renderSessLive();
   const q=($("q").value||"").toLowerCase();
   $("sessList").innerHTML=DIA.sessions.filter(s=>match(q,s.title,s.text,s.date)).map(s=>`
    <div class="sess">
@@ -787,6 +810,7 @@ window.addEventListener("storage",e=>{
     if(!DIA.xp||typeof DIA.xp.total!=="number")DIA.xp={total:0,log:[]};render();renderXp()}
   if(["chars","npcs","encSaved","encTrk","encHb","puzzles","world"].map(dbKey).includes(e.key)){overview();renderXp();if(["npcs","world"].map(dbKey).includes(e.key))render()}
   if(e.key===dbKey("profile"))renderProf();
+  if(e.key===dbKey("sessLog"))renderSessLive();
 });
 /* panoramica campagna: legge i dati degli altri tool (stessa origine) */
 const T_URL={pg:"../characters/index.html",npc:"../npcs/index.html",enc:"../encounters/index.html",pz:"../puzzles/index.html",world:"../world/index.html"};
@@ -1080,7 +1104,7 @@ function uiDialog(o){return new Promise(res=>{
     res({i,value:i>=0?o.buttons[i].value:null,fields:vals()})};
   btns.forEach((b,i)=>b.onclick=()=>close(i));
   const key=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close(ci)}
-    else if(e.key==="Enter"&&pi>=0&&e.target.tagName!=="BUTTON"){e.preventDefault();e.stopPropagation();close(pi)}
+    else if(e.key==="Enter"&&pi>=0&&e.target.tagName!=="BUTTON"&&e.target.tagName!=="TEXTAREA"){e.preventDefault();e.stopPropagation();close(pi)}
     else if(e.key==="Tab"){const f=[...ins,...btns],i=f.indexOf(document.activeElement);
       if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}
     else if(!ov.contains(e.target)){e.stopPropagation()}};
@@ -1528,6 +1552,31 @@ function luciGriglia(m,dvOf){if(!luciAttive(m))return null;const w=m.grid.w,h=m.
 /* un elemento è visibile ai giocatori se è un PG (o ha scurovisione) oppure se almeno una sua casella non è al buio */
 function luciVisibile(m,g,o,isPc){if(!g)return true;if(isPc)return true;const s=o.size||1;
   for(let j=0;j<s;j++)for(let i=0;i<s;i++){const x=o.x+i,y=o.y+j;if(x>=0&&y>=0&&x<m.grid.w&&y<m.grid.h&&g[y*m.grid.w+x]>0)return true}return false}
+/* ================= SESSIONE IN CORSO (codice comune) =================
+   Dal Diario, «Inizia la sessione» crea la voce della serata e accende l'annotazione; «Chiudi la sessione» propone un
+   riepilogo da rivedere. Nel frattempo le pagine annotano qui (storage «sessLog», legato alla campagna):
+   mappe aperte, combattimenti conclusi con i PE, tiri memorabili (20 e 1 naturali) dai telefoni e dal master.
+   Le novità del Diario (NPC, luoghi, agganci aggiunti o risolti) si ricavano alla chiusura confrontando con l'inizio.
+   sessLog = {live:{id, start, snap:{npcs:[id], places:[id], hooks:{id:done}}}, log:[{t, k:"map"|"combat"|"roll", txt}]} */
+function sessGet(){const s=dbGet("sessLog",null);return s&&s.live&&s.live.id?s:null}
+function sessNote(k,txt){const s=sessGet();if(!s||!["map","combat","roll"].includes(k))return;s.log=Array.isArray(s.log)?s.log:[];txt=String(txt||"").slice(0,300);if(!txt)return;
+  const last=s.log[s.log.length-1];if(last&&last.k===k&&last.txt===txt)return;
+  s.log.push({t:Date.now(),k,txt});if(s.log.length>400)s.log=s.log.slice(-400);dbSet("sessLog",s)}
+/* riepilogo della serata, come testo da rivedere */
+function sessRecap(D,s){const L=Array.isArray(s.log)?s.log:[],sn=s.live.snap||{},out=[];
+  const mins=Math.max(1,Math.round((Date.now()-(+s.live.start||Date.now()))/60000)),dur=mins>=60?`${Math.floor(mins/60)} h ${mins%60} min`:`${mins} min`;
+  out.push(`— 📜 Riepilogo della sessione (${dur}) —`);
+  const maps=[...new Set(L.filter(e=>e.k==="map").map(e=>e.txt))];if(maps.length)out.push("Mappe: "+maps.join(" → "));
+  const cb=L.filter(e=>e.k==="combat");if(cb.length)out.push("Combattimenti:\n"+cb.map(e=>"• "+e.txt).join("\n"));
+  const rl=L.filter(e=>e.k==="roll");if(rl.length)out.push("Tiri memorabili:\n"+rl.map(e=>"• "+e.txt).join("\n"));
+  const was=new Set(sn.npcs||[]),wasP=new Set(sn.places||[]),wasH=sn.hooks||{};
+  const nN=(D.npcs||[]).filter(n=>n&&!was.has(n.id)).map(n=>n.name||n.title||"").filter(Boolean);
+  const nP=(D.places||[]).filter(p=>p&&!wasP.has(p.id)).map(p=>p.name||p.title||"").filter(Boolean);
+  const nH=(D.hooks||[]).filter(h=>h&&!(h.id in wasH)&&h.text).map(h=>h.text),dH=(D.hooks||[]).filter(h=>h&&h.done&&(h.id in wasH)&&!wasH[h.id]&&h.text).map(h=>h.text);
+  if(nN.length)out.push("Nuovi PNG: "+nN.join(", "));if(nP.length)out.push("Nuovi luoghi: "+nP.join(", "));
+  if(nH.length)out.push("Nuovi agganci:\n"+nH.map(t=>"• "+t).join("\n"));if(dH.length)out.push("Agganci risolti:\n"+dH.map(t=>"• "+t).join("\n"));
+  if(out.length===1)out.push("Nessun evento annotato.");
+  return out.join("\n")}
 /* ================= APP PER WINDOWS: IL TAVOLO SUI TELEFONI (uguale in tutti i tool) =================
    Solo nell'app. I giocatori seguono la partita dal proprio telefono, in sola lettura: l'app fa da server sulla rete di casa
    (src-tauri/src/tavolo.rs) e il telefono apre tavolo/index.html. Ogni PG ha il suo QR, con un codice che resta valido tra
@@ -1691,6 +1740,7 @@ function tavApply(ruolo,q){if(!q||typeof q!=="object"||ruolo===TAV_SP)return nul
   if(typeof uiUndo==="function")uiUndo(`📱 ${name}: ${txt}`,()=>{e.undo();e.undone=true;tavLogRender()});tavLogRender();return e}
 /* tiro dal telefono: nel registro, come avviso al master e per qualche secondo sulla TV */
 function tavRoll(r){const s=`🎲 ${r.who} · ${r.l}: ${r.tot}${r.nat===20?" ⭐":r.nat===1?" 💀":""}`;TAV_LOG.unshift({t:Date.now(),who:r.who,txt:`${r.l}: ${r.d} = ${r.tot}`,roll:true});TAV_LOG=TAV_LOG.slice(0,40);
+  if(r.nat===20||r.nat===1)sessNote("roll",`${r.who} · ${r.l}: ${r.nat===20?"20":"1"} naturale`);
   if(typeof uiNote==="function")uiNote(s,5000);if(TAV_BC)try{TAV_BC.postMessage({t:"roll",who:r.who,l:r.l,d:r.d,tot:r.tot,nat:r.nat})}catch(e){}tavLogRender()}
 async function tavReqPoll(){clearTimeout(TAV.rq);TAV.rq=null;if(!TAV.lead||!TAV.on)return;let r=[];try{r=await appInvoke("tavolo_richieste")||[]}catch(e){}
   r.forEach(x=>{if(!Array.isArray(x))return;let q=null;try{q=JSON.parse(x[1])}catch(e){}try{tavApply(String(x[0]),q)}catch(e){console.warn("Tavolo:",e)}});
