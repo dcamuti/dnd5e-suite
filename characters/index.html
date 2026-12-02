@@ -5401,8 +5401,8 @@ const tavMapGet=id=>TAV.live[id]||tavMaps().find(m=>m.id===id)||null;
 function tavTv(c){const all=tavMaps();if(c.tv&&(TAV.live[c.tv]||all.some(m=>m.id===c.tv)))return c.tv;
   const s=all.slice().sort((a,b)=>String(b.updated||"").localeCompare(String(a.updated||"")))[0];return s?s.id:""}
 const tavRoleMap=(c,r)=>r!==TAV_SP&&c.sep&&c.map[r]&&tavMapGet(c.map[r])?c.map[r]:tavTv(c);
-function tavNames(){const a=n=>{const v=dbGet(n,[]);return Array.isArray(v)?v:[]},pc={},npc={},hb={};
-  a("chars").forEach(c=>{if(c&&c.id)pc[c.id]=tavPcName(c)});a("npcs").forEach(n=>{if(n&&n.id)npc[n.id]=n.name||""});a("encHb").forEach(m=>{if(m&&m.id)hb[m.id]=m.it||m.n||""});return{pc,npc,hb}}
+function tavNames(){const a=n=>{const v=dbGet(n,[]);return Array.isArray(v)?v:[]},pc={},npc={},hb={},dv={};
+  a("chars").forEach(c=>{if(c&&c.id){pc[c.id]=tavPcName(c);if(c.st&&+c.st.dv>0)dv[c.id]=+c.st.dv}});a("npcs").forEach(n=>{if(n&&n.id)npc[n.id]=n.name||""});a("encHb").forEach(m=>{if(m&&m.id)hb[m.id]=m.it||m.n||""});return{pc,npc,hb,dv}}
 const tavShownFn=m=>{const f=m.fog&&m.fog.on?m.fog.shown||[]:null;return(x,y)=>!f||(f[y]||"")[x]==="1"};
 /* la mappa per i giocatori: niente note, niente elementi nascosti o sotto la nebbia, terreno coperto azzerato; nomi già decisi */
 function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Object.assign({pcHp:true,names:"all"},m.players||{});
@@ -5413,10 +5413,12 @@ function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Objec
   const objects=(Array.isArray(m.objects)?m.objects:[]).filter(o=>o&&o.type!=="note"&&vis(o)==="all"&&seen(o)).map(o=>{const l=lbl(o),r={id:o.id,type:o.type,x:o.x,y:o.y,size:o.size,icon:o.icon,label:l};
     if(l)r.alias=l;if(o.img)r.img=o.img;if(o.trk)r.trk=o.trk;if(o.own)r.own=o.own;if(o.ref&&o.ref.t==="pc"&&o.ref.id)r.ref={t:"pc",id:o.ref.id};
     /* stato della porta (come doorState delle Mappe): la «porta chiusa a chiave» della tavolozza parte chiusa a chiave */
+    /* luci e scurovisione: il telefono calcola da sé cosa è illuminato */
+    if(o.light&&typeof o.light==="object")r.light={b:+o.light.b||0,d:+o.light.d||0};if(r.ref&&N.dv&&N.dv[r.ref.id])r.dv=N.dv[r.ref.id];
     if(o.type==="door")r.door=o.door==="open"||o.door==="closed"||o.door==="locked"?o.door:(o.icon==="locked-door"?"locked":"closed");r.vis="all";return r});
   const terrain=(m.terrain||[]).slice(0,h).map((row,y)=>{let s="";for(let x=0;x<w;x++)s+=shown(x,y)?(row[x]||"0"):"0";return s});
   const areas=(Array.isArray(m.areas)?m.areas:[]).filter(a=>a&&a.vis!=="dm"&&shown(Math.floor(a.x),Math.floor(a.y))).map(a=>{const c=Object.assign({},a);delete c.fx;return c});
-  return{id:m.id,v:m.v,name:m.name,grid:m.grid,palette:m.palette,terrain,objects,areas,fog:{on:!!(m.fog&&m.fog.on),shown:(m.fog&&m.fog.shown)||[]},notes:"",
+  return{id:m.id,v:m.v,name:m.name,grid:m.grid,palette:m.palette,terrain,objects,areas,fog:{on:!!(m.fog&&m.fog.on),shown:(m.fog&&m.fog.shown)||[]},notes:"",light:m.light,
     created:m.created,updated:m.updated,players:Object.assign({},pl,{init:false})}}
 /* tracker: solo le righe visibili; dei mostri solo se sono a terra; i PF dei PG se la mappa li mostra (il proprio sempre) */
 function tavTrk(r,pl){const t=dbGet("encTrk",null);if(!t||!Array.isArray(t.list))return{list:[],turn:-1,round:0,fx:[],on:false};

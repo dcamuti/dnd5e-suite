@@ -157,6 +157,7 @@ body.pv .cbar{display:none !important}
 .refbox{border-top:1px solid var(--border); margin-top:10px; padding-top:8px; font-size:.8rem}
 .refbox a{color:var(--gold-l)}
 #cvFog{pointer-events:none}
+#cvLight{pointer-events:none; filter:blur(7px)}
 #bgImg{position:absolute; pointer-events:none; max-width:none; display:none}
 .obj .ic img{width:100%; height:100%; border-radius:50%; object-fit:cover; display:block}
 .obj.t-token .ic.has-img{padding:0}
@@ -602,6 +603,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
         <canvas id="cv"></canvas>
         <canvas id="cvGrid"></canvas>
         <svg id="areas" class="areas"></svg>
+        <canvas id="cvLight"></canvas>
         <canvas id="cvFog"></canvas>
         <div id="rectPrev"></div>
         <div id="objs"></div>
@@ -633,6 +635,9 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
       <div><label class="f">&nbsp;</label><div style="padding:8px 0;color:var(--muted);font-size:.85rem">piedi (ft)</div></div>
     </div>
     <div class="toolbar"><button class="btn small" onclick="applySize()">↔ Applica dimensioni</button></div>
+    <label class="f" for="mLight">Illuminazione</label>
+    <select id="mLight" onchange="setMapLight(this.value)"><option value="">Luce intensa: si vede tutto</option><option value="dim">Penombra</option><option value="dark">Buio: si vede solo con luci e scurovisione</option></select>
+    <label class="chk" id="mLightPrevBox"><input type="checkbox" id="mLightPrev" onchange="setLightPrev(this.checked)"> Anteprima delle luci nell'editor</label>
     <label class="f">Sfondo (immagine sotto la griglia)</label><div id="bgBox"></div>
     <label class="f">Note del master</label><textarea id="mNotes" oninput="setMapNotes(this.value)" placeholder="Ambientazione, cosa succede qui, cosa c'è da scoprire…"></textarea>
     <div class="hintbox">
@@ -1558,8 +1563,8 @@ const tavMapGet=id=>TAV.live[id]||tavMaps().find(m=>m.id===id)||null;
 function tavTv(c){const all=tavMaps();if(c.tv&&(TAV.live[c.tv]||all.some(m=>m.id===c.tv)))return c.tv;
   const s=all.slice().sort((a,b)=>String(b.updated||"").localeCompare(String(a.updated||"")))[0];return s?s.id:""}
 const tavRoleMap=(c,r)=>r!==TAV_SP&&c.sep&&c.map[r]&&tavMapGet(c.map[r])?c.map[r]:tavTv(c);
-function tavNames(){const a=n=>{const v=dbGet(n,[]);return Array.isArray(v)?v:[]},pc={},npc={},hb={};
-  a("chars").forEach(c=>{if(c&&c.id)pc[c.id]=tavPcName(c)});a("npcs").forEach(n=>{if(n&&n.id)npc[n.id]=n.name||""});a("encHb").forEach(m=>{if(m&&m.id)hb[m.id]=m.it||m.n||""});return{pc,npc,hb}}
+function tavNames(){const a=n=>{const v=dbGet(n,[]);return Array.isArray(v)?v:[]},pc={},npc={},hb={},dv={};
+  a("chars").forEach(c=>{if(c&&c.id){pc[c.id]=tavPcName(c);if(c.st&&+c.st.dv>0)dv[c.id]=+c.st.dv}});a("npcs").forEach(n=>{if(n&&n.id)npc[n.id]=n.name||""});a("encHb").forEach(m=>{if(m&&m.id)hb[m.id]=m.it||m.n||""});return{pc,npc,hb,dv}}
 const tavShownFn=m=>{const f=m.fog&&m.fog.on?m.fog.shown||[]:null;return(x,y)=>!f||(f[y]||"")[x]==="1"};
 /* la mappa per i giocatori: niente note, niente elementi nascosti o sotto la nebbia, terreno coperto azzerato; nomi già decisi */
 function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Object.assign({pcHp:true,names:"all"},m.players||{});
@@ -1570,10 +1575,12 @@ function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Objec
   const objects=(Array.isArray(m.objects)?m.objects:[]).filter(o=>o&&o.type!=="note"&&vis(o)==="all"&&seen(o)).map(o=>{const l=lbl(o),r={id:o.id,type:o.type,x:o.x,y:o.y,size:o.size,icon:o.icon,label:l};
     if(l)r.alias=l;if(o.img)r.img=o.img;if(o.trk)r.trk=o.trk;if(o.own)r.own=o.own;if(o.ref&&o.ref.t==="pc"&&o.ref.id)r.ref={t:"pc",id:o.ref.id};
     /* stato della porta (come doorState delle Mappe): la «porta chiusa a chiave» della tavolozza parte chiusa a chiave */
+    /* luci e scurovisione: il telefono calcola da sé cosa è illuminato */
+    if(o.light&&typeof o.light==="object")r.light={b:+o.light.b||0,d:+o.light.d||0};if(r.ref&&N.dv&&N.dv[r.ref.id])r.dv=N.dv[r.ref.id];
     if(o.type==="door")r.door=o.door==="open"||o.door==="closed"||o.door==="locked"?o.door:(o.icon==="locked-door"?"locked":"closed");r.vis="all";return r});
   const terrain=(m.terrain||[]).slice(0,h).map((row,y)=>{let s="";for(let x=0;x<w;x++)s+=shown(x,y)?(row[x]||"0"):"0";return s});
   const areas=(Array.isArray(m.areas)?m.areas:[]).filter(a=>a&&a.vis!=="dm"&&shown(Math.floor(a.x),Math.floor(a.y))).map(a=>{const c=Object.assign({},a);delete c.fx;return c});
-  return{id:m.id,v:m.v,name:m.name,grid:m.grid,palette:m.palette,terrain,objects,areas,fog:{on:!!(m.fog&&m.fog.on),shown:(m.fog&&m.fog.shown)||[]},notes:"",
+  return{id:m.id,v:m.v,name:m.name,grid:m.grid,palette:m.palette,terrain,objects,areas,fog:{on:!!(m.fog&&m.fog.on),shown:(m.fog&&m.fog.shown)||[]},notes:"",light:m.light,
     created:m.created,updated:m.updated,players:Object.assign({},pl,{init:false})}}
 /* tracker: solo le righe visibili; dei mostri solo se sono a terra; i PF dei PG se la mappa li mostra (il proprio sempre) */
 function tavTrk(r,pl){const t=dbGet("encTrk",null);if(!t||!Array.isArray(t.list))return{list:[],turn:-1,round:0,fx:[],on:false};
@@ -1833,6 +1840,8 @@ function normalizeMap(m){
     if(o.vis==="dm"||o.vis==="all")r.vis=o.vis;if(typeof o.own==="string")r.own=o.own;if(o.secret)r.secret=true;
     if(o.type==="door"&&(o.door==="open"||o.door==="closed"||o.door==="locked"))r.door=o.door;
     if(o.type==="token"&&+o.spd>0)r.spd=clampInt(o.spd,5,300,30);
+    if(o.light&&typeof o.light==="object")r.light={b:clampInt(o.light.b,0,240,0),d:clampInt(o.light.d,0,240,0)};
+    if(o.type==="token"&&+o.dv>0)r.dv=clampInt(o.dv,0,300,0);
     if(o.ref&&typeof o.ref==="object"&&/^(pc|npc|mon|hb|trk|pz|wld)$/.test(o.ref.t)){const rf={t:o.ref.t};if(/^[\w-]+$/.test(o.ref.id||""))rf.id=o.ref.id;if(typeof o.ref.n==="string")rf.n=o.ref.n.slice(0,80);if(rf.id||rf.n)r.ref=rf}
     if(typeof o.alias==="string"&&o.alias.trim())r.alias=o.alias.slice(0,80);if(/^[\w-]+$/.test(o.img||""))r.img=o.img;if(/^[\w-]+$/.test(o.trk||""))r.trk=o.trk;return r});
   const fog=m.fog&&typeof m.fog==="object"?{on:!!m.fog.on,shown:Array.isArray(m.fog.shown)?m.fog.shown.filter(x=>typeof x==="string").slice(0,h):[]}:{on:false,shown:[]};
@@ -1845,6 +1854,7 @@ function normalizeMap(m){
     notes:typeof m.notes==="string"?m.notes:"",created:m.created||new Date().toISOString(),updated:m.updated||new Date().toISOString()};
   if(m.src&&typeof m.src==="object"&&m.src.t&&m.src.id)out.src={t:String(m.src.t),id:String(m.src.id)};
   if(m.bg&&typeof m.bg==="object"&&/^[\w-]+$/.test(m.bg.img||""))out.bg={img:m.bg.img,x:Math.max(-200,Math.min(200,+m.bg.x||0)),y:Math.max(-200,Math.min(200,+m.bg.y||0)),wc:Math.max(1,Math.min(200,+m.bg.wc||w)),op:Math.max(.1,Math.min(1,+m.bg.op||1))};
+  if(m.light==="dim"||m.light==="dark")out.light=m.light;
   out.players={pcHp:!(m.players&&m.players.pcHp===false),names:m.players&&["all","pc","none"].includes(m.players.names)?m.players.names:"all",init:!(m.players&&m.players.init===false)};
   return fogNorm(out)}
 function blankMap(name,w,h,start){
@@ -1956,7 +1966,7 @@ function pvDeclutter(){if(!PVMODE)return;cancelAnimationFrame(PV_DC);PV_DC=reque
 function pvPin(x,y){const o=document.elementsFromPoint(x,y).map(e=>e.closest&&e.closest("#objs .obj")).find(Boolean);
   document.querySelectorAll("#objs .obj.pin").forEach(e=>e.classList.remove("pin"));clearTimeout(PV_PIN_T);
   PV_PIN=o?o.dataset.oid:null;if(o){o.classList.add("pin");PV_PIN_T=setTimeout(()=>{PV_PIN=null;o.classList.remove("pin");pvDeclutter()},4000)}pvDeclutter()}
-function renderObjs(){REFC=null;const list=PVMODE?M.objects.filter(pvVisible):M.objects;$("objs").innerHTML=list.map(o=>{const s=o.size*C,t=OBJ_TYPES[o.type],hid=!PVMODE&&objVis(o)!=="all",info=refInfo(o),nm=dispName(o);
+function renderObjs(){REFC=null;LIGHTC=null;if(lightOn()||$("cvLight").width)drawLight();const list=PVMODE?M.objects.filter(pvVisible):M.objects;$("objs").innerHTML=list.map(o=>{const s=o.size*C,t=OBJ_TYPES[o.type],hid=!PVMODE&&objVis(o)!=="all",info=refInfo(o),nm=dispName(o);
   /* stato nel combattimento: i giocatori lo vedono solo per le righe non nascoste nel tracker; PF in numeri o barre solo per i PG */
   const st=trkState(o),show=st&&(!PVMODE||!st.hidden),u=st&&st.u,hp=u&&u.hpMax?{live:true,hp:u.hp,hpM:u.hpMax}:info;
   const cls=show?(st.turn?" turn":"")+(st.dead?" dead":""):"",skull=show&&st.dead?`<span class="skull" style="font-size:${Math.round(s*.55)}px">☠</span>`:"",cnd=show&&st.cond.length?`<span class="cnd">${esc(st.cond.join(" · "))}</span>`:"";
@@ -1981,6 +1991,7 @@ function renderSel(){const o=selObj(),b=$("selBox");const ar=selArea();if(ar){b.
    ${o.type==="token"?`<label class="f">Ritratto</label>${imgSelect("token",o.img||"","setObjImg(this.value)","— usa l'icona —")}<div class="toolbar" style="margin-top:4px"><button class="btn small" onclick="uploadObjImg()">⬆ Carica ritratto</button></div>${imgMissing(o.img)?'<div class="empty" style="color:#e0a35a">⚠ ritratto non presente nella libreria: si usa l\'icona</div>':""}`:""}
    ${o.type==="token"?`<label class="f">Icona</label><select onchange="setIcon(this.value)">${TOKEN_ICONS.map(([k,l])=>`<option value="${k}" ${o.icon===k?"selected":""}>${l}</option>`).join("")}${TOKEN_ICONS.some(x=>x[0]===o.icon)?"":`<option value="${esc(o.icon)}" selected>${esc(o.icon)}</option>`}</select>`:""}
    ${trkPanel(o)}
+   ${lightPanel(o)}
    ${o.type==="token"?(()=>{const auto=(()=>{const x=Object.assign({},o);delete x.spd;return tokSpeed(x)})();return`<label class="f" for="sSpd">Velocità a piedi (ft)</label><input type="number" id="sSpd" min="5" max="300" step="5" value="${o.spd||""}" placeholder="${auto?auto+" (dalla scheda)":"non indicata"}" onchange="setTokSpd(this.value)">`})():""}
    ${o.type==="door"?`<label class="f">Stato della porta</label><div class="seg door-seg" role="group" aria-label="Stato della porta">${[["closed","Chiusa"],["open","Aperta"],["locked","Chiusa a chiave"]].map(([k,l])=>`<button type="button" class="btn small${doorState(o)===k?" on":""}" aria-pressed="${doorState(o)===k}" onclick="setDoor('${k}')">${l}</button>`).join("")}</div><div class="empty" style="margin-top:4px">Doppio clic sulla porta per aprirla o chiuderla.</div>`:""}
    <label class="f">Note del master</label><textarea id="sNote" oninput="setObj('note',this.value)" placeholder="CD, effetti, contenuto, cosa succede…">${esc(o.note)}</textarea>
@@ -2147,7 +2158,8 @@ function vpUp(e){if(e.pointerType==="touch"){TOUCH.delete(e.pointerId);
     if(TPEND){const p=TPEND;clearTimeout(p.t);TPEND=null;onDown(p.e)}}
   onUp(e)}
 /* ================= MAPPA: impostazioni, elenco, nuova ================= */
-function renderMapForm(){if(!M)return;$("mName").value=M.name;$("mW").value=M.grid.w;$("mH").value=M.grid.h;$("mCell").value=M.grid.cell;$("mNotes").value=M.notes;renderInfo()}
+function renderMapForm(){if(!M)return;$("mName").value=M.name;$("mW").value=M.grid.w;$("mH").value=M.grid.h;$("mCell").value=M.grid.cell;$("mNotes").value=M.notes;
+  $("mLight").value=M.light||"";$("mLightPrev").checked=LIGHT_PREV!==false;$("mLightPrevBox").style.display=M.light?"":"none";renderInfo()}
 function renderInfo(){if(!M)return;const kb=Math.round((JSON.stringify(dbGet("maps",[])||[]).length)/1024);
   $("mInfo").textContent=`${M.objects.length===1?"1 elemento":M.objects.length+" elementi"} · ${(n=>n===1?"1 mappa salvata":n+" mappe salvate")(mapsAll().length)} (${kb} KB)${DIRTY?" · salvataggio…":""}`}
 function setMapName(v){if(!M)return;M.name=v.slice(0,80)||"Mappa senza nome";document.title="🗺 "+M.name+" · Mappe D&D 5E";saveSoon()}
@@ -2621,6 +2633,56 @@ function fogNorm(m){const w=m.grid.w,h=m.grid.h,f=m.fog||{on:false,shown:[]};
   f.shown=Array.from({length:h},(_,y)=>{const r=typeof f.shown[y]==="string"?f.shown[y]:"";return r.slice(0,w).replace(/[^01]/g,"0").padEnd(w,"0")});f.on=!!f.on;if(f.auto)f.auto=true;else delete f.auto;m.fog=f;return m}
 const fogShown=(x,y)=>!M.fog.on||(M.fog.shown[y]&&M.fog.shown[y][x]==="1");
 function fogSet(x,y,v){if(x<0||y<0||x>=M.grid.w||y>=M.grid.h)return false;const r=M.fog.shown[y],ch=v?"1":"0";if(r[x]===ch)return false;M.fog.shown[y]=r.slice(0,x)+ch+r.slice(x+1);return true}
+/* ================= LUCI E VISIONE =================
+   M.light: assente = luce intensa (nulla cambia), "dim" = penombra, "dark" = buio.
+   Sorgenti: o.light = {b,d} in ft (luce intensa e penombra oltre); senza o.light, Torcia, Fuoco e Candele fanno luce da sé.
+   La luce si ferma a muri, vuoti e porte chiuse (che restano illuminati sul bordo).
+   Scurovisione dei PG (dalla scheda, o o.dv arrivato col tavolo): entro il raggio la penombra vale come luce e il buio come penombra grigia.
+   Livello per casella: 0 buio, 1 penombra, 2 luce, 3 scurovisione (buio visto in grigio). */
+const LIGHT_PRESETS=[["none","Nessuna",0,0],["candle","Candela",5,5],["torch","Torcia",20,20],["lantern","Lanterna",30,30],["light","Trucchetto Luce",20,20],["daylight","Luce diurna",60,60]];
+const LIGHT_DEF={torch:{b:20,d:20},campfire:{b:20,d:20},candles:{b:5,d:5}};
+let LIGHT_PREV=null,LIGHTC=null;
+function lightOf(o){if(o.light&&typeof o.light==="object")return o.light.b+o.light.d>0?o.light:null;return o.type==="prop"?LIGHT_DEF[o.icon]||null:null}
+function tokDv(o){if(!o||o.type!=="token")return 0;if(+o.dv>0)return+o.dv;if(!(o.ref&&o.ref.t==="pc"))return 0;const c=refCache().pc.find(x=>x.id===o.ref.id);return c?+c.st.dv||0:0}
+const lightOn=()=>!!M&&(M.light==="dim"||M.light==="dark");
+/* caselle raggiunte da una sorgente entro r caselle dal centro (cx,cy), con la distanza di ciascuna */
+function lightReach(o,rc,fn){const doors=doorCells(),cx=o.x+o.size/2,cy=o.y+o.size/2;
+  const stop=(x,y)=>{const d=doors.get(x+","+y);if(d)return doorState(d)!=="open";const p=palAt(x,y);return!p||isWall(p)||(p.pattern==="none"&&!p.tex)};
+  const dist=(x,y)=>Math.hypot(x+.5-cx,y+.5-cy),seen=new Set(),st=[];
+  for(let j=0;j<o.size;j++)for(let i=0;i<o.size;i++){const x=o.x+i,y=o.y+j;
+    /* una torcia appesa al muro illumina dalla casella accanto */
+    if(stop(x,y)){fn(x,y,0);seen.add(x+","+y);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{if(!stop(x+dx,y+dy))st.push([x+dx,y+dy])})}else st.push([x,y])}
+  /* in ampiezza, così ogni casella si raggiunge dal percorso più corto */
+  for(let qi=0;qi<st.length;qi++){const [x,y]=st[qi],k=x+","+y;if(x<0||y<0||x>=M.grid.w||y>=M.grid.h)continue;const d=dist(x,y);if(d>rc+.5)continue;
+    if(seen.has(k))continue;seen.add(k);fn(x,y,d);
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy,nk=nx+","+ny;if(seen.has(nk))continue;
+      if(stop(nx,ny)){if(dist(nx,ny)<=rc+.5&&nx>=0&&ny>=0&&nx<M.grid.w&&ny<M.grid.h){seen.add(nk);fn(nx,ny,dist(nx,ny))}}else if(!dx||!dy)st.push([nx,ny])}}}
+function lightGrid(){if(!lightOn())return null;if(LIGHTC)return LIGHTC;const w=M.grid.w,h=M.grid.h,cell=M.grid.cell,g=new Uint8Array(w*h).fill(M.light==="dim"?1:0);
+  M.objects.forEach(o=>{const L=lightOf(o);if(!L)return;const b=L.b/cell,r=(L.b+L.d)/cell;
+    lightReach(o,r,(x,y,d)=>{if(x<0||y<0||x>=w||y>=h)return;const v=d<=b+.5?2:1,i=y*w+x;if(g[i]<v)g[i]=v})});
+  M.objects.forEach(o=>{const dv=tokDv(o);if(!dv)return;lightReach(o,dv/cell,(x,y)=>{if(x<0||y<0||x>=w||y>=h)return;const i=y*w+x;if(g[i]===1)g[i]=2;else if(g[i]===0)g[i]=3})});
+  return LIGHTC=g}
+const lightAt=(x,y)=>{const g=lightGrid();return g?g[y*M.grid.w+x]:2};
+/* i giocatori vedono un elemento al buio solo se è un PG o se almeno una sua casella è illuminata o nella scurovisione */
+function litObj(o){if(!lightOn())return true;if(o.type==="token"&&(isPcTok(o)||tokDv(o)))return true;for(let j=0;j<o.size;j++)for(let i=0;i<o.size;i++)if(lightAt(o.x+i,o.y+j)>0)return true;return false}
+function drawLight(){const cv=$("cvLight");if(!cv||!M)return;LIGHTC=null;const W=M.grid.w*C,H=M.grid.h*C;
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.width=W+"px";cv.style.height=H+"px"}
+  if(LIGHT_PREV===null)LIGHT_PREV=uiPrefGet("mapLightPrev",true)!==false;
+  const ctx=cv.getContext("2d");ctx.clearRect(0,0,W,H);const g=lightGrid();if(!g||(!PVMODE&&!LIGHT_PREV))return;
+  const k=PVMODE?1:.5,col=["rgba(0,0,0,"+(.9*k)+")","rgba(5,4,10,"+(.5*k)+")",null,"rgba(28,32,44,"+(.62*k)+")"];
+  for(let y=0;y<M.grid.h;y++)for(let x=0;x<M.grid.w;x++){const v=g[y*M.grid.w+x];if(v===2)continue;ctx.fillStyle=col[v];ctx.fillRect(x*C-1,y*C-1,C+2,C+2)}}
+function setMapLight(v){if(!M)return;snap();if(v==="dim"||v==="dark")M.light=v;else delete M.light;drawLight();renderObjs();renderMapForm();saveSoon()}
+function setLightPrev(v){LIGHT_PREV=!!v;uiPrefSet("mapLightPrev",LIGHT_PREV);drawLight()}
+function setObjLight(v){const o=selObj();if(!o)return;snap();const p=LIGHT_PRESETS.find(x=>x[0]===v);
+  if(v==="def")delete o.light;else if(p)o.light={b:p[2],d:p[3]};drawLight();renderObjs();renderSel();saveSoon()}
+function setObjLightFt(k,v){const o=selObj();if(!o)return;snap();const L=Object.assign({b:0,d:0},lightOf(o)||{});L[k]=clampInt(Math.round((+v||0)/5)*5,0,240,0);o.light=L;drawLight();renderObjs();saveSoon();
+  /* il menu segue le misure senza ridisegnare il pannello (il campo ha ancora il focus) */
+  const sel=$("sLight"),p=LIGHT_PRESETS.find(x=>x[2]===L.b&&x[3]===L.d);if(sel)sel.value=p?p[0]:"custom"}
+function lightPanel(o){if(o.type==="note"||o.type==="door")return"";const L=lightOf(o),def=o.type==="prop"&&LIGHT_DEF[o.icon],p=L?LIGHT_PRESETS.find(x=>x[2]===L.b&&x[3]===L.d&&x[0]!=="none"):LIGHT_PRESETS[0];
+  const cur=!o.light&&def?"def":p?p[0]:"custom";
+  return`<label class="f" for="sLight">Luce</label><select id="sLight" onchange="setObjLight(this.value)">${def?`<option value="def" ${cur==="def"?"selected":""}>Sua (${def.b}+${def.d} ft)</option>`:""}${LIGHT_PRESETS.map(([k,l,b,d])=>`<option value="${k}" ${cur===k?"selected":""}>${l}${b?` (${b}+${d} ft)`:""}</option>`).join("")}<option value="custom" ${cur==="custom"?"selected":""} disabled>Personalizzata</option></select>
+   ${L?`<div class="row2"><div><label class="f" for="sLb">Luce intensa (ft)</label><input type="number" id="sLb" min="0" max="240" step="5" value="${L.b}" onchange="setObjLightFt('b',this.value)"></div><div><label class="f" for="sLd">Penombra oltre (ft)</label><input type="number" id="sLd" min="0" max="240" step="5" value="${L.d}" onchange="setObjLightFt('d',this.value)"></div></div>`:""}
+   ${o.type==="token"&&isPcTok(o)?`<div class="empty" style="margin-top:4px">Scurovisione: ${tokDv(o)?tokDv(o)+" ft (dalla scheda)":"nessuna"}</div>`:""}`}
 function drawFog(){const cv=$("cvFog"),W=M.grid.w*C,H=M.grid.h*C;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.width=W+"px";cv.style.height=H+"px"}
   const ctx=cv.getContext("2d");ctx.clearRect(0,0,W,H);if(!M.fog.on)return;
   ctx.fillStyle=PVMODE?"#000":"rgba(4,3,2,.62)";for(let y=0;y<M.grid.h;y++){const r=M.fog.shown[y];for(let x=0;x<M.grid.w;x++)if(r[x]!=="1")ctx.fillRect(x*C,y*C,C,C)}
@@ -2743,7 +2805,7 @@ function pvShowHere(){if(!M)return;const r=$("vp").getBoundingClientRect();const
   pvPost({t:"view",id:M.id,x:x0,y:y0,w:r.width/VIEW.z/C,h:r.height/VIEW.z/C});toast("📺 Vista giocatori centrata qui")}
 function pvAuto(){if(M)pvPost({t:"view",id:M.id,auto:true});toast("📺 Vista giocatori adattata all'area rivelata")}
 /* --- lato giocatori --- */
-function pvVisible(o){if(objVis(o)!=="all")return false;if(!M.fog.on)return true;
+function pvVisible(o){if(objVis(o)!=="all")return false;if(!litObj(o))return false;if(!M.fog.on)return true;
   for(let j=0;j<o.size;j++)for(let i=0;i<o.size;i++)if(fogShown(o.x+i,o.y+j))return true;return false}
 function pvFit(force){if(!M||(PV_LAN&&!PV_FOLLOW&&!force))return;const r=$("vp").getBoundingClientRect();let x0=0,y0=0,x1=M.grid.w,y1=M.grid.h;
   if(PV_LOCK){x0=PV_LOCK.x;y0=PV_LOCK.y;x1=x0+PV_LOCK.w;y1=y0+PV_LOCK.h}
