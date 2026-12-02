@@ -91,7 +91,7 @@ fn main() {
             dati::dati_info, dati::dati_scegli, dati::dati_apri, dati::dati_leggi, dati::dati_scrivi,
             dati::dati_leggi_bin, dati::dati_scrivi_bin, dati::dati_elenco, dati::dati_elimina,
             agg::agg_versione, agg::agg_controlla, agg::agg_installa,
-            tavolo::tavolo_avvia, tavolo::tavolo_ferma, tavolo::tavolo_stato, tavolo::tavolo_invia,
+            tavolo::tavolo_avvia, tavolo::tavolo_ferma, tavolo::tavolo_stato, tavolo::tavolo_invia, tavolo::tavolo_richieste,
             tavolo::tavolo_img, tavolo::tavolo_img_elimina, tavolo::tavolo_qr
         ])
         .setup(|app| {

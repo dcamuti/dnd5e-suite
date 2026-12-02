@@ -2165,12 +2165,56 @@ function tavMsg(d){if(!d||typeof d!=="object"||!TAV.lead)return;
   else if(d.t==="view")tavFwd(d.id,d.auto?{t:"view",id:d.id,auto:true}:{t:"view",id:d.id,x:+d.x,y:+d.y,w:+d.w,h:+d.h},true)
   else if(d.t==="scr"&&d.scr){TAV.scr=d.scr;tavSoon(0)}
   else if(d.t==="scrp"&&d.scr){if(d.to==="all")tavRoles().forEach(r=>{TAV.scrp[r]={mode:"map"}});else(Array.isArray(d.to)?d.to:[]).forEach(r=>{TAV.scrp[r]=d.scr});tavSoon(0)}}
+/* ---- richieste dai telefoni ----
+   Il telefono non cambia nulla da sé: manda richieste, che arrivano qui col ruolo del suo codice (il PG di quel telefono).
+   Elenco chiuso, valori controllati, solo sul proprio PG; lo spettatore non può nulla. Si applicano subito alla scheda
+   (e alla riga del tracker, se il PG è nel combattimento); il master le vede nel registro e può annullarle. */
+const TAV_PIPS=["hd","pact","slot","dsS","dsF","res"];
+let TAV_LOG=[];
+const tavInt=(v,a,b)=>{v=Math.round(+v);return isFinite(v)&&v>=a&&v<=b?v:null};
+function tavWrite(n,v){dbSet(n,v);try{window.dispatchEvent(new StorageEvent("storage",{key:dbKey(n)}))}catch(e){}}
+function tavApply(ruolo,q){if(!q||typeof q!=="object"||ruolo===TAV_SP)return null;
+  const list=dbGet("chars",[]),it=Array.isArray(list)&&list.find(c=>c&&c.id===ruolo&&c.data);if(!it)return null;
+  const T=dbGet("encTrk",null),row=T&&Array.isArray(T.list)?T.list.find(u=>u&&u.pc&&u.charId===ruolo):null;
+  const p=it.data.play=it.data.play||{},st=it.st||{},name=it.name||st.name||"PG",hpM=row&&row.hpMax?row.hpMax:+st.hpM||0;
+  const before={play:JSON.stringify(p),row:row?JSON.stringify(row):null,init:row?row.init:null};let txt="",trk=false;
+  if(q.a==="hp"){const d=tavInt(q.d,-999,999);if(d==null||!d)return null;const cur=row&&row.hp!=null?row.hp:p.hp!=null?p.hp:hpM;
+    const v=Math.max(0,hpM?Math.min(hpM,cur+d):cur+d);p.hp=v;if(row){row.hp=v;trk=true}txt=`${d>0?"+":"−"}${Math.abs(d)} PF (${v}${hpM?"/"+hpM:""})`}
+  else if(q.a==="thp"){const d=tavInt(q.d,-999,999);if(d==null||!d)return null;const cur=row?row.thp||0:p.thp||0,v=Math.max(0,cur+d);p.thp=v;if(row){row.thp=v;trk=true}txt=`PF temporanei ${v}`}
+  else if(q.a==="pip"){const f=q.f,k=tavInt(q.k,0,40);if(!TAV_PIPS.includes(f)||k==null)return null;
+    const tog=c=>(c||0)===k+1?k:k+1;
+    if(f==="slot"){const l=tavInt(q.l,1,9);if(l==null)return null;p.slots=p.slots||{};p.slots[l]=tog(p.slots[l]);txt=`slot di ${l}° livello spesi: ${p.slots[l]}`}
+    else if(f==="res"){if(!/^[\w-]{1,40}$/.test(q.l||""))return null;p.res=p.res||{};p.res[q.l]=tog(p.res[q.l]);txt=`risorsa ${q.l}: ${p.res[q.l]} usate`}
+    else if((f==="dsS"||f==="dsF")&&row){row[f]=tog(row[f]);p[f]=row[f];trk=true;txt=`TS contro morte: ${row.dsS||0}✓ ${row.dsF||0}✗`}
+    else{p[f]=tog(p[f]);txt=f==="hd"?`dadi vita spesi: ${p.hd}`:f==="pact"?`slot del patto spesi: ${p.pact}`:`TS contro morte: ${p.dsS||0}✓ ${p.dsF||0}✗`}}
+  else if(q.a==="res"){const d=tavInt(q.d,-100,100),mx=tavInt(q.max,0,999);if(d==null||mx==null||!/^[\w-]{1,40}$/.test(q.key||""))return null;
+    p.res=p.res||{};p.res[q.key]=Math.max(0,Math.min(mx,(p.res[q.key]||0)+d));txt=`${q.key}: ${mx-p.res[q.key]}/${mx} rimasti`}
+  else if(q.a==="insp"){if(!p.insp)return null;p.insp=false;txt="spende l'ispirazione"}
+  else if(q.a==="init"){const v=tavInt(q.v,-20,60);if(v==null||!row||row.init!=null||T.turn>=0)return null;row.init=v;trk=true;txt=`iniziativa ${v}`}
+  else if(q.a==="roll"){const tot=tavInt(q.tot,-99,999);if(tot==null)return null;const l=String(q.l||"Tiro").slice(0,60),d=String(q.txt||"").slice(0,80);
+    const r={who:name,l,d,tot,nat:tavInt(q.nat,1,20)};tavRoll(r);return r}
+  else return null;
+  if(st&&q.a!=="init"){st.hpC=p.hp!=null?p.hp:st.hpC;st.thp=p.thp||0}
+  tavWrite("chars",list);if(trk)tavWrite("encTrk",T);
+  const e={t:Date.now(),who:name,txt,undo:()=>{const L=dbGet("chars",[]),I=L.find(c=>c&&c.id===ruolo);if(I&&I.data){I.data.play=JSON.parse(before.play);if(I.st){I.st.hpC=I.data.play.hp!=null?I.data.play.hp:I.st.hpC;I.st.thp=I.data.play.thp||0}tavWrite("chars",L)}
+    if(before.row){const TT=dbGet("encTrk",null),i=TT&&Array.isArray(TT.list)?TT.list.findIndex(u=>u&&u.id===JSON.parse(before.row).id):-1;if(i>=0){TT.list[i]=JSON.parse(before.row);tavWrite("encTrk",TT)}}}};
+  TAV_LOG.unshift(e);TAV_LOG=TAV_LOG.slice(0,40);
+  if(typeof uiUndo==="function")uiUndo(`📱 ${name}: ${txt}`,()=>{e.undo();e.undone=true;tavLogRender()});tavLogRender();return e}
+/* tiro dal telefono: nel registro, come avviso al master e per qualche secondo sulla TV */
+function tavRoll(r){const s=`🎲 ${r.who} · ${r.l}: ${r.tot}${r.nat===20?" ⭐":r.nat===1?" 💀":""}`;TAV_LOG.unshift({t:Date.now(),who:r.who,txt:`${r.l}: ${r.d} = ${r.tot}`,roll:true});TAV_LOG=TAV_LOG.slice(0,40);
+  if(typeof uiNote==="function")uiNote(s,5000);if(TAV_BC)try{TAV_BC.postMessage({t:"roll",who:r.who,l:r.l,d:r.d,tot:r.tot,nat:r.nat})}catch(e){}tavLogRender()}
+async function tavReqPoll(){clearTimeout(TAV.rq);TAV.rq=null;if(!TAV.lead||!TAV.on)return;let r=[];try{r=await appInvoke("tavolo_richieste")||[]}catch(e){}
+  r.forEach(x=>{if(!Array.isArray(x))return;let q=null;try{q=JSON.parse(x[1])}catch(e){}try{tavApply(String(x[0]),q)}catch(e){console.warn("Tavolo:",e)}});
+  TAV.rq=setTimeout(tavReqPoll,500)}
+function tavLogRender(){const el=document.getElementById("tavLog");if(!el)return;
+  el.innerHTML=TAV_LOG.length?TAV_LOG.slice(0,12).map((e,i)=>`<div class="tav-lr${e.undone?" undone":""}"><span>${new Date(e.t).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}</span> <b>${uiEsc(e.who)}</b> ${uiEsc(e.txt)}${e.undo&&!e.undone?` <button type="button" class="btn small" data-u="${i}">Annulla</button>`:""}</div>`).join(""):'<div class="tav-lr">Ancora nulla dai telefoni.</div>'}
 /* la finestra che fa il lavoro controlla ogni pochi secondi se il tavolo è aperto */
 async function tavPoll(){clearTimeout(TAV.poll);if(!TAV.lead)return;let s=null;try{s=await appInvoke("tavolo_stato")}catch(e){}
   const on=!!(s&&s.attivo);TAV.info=s;
   if(on&&!TAV.on){TAV.on=true;Object.assign(TAV,{last:{},keysS:"",imgR:{},bgm:{},imgs:new Set((s.imgs||[]).filter(i=>i.indexOf("lanbg_")!==0))});
     const old=(s.imgs||[]).filter(i=>i.indexOf("lanbg_")===0);if(old.length)appInvoke("tavolo_img_elimina",{ids:old}).catch(()=>{});tavSoon(0)}
   else if(!on)TAV.on=false;
+  if(TAV.on&&!TAV.rq)tavReqPoll();
   TAV.poll=setTimeout(tavPoll,4000)}
 function tavDirty(n){if(TAV.lead&&TAV.on&&["chars","maps","encTrk","tavolo","npcs","encHb"].includes(n))tavSoon()}
 /* ---- pannello «Il tavolo sui telefoni» ---- */
@@ -2180,6 +2224,8 @@ function tavCss(){if(document.getElementById("tavCss"))return;const st=document.
 .tav-box{background:linear-gradient(160deg,#2a2013,#1c150c);border:1px solid var(--gold,#c9a227);border-radius:14px;max-width:980px;width:100%;padding:18px 20px;color:#ece2d0;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 .tav-box h3{font-family:var(--font-display,Georgia);color:#eccb62;margin:0 0 6px;letter-spacing:1.5px}
 .tav-box p{margin:6px 0;color:#cbbd9f;font-size:.9rem}.tav-st{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;padding:10px;border:1px solid #4a3826;border-radius:10px;background:#171008}
+.tav-h4{margin:12px 0 4px;font-size:.9rem;color:#eccb62}.tav-log{max-height:180px;overflow:auto;font-size:.82rem;border:1px solid rgba(201,162,39,.25);border-radius:8px;padding:4px 8px}
+.tav-lr{display:flex;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid rgba(201,162,39,.12)}.tav-lr:last-child{border-bottom:0}.tav-lr>span{color:#8a7a5a}.tav-lr .btn{margin-left:auto}.tav-lr.undone{opacity:.5;text-decoration:line-through}
 .tav-st b{color:#eccb62}.tav-st select{max-width:200px}.tav-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#6b5a45;margin-right:6px;vertical-align:middle}.tav-dot.on{background:#5fbf6a;box-shadow:0 0 6px #5fbf6a}
 .tav-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:10px}
 .tav-card{border:1px solid #4a3826;border-radius:12px;padding:10px;background:#211810;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
@@ -2201,6 +2247,7 @@ function tavOpen(){if(!IN_APP)return;if(typeof hmCloseAll==="function")hmCloseAl
   ov.addEventListener("click",async e=>{const q=e.target.closest(".tav-qr");if(q){q.classList.toggle("big");return}
     const b=e.target.closest("button");if(!b)return;
     if(b.dataset.x){close();return}
+    if(b.dataset.u!=null){const l=TAV_LOG[+b.dataset.u];if(l&&l.undo&&!l.undone){l.undo();l.undone=true;tavLogRender()}return}
     if(b.dataset.a==="on"){b.disabled=true;try{await appInvoke("tavolo_avvia",{chiavi:tavKeys()})}catch(err){b.disabled=false;uiAlert(String(err).slice(0,300),{title:"⚠ Il tavolo non si è aperto"});return}
       if(TAV_BC2)TAV_BC2.postMessage({t:"on"});tavPoll();tavRefresh(true);return}
     if(b.dataset.a==="off"){await appInvoke("tavolo_ferma").catch(()=>{});if(TAV_BC2)TAV_BC2.postMessage({t:"on"});tavPoll();tavRefresh(true);uiNote("📱 Tavolo chiuso: i telefoni non ricevono più nulla");return}
@@ -2227,16 +2274,18 @@ async function tavRefresh(full){if(!TAV_UI)return;let s=null;try{s=await appInvo
       <small data-dot="${uiEsc(r)}"><span class="tav-dot ${n?"on":""}"></span><span>${n?(n===1?"collegato":n+" dispositivi collegati"):"non collegato"}</span></small>${mapSel}
       <button type="button" class="btn small" data-regen="${uiEsc(r)}" data-n="${uiEsc(name)}" title="Il QR attuale smette di funzionare (per esempio se un giocatore lascia il gruppo)">↻ Rigenera il codice</button></div>`};
   TAV_UI.ov.querySelector("#tavBody").innerHTML=`<h3 id="tavT">📱 Il tavolo sui telefoni</h3>
-    <p>I giocatori inquadrano il QR del proprio personaggio e seguono la partita dal telefono o dal tablet, in sola lettura: la mappa come sulla TV, l'ordine di iniziativa e la propria scheda. Il QR resta valido anche le volte successive, finché non lo rigeneri.</p>
+    <p>I giocatori inquadrano il QR del proprio personaggio e seguono la partita dal telefono o dal tablet, con la mappa come sulla TV, l'ordine di iniziativa e la propria scheda. Dalla scheda segnano PF, slot, risorse e TS contro morte del proprio PG e tirano i dadi; l'iniziativa la tirano quando il tracker ha il loro PG senza iniziativa. Le modifiche arrivano subito: le trovi qui sotto, con «Annulla». Il QR resta valido anche le volte successive, finché non lo rigeneri.</p>
     <div class="tav-st">${s.attivo?`<span><span class="tav-dot on"></span><b>Tavolo aperto</b> su</span>${ips.length>1?`<select id="tavIp" aria-label="Indirizzo del PC sulla rete">${ips.map(i=>`<option ${i===TAV_UI.ip?"selected":""}>${uiEsc(i)}</option>`).join("")}</select>`:`<b>${uiEsc(TAV_UI.ip||"—")}</b>`}<span>porta ${uiEsc(s.porta)}</span>
       <button type="button" class="btn danger" data-a="off" style="margin-left:auto">⏹ Chiudi il tavolo</button>`
       :`<span><span class="tav-dot"></span><b>Tavolo chiuso</b></span><button type="button" class="btn gold" data-a="on" style="margin-left:auto">📱 Apri il tavolo ai telefoni</button>`}</div>
     ${s.attivo&&s.porta!==7337?`<p>⚠ La porta 7337 è occupata da un altro programma: il tavolo usa la ${uiEsc(s.porta)}, quindi chi si era già collegato deve inquadrare di nuovo il QR.</p>`:""}
     ${s.attivo&&!ips.length?`<p>⚠ Il PC non sembra collegato a una rete: i telefoni devono essere sulla stessa Wi-Fi.</p>`:""}
     <label class="tav-sep"><input type="checkbox" id="tavSep" ${c.sep?"checked":""}> Mappe separate: scegli per ogni PG quale mappa vede (altrimenti tutti seguono la TV)</label>
+    ${s.attivo?`<h4 class="tav-h4">Dai telefoni</h4><div id="tavLog" class="tav-log"></div>`:""}
     <div class="tav-grid">${pcs.map(p=>card(p.id,tavPcName(p),uiEsc(p.info||"Personaggio"))).join("")}${card(TAV_SP,"Spettatore","Mappa e iniziativa, senza scheda")}</div>
     ${pcs.length?"":`<p>In questa campagna non ci sono ancora PG: si creano nelle Schede PG.</p>`}
     <p style="font-size:.8rem">Telefoni e PC devono essere sulla stessa rete Wi-Fi. La prima volta Windows chiede se consentire l'app nel firewall: va consentita sulle <b>reti private</b>. Il tavolo si chiude da qui o chiudendo l'app; se l'indirizzo del PC cambia, i QR vanno inquadrati di nuovo.</p>`;
+  tavLogRender();
   for(const el of TAV_UI.ov.querySelectorAll("[data-qr]")){try{el.innerHTML=await tavQr(el.dataset.qr)}catch(e){el.textContent="QR non disponibile"}}}
 function tavMenu(){const m=document.querySelector("#snData .hmenu-list");if(!m||!IN_APP)return;let b=document.getElementById("snTavolo");
   if(!b){b=document.createElement("div");b.id="snTavolo";const up=document.getElementById("snAppUpd")||document.getElementById("snAppDir");m.insertBefore(b,up?up.nextSibling:m.firstChild)}

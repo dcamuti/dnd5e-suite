@@ -1,4 +1,4 @@
-// Il tavolo: i giocatori seguono la partita dal proprio telefono o tablet, sulla rete di casa, in sola lettura.
+// Il tavolo: i giocatori seguono la partita dal proprio telefono o tablet, sulla rete di casa.
 // L'app avvia un piccolo server HTTP (porta 7337, o la prima libera fino a 7346) che serve:
 // - le pagine della suite (gli stessi file dell'app): il telefono apre /tavolo/?k=<codice>;
 // - /ws?k=<codice>: WebSocket da cui il telefono riceve i dati, già filtrati dalla pagina del master (common/tavolo.js);
@@ -6,6 +6,8 @@
 // Ogni codice corrisponde a un «ruolo» (un PG, o lo spettatore). Il server non sa nulla di mappe o schede: tiene
 // per ogni ruolo l'ultimo messaggio di ogni tipo, da mandare a chi si collega dopo, e inoltra quelli nuovi.
 // Chi non ha un codice valido non riceve dati. Il server si spegne con «Chiudi il tavolo» o chiudendo l'app.
+// Dal telefono arrivano solo richieste (PF, slot, tiri…): il server le mette in coda col ruolo di chi le ha mandate,
+// senza interpretarle; la pagina del master le prende con tavolo_richieste, le controlla e decide se applicarle.
 
 use axum::extract::ws::{Message, Utf8Bytes, WebSocket, WebSocketUpgrade};
 use axum::extract::{Path, Query, State};
@@ -25,6 +27,10 @@ use tokio::sync::{mpsc, oneshot};
 
 pub const PORTA: u16 = 7337;
 const PORTE: u16 = 10;
+/* richieste dai telefoni: al massimo 1 KB l'una, 200 in coda, 10 al secondo per collegamento */
+const RICH_LEN: usize = 1024;
+const RICH_MAX: usize = 200;
+const RICH_SEC: usize = 10;
 
 #[derive(Default)]
 pub struct Tavolo {
@@ -58,6 +64,8 @@ pub struct Shared {
     /* ruolo → ultimi messaggi per tipo, nell'ordine in cui sono arrivati la prima volta */
     cache: Mutex<HashMap<String, Vec<(String, Utf8Bytes)>>>,
     clients: Mutex<Vec<Client>>,
+    /* richieste dai telefoni: (ruolo, testo), in attesa che la pagina del master le prenda */
+    richieste: Mutex<std::collections::VecDeque<(String, String)>>,
     imgs: Mutex<HashMap<String, Img>>,
     next: AtomicU64,
 }
@@ -104,6 +112,18 @@ impl Shared {
         let id = self.next.fetch_add(1, Ordering::Relaxed);
         clients.push(Client { id, ruolo: ruolo.to_string(), tok: tok.to_string(), tx });
         (id, cache.get(ruolo).map(|v| v.iter().map(|(_, m)| m.clone()).collect()).unwrap_or_default())
+    }
+    /* una richiesta dal telefono: piccola, e la coda non cresce oltre RICH_MAX (si perdono le più vecchie) */
+    fn richiesta(&self, ruolo: &str, testo: &str) -> bool {
+        if testo.len() > RICH_LEN || ruolo.is_empty() {
+            return false;
+        }
+        let mut q = self.richieste.lock().unwrap();
+        while q.len() >= RICH_MAX {
+            q.pop_front();
+        }
+        q.push_back((ruolo.to_string(), testo.to_string()));
+        true
     }
     fn esce(&self, id: u64) {
         self.clients.lock().unwrap().retain(|c| c.id != id);
@@ -204,6 +224,7 @@ async fn dispositivo(sh: Arc<Shared>, mut sock: WebSocket, tok: String, ruolo: S
     }
     let mut battito = tokio::time::interval(Duration::from_secs(20));
     battito.tick().await;
+    let mut recenti: std::collections::VecDeque<std::time::Instant> = Default::default();
     while ok {
         tokio::select! {
             m = rx.recv() => match m {
@@ -212,6 +233,16 @@ async fn dispositivo(sh: Arc<Shared>, mut sock: WebSocket, tok: String, ruolo: S
             },
             r = sock.recv() => match r {
                 None | Some(Err(_)) | Some(Ok(Message::Close(_))) => break,
+                Some(Ok(Message::Text(t))) => {
+                    let ora = std::time::Instant::now();
+                    while recenti.front().is_some_and(|t0| ora.duration_since(*t0) > Duration::from_secs(1)) {
+                        recenti.pop_front();
+                    }
+                    if recenti.len() < RICH_SEC {
+                        recenti.push_back(ora);
+                        sh.richiesta(&ruolo, t.as_str());
+                    }
+                }
                 Some(Ok(_)) => {}
             },
             _ = battito.tick() => if sock.send(Message::Ping(Default::default())).await.is_err() { break },
@@ -297,6 +328,15 @@ pub fn tavolo_stato(st: tauri::State<'_, Tavolo>) -> Value {
     }
 }
 
+/* la pagina del master prende le richieste arrivate dai telefoni (e svuota la coda) */
+#[tauri::command]
+pub fn tavolo_richieste(st: tauri::State<'_, Tavolo>) -> Vec<(String, String)> {
+    match st.srv.lock().unwrap().as_ref() {
+        Some(s) => s.sh.richieste.lock().unwrap().drain(..).collect(),
+        None => vec![],
+    }
+}
+
 #[tauri::command]
 pub fn tavolo_invia(st: tauri::State<'_, Tavolo>, ruoli: Vec<String>, tipo: String, dati: String, tieni: bool) -> usize {
     match st.srv.lock().unwrap().as_ref() {
@@ -353,6 +393,19 @@ mod test {
         assert!(percorso("/a\\b").is_none());
     }
 
+    #[test]
+    fn richieste_dai_telefoni() {
+        let sh = Shared::default();
+        assert!(sh.richiesta("pc1", "{\"a\":\"hp\",\"d\":-5}"));
+        assert!(!sh.richiesta("pc1", &"x".repeat(RICH_LEN + 1)));
+        assert!(!sh.richiesta("", "{}"));
+        for i in 0..(RICH_MAX + 5) {
+            sh.richiesta("pc2", &i.to_string());
+        }
+        let q = sh.richieste.lock().unwrap();
+        assert_eq!(q.len(), RICH_MAX);
+        assert_eq!(q.back().unwrap().1, (RICH_MAX + 4).to_string());
+    }
     #[test]
     fn messaggi_e_codici() {
         let sh = Shared::default();

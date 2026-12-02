@@ -31,6 +31,12 @@ iframe{border:0;width:100%;height:100%;display:block}
 #pMap{background:#000}#pSheet{background:#f3ead7}
 #pIni{overflow:auto;padding:12px 12px 20px}
 #pIni h2{font-family:'Cinzel',Georgia,serif;color:var(--gold-l);font-size:1.1rem;letter-spacing:2px;margin:4px 0 10px;border-bottom:1px solid var(--gold);padding-bottom:6px}
+.ask{margin:10px 0 14px;padding:12px;border:1px solid var(--gold,#c9a227);border-radius:12px;background:rgba(201,162,39,.08);text-align:center}
+.ask p{margin:0 0 10px}
+button.big{font:inherit;font-weight:bold;font-size:1.05rem;padding:12px 18px;border-radius:12px;border:1px solid #c9a227;background:linear-gradient(180deg,#e2bf55,#b88f20);color:#241a08;min-height:48px;width:100%}
+button.big:disabled{opacity:.5}
+#toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:92vw;padding:10px 14px;border-radius:10px;background:rgba(16,11,6,.95);border:1px solid #c9a227;color:#f3e6c4;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
 .r{display:flex;align-items:center;gap:10px;padding:9px 10px;margin:6px 0;background:linear-gradient(160deg,#2a2013,#231a0e);border:1px solid var(--line);border-radius:10px}
 .r.on{border-color:var(--gold-l);background:linear-gradient(160deg,#3d2f1b,#2e2312);box-shadow:0 0 0 1px var(--gold-l)}
 .r.me .nm{color:var(--gold-l)}.r.dead{opacity:.4}.r.dead .nm{text-decoration:line-through}
@@ -52,6 +58,7 @@ nav button .b{display:none;position:absolute;top:7px;margin-left:4px;width:8px;h
 <main>
   <section class="pane on" id="pMap"><div class="empty" id="noMap">Il master non ha ancora aperto una mappa.</div><button type="button" id="priv">✕ Chiudi l'handout</button></section>
   <section class="pane" id="pIni"></section>
+  <div id="toast" role="status"></div>
   <section class="pane" id="pSheet"></section>
   <div id="msg" role="status"></div>
 </main>
@@ -106,9 +113,21 @@ function applyScr(){const s=effScr(),k=JSON.stringify(s);$("priv").style.display
   bc.postMessage({t:"scr",scr:s});if(s.mode!=="map"&&s.mode!=="black")setTab("pMap")}
 $("priv").onclick=()=>{PRIV_X=true;applyScr()};
 
+/* ---- richieste al master: la scheda (nell'iframe) le passa qui, qui partono sul WebSocket ---- */
+function req(q){if(!WS||WS.readyState!==1){showToast("Non collegato al tavolo: riprova tra poco");return false}try{WS.send(JSON.stringify(q));return true}catch(e){return false}}
+let TOAST_T=null;function showToast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(TOAST_T);TOAST_T=setTimeout(()=>el.classList.remove("on"),2600)}
+window.addEventListener("message",e=>{if(e.origin!==location.origin)return;const d=e.data||{};if(d.t==="req"&&d.q&&typeof d.q==="object")req(d.q)});
+/* iniziativa: quando il tracker ha il mio PG senza iniziativa e il combattimento non è iniziato */
+function myIniMod(){try{const L=JSON.parse(localStorage.getItem(LS.chars)||"[]"),c=L.find(x=>x&&META&&META.pg&&x.id===META.pg.id);const v=parseInt(c&&c.st&&c.st.init,10);return isFinite(v)?v:0}catch(e){return 0}}
+function rollIni(){const m=myIniMod(),d=1+Math.floor(Math.random()*20),v=d+m;if(req({a:"init",v}))showToast(`🎲 Iniziativa: ${d}${m>=0?"+":""}${m} = ${v}`);
+  const b=$("iniRoll");if(b)b.disabled=true}
 function renderIni(){const T=TRK||{list:[]},el=$("pIni");
   const me=u=>META&&META.pg&&u.pc&&u.charId===META.pg.id,act=T.on&&T.turn>=0?T.list[T.turn]:null,mine=!!(act&&me(act));
   $("iniB").classList.toggle("on",mine);if(mine&&!MY_TURN&&navigator.vibrate)try{navigator.vibrate([120,80,120])}catch(e){}MY_TURN=mine;
+  const mineRow=T.list.find(u=>me(u)),ask=!T.on&&mineRow&&mineRow.init==null;
+  $("iniB").classList.toggle("on",mine||!!ask);
+  const askH=ask?`<div class="ask"><p>Il master prepara il combattimento: tira l'iniziativa.</p><button type="button" class="big" id="iniRoll" onclick="rollIni()">🎲 Tira l'iniziativa (${myIniMod()>=0?"+":""}${myIniMod()})</button></div>`:"";
+  if(!T.on&&askH){el.innerHTML=askH+`<div class="empty">In attesa che il combattimento inizi.</div>`;return}
   if(!T.on||!T.list.length){el.innerHTML='<div class="empty">Nessun combattimento in corso.</div>';return}
   el.innerHTML=`<h2>⚔ Round ${esc(T.round||1)}</h2>`+T.list.map(u=>{const dead=!u.pc&&u.hp!=null&&u.hp<=0,on=u===act;
     return`<div class="r ${on?"on":""} ${dead?"dead":""} ${me(u)?"me":""}"><span class="ini">${esc(u.init??"—")}</span><span class="nm">${on?"▶ ":""}${dead?"☠ ":""}${esc(u.name)}${me(u)?" <small>(tu)</small>":""}</span><span class="cd">${(u.cond||[]).map(c=>`<span class="ch">${esc(c)}</span>`).join("")}</span></div>`}).join("")}

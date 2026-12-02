@@ -1,6 +1,6 @@
 // Il tavolo sui telefoni (solo nell'app): lato master si simulano i comandi di src-tauri/src/tavolo.rs e si controlla cosa
 // parte verso ciascun telefono (common/tavolo.js); lato telefono si simula il server con routeWebSocket e si controlla la
-// pagina tavolo/index.html con la mappa, l'iniziativa e la scheda in sola lettura.
+// pagina tavolo/index.html con la mappa, l'iniziativa e la scheda (le richieste dai telefoni sono in tests/38).
 const { test, expect } = require("./helpers");
 
 /* ---- lato master: server finto ---- */
@@ -247,7 +247,8 @@ test.describe("telefono", () => {
     await expect(sh.locator(".sheetbar")).toBeHidden();
     await expect(sh.locator(".suite-nav")).toBeHidden();
     await expect(sh.locator(".sh-tabs")).toBeVisible();
-    expect(await sh.locator(".pm-btn:visible").count()).toBe(0);
+    /* niente riposi né condizioni da cambiare (restano al master); i ± dei PF sì, vanno al master come richieste (tests/38) */
+    expect(await sh.locator(".pm-head:visible, .cond-tgl:visible").count()).toBe(0);
     /* i PF arrivano dal master */
     const upd = JSON.parse(JSON.stringify(ch)); upd.data.play = Object.assign({}, upd.data.play || {}, { hp: 3, thp: 0, cond: ["Avvelenato"] }); upd.syncTs = Date.now();
     S.send({ t: "chars", chars: [upd] });
