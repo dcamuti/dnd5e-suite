@@ -5411,7 +5411,9 @@ function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Objec
   const name=o=>{if(o.alias)return o.alias;const r=o.ref||{};return(r.t==="pc"?N.pc[r.id]:r.t==="npc"?N.npc[r.id]:r.t==="hb"?N.hb[r.id]:"")||o.label||""};
   const lbl=o=>{const n=name(o);if(!n)return"";if(o.type!=="token")return n;if(pl.names==="none")return"";if(pl.names==="pc")return o.ref&&o.ref.t==="pc"?n:"";return n};
   const objects=(Array.isArray(m.objects)?m.objects:[]).filter(o=>o&&o.type!=="note"&&vis(o)==="all"&&seen(o)).map(o=>{const l=lbl(o),r={id:o.id,type:o.type,x:o.x,y:o.y,size:o.size,icon:o.icon,label:l};
-    if(l)r.alias=l;if(o.img)r.img=o.img;if(o.trk)r.trk=o.trk;if(o.own)r.own=o.own;if(o.ref&&o.ref.t==="pc"&&o.ref.id)r.ref={t:"pc",id:o.ref.id};r.vis="all";return r});
+    if(l)r.alias=l;if(o.img)r.img=o.img;if(o.trk)r.trk=o.trk;if(o.own)r.own=o.own;if(o.ref&&o.ref.t==="pc"&&o.ref.id)r.ref={t:"pc",id:o.ref.id};
+    /* stato della porta (come doorState delle Mappe): la «porta chiusa a chiave» della tavolozza parte chiusa a chiave */
+    if(o.type==="door")r.door=o.door==="open"||o.door==="closed"||o.door==="locked"?o.door:(o.icon==="locked-door"?"locked":"closed");r.vis="all";return r});
   const terrain=(m.terrain||[]).slice(0,h).map((row,y)=>{let s="";for(let x=0;x<w;x++)s+=shown(x,y)?(row[x]||"0"):"0";return s});
   const areas=(Array.isArray(m.areas)?m.areas:[]).filter(a=>a&&a.vis!=="dm"&&shown(Math.floor(a.x),Math.floor(a.y))).map(a=>{const c=Object.assign({},a);delete c.fx;return c});
   return{id:m.id,v:m.v,name:m.name,grid:m.grid,palette:m.palette,terrain,objects,areas,fog:{on:!!(m.fog&&m.fog.on),shown:(m.fog&&m.fog.shown)||[]},notes:"",
