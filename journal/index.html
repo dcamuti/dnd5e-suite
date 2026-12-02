@@ -1539,7 +1539,7 @@ function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Objec
     if(o.type==="door")r.door=o.door==="open"||o.door==="closed"||o.door==="locked"?o.door:(o.icon==="locked-door"?"locked":"closed");r.vis="all";return r});
   const terrain=(m.terrain||[]).slice(0,h).map((row,y)=>{let s="";for(let x=0;x<w;x++)s+=shown(x,y)?(row[x]||"0"):"0";return s});
   const areas=(Array.isArray(m.areas)?m.areas:[]).filter(a=>a&&a.vis!=="dm"&&shown(Math.floor(a.x),Math.floor(a.y))).map(a=>{const c=Object.assign({},a);delete c.fx;return c});
-  return{id:m.id,v:m.v,name:m.name,grid:m.grid,palette:m.palette,terrain,objects,areas,fog:{on:!!(m.fog&&m.fog.on),shown:(m.fog&&m.fog.shown)||[]},notes:"",light:m.light,
+  return{id:m.id,v:m.v,name:m.name,grid:m.grid,palette:m.palette,terrain,objects,areas,fog:{on:!!(m.fog&&m.fog.on),shown:(m.fog&&m.fog.shown)||[]},notes:"",light:m.light,atmo:m.atmo,
     created:m.created,updated:m.updated,players:Object.assign({},pl,{init:false})}}
 /* tracker: solo le righe visibili; dei mostri solo se sono a terra; i PF dei PG se la mappa li mostra (il proprio sempre) */
 function tavTrk(r,pl){const t=dbGet("encTrk",null);if(!t||!Array.isArray(t.list))return{list:[],turn:-1,round:0,fx:[],on:false};

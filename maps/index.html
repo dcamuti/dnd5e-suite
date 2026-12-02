@@ -158,6 +158,9 @@ body.pv .cbar{display:none !important}
 .refbox a{color:var(--gold-l)}
 #cvFog{pointer-events:none}
 #cvLight{pointer-events:none; filter:blur(7px)}
+#cvAreaFx{pointer-events:none}
+#cvAtmo{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:4}
+#atmoBadge{position:absolute; left:10px; top:10px; z-index:5; padding:4px 10px; border-radius:8px; background:rgba(16,11,6,.85); border:1px solid var(--border); color:var(--muted); font-size:.78rem; pointer-events:none}
 #bgImg{position:absolute; pointer-events:none; max-width:none; display:none}
 .obj .ic img{width:100%; height:100%; border-radius:50%; object-fit:cover; display:block}
 .obj.t-token .ic.has-img{padding:0}
@@ -603,6 +606,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
         <canvas id="cv"></canvas>
         <canvas id="cvGrid"></canvas>
         <svg id="areas" class="areas"></svg>
+        <canvas id="cvAreaFx"></canvas>
         <canvas id="cvLight"></canvas>
         <canvas id="cvFog"></canvas>
         <div id="rectPrev"></div>
@@ -610,6 +614,8 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
         <svg id="ruler"></svg>
         <svg id="mvPath" aria-hidden="true"></svg>
       </div>
+      <canvas id="cvAtmo" aria-hidden="true"></canvas>
+      <div id="atmoBadge" hidden></div>
       <div class="ftools" id="fTools" role="toolbar" aria-label="Strumenti"></div>
       <div class="zoombar">
         <button class="btn" onclick="zoomBy(1.25)" title="Ingrandisci">＋</button>
@@ -637,6 +643,8 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
     <div class="toolbar"><button class="btn small" onclick="applySize()">↔ Applica dimensioni</button></div>
     <label class="f" for="mLight">Illuminazione</label>
     <select id="mLight" onchange="setMapLight(this.value)"><option value="">Luce intensa: si vede tutto</option><option value="dim">Penombra</option><option value="dark">Buio: si vede solo con luci e scurovisione</option></select>
+    <label class="f" for="mAtmo">Atmosfera (animata nella vista giocatori)</label>
+    <select id="mAtmo" onchange="setMapAtmo(this.value)"><option value="">Nessuna</option><option value="rain">Pioggia</option><option value="storm">Temporale</option><option value="snow">Neve</option><option value="mist">Nebbia</option><option value="embers">Braci e cenere</option></select>
     <label class="chk" id="mLightPrevBox"><input type="checkbox" id="mLightPrev" onchange="setLightPrev(this.checked)"> Anteprima delle luci nell'editor</label>
     <label class="f">Sfondo (immagine sotto la griglia)</label><div id="bgBox"></div>
     <label class="f">Note del master</label><textarea id="mNotes" oninput="setMapNotes(this.value)" placeholder="Ambientazione, cosa succede qui, cosa c'è da scoprire…"></textarea>
@@ -1580,7 +1588,7 @@ function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Objec
     if(o.type==="door")r.door=o.door==="open"||o.door==="closed"||o.door==="locked"?o.door:(o.icon==="locked-door"?"locked":"closed");r.vis="all";return r});
   const terrain=(m.terrain||[]).slice(0,h).map((row,y)=>{let s="";for(let x=0;x<w;x++)s+=shown(x,y)?(row[x]||"0"):"0";return s});
   const areas=(Array.isArray(m.areas)?m.areas:[]).filter(a=>a&&a.vis!=="dm"&&shown(Math.floor(a.x),Math.floor(a.y))).map(a=>{const c=Object.assign({},a);delete c.fx;return c});
-  return{id:m.id,v:m.v,name:m.name,grid:m.grid,palette:m.palette,terrain,objects,areas,fog:{on:!!(m.fog&&m.fog.on),shown:(m.fog&&m.fog.shown)||[]},notes:"",light:m.light,
+  return{id:m.id,v:m.v,name:m.name,grid:m.grid,palette:m.palette,terrain,objects,areas,fog:{on:!!(m.fog&&m.fog.on),shown:(m.fog&&m.fog.shown)||[]},notes:"",light:m.light,atmo:m.atmo,
     created:m.created,updated:m.updated,players:Object.assign({},pl,{init:false})}}
 /* tracker: solo le righe visibili; dei mostri solo se sono a terra; i PF dei PG se la mappa li mostra (il proprio sempre) */
 function tavTrk(r,pl){const t=dbGet("encTrk",null);if(!t||!Array.isArray(t.list))return{list:[],turn:-1,round:0,fx:[],on:false};
@@ -1848,13 +1856,14 @@ function normalizeMap(m){
   const areas=(Array.isArray(m.areas)?m.areas:[]).filter(a=>a&&AREA_SHAPES[a.shape]&&isFinite(+a.x)&&isFinite(+a.y)).slice(0,60).map(a=>{
     const r={id:/^[\w-]+$/.test(a.id||"")?a.id:newId("ar"),shape:a.shape,x:Math.max(0,Math.min(w,Math.round(+a.x*2)/2)),y:Math.max(0,Math.min(h,Math.round(+a.y*2)/2)),n:clampInt(a.n,1,AREA_MAX,4),
       color:/^#[0-9a-f]{6}$/i.test(a.color||"")?a.color:AREA_COLORS[0][0],label:typeof a.label==="string"?a.label.slice(0,60):""};
-    if(a.shape==="cone"||a.shape==="line")r.a=((Math.round(+a.a||0)%360)+360)%360;if(a.vis==="dm")r.vis="dm";if(/^[\w-]+$/.test(a.fx||""))r.fx=a.fx;if(typeof a.inst==="string"&&/^\d+:-?\d+$/.test(a.inst))r.inst=a.inst;return r});
+    if(a.shape==="cone"||a.shape==="line")r.a=((Math.round(+a.a||0)%360)+360)%360;if(a.vis==="dm")r.vis="dm";if(/^[\w-]+$/.test(a.fx||""))r.fx=a.fx;if(typeof a.inst==="string"&&/^\d+:-?\d+$/.test(a.inst))r.inst=a.inst;if(a.anim===false)r.anim=false;return r});
   const out={id:/^[\w-]+$/.test(m.id||"")?m.id:newId("map"),v:MAP_V,name:typeof m.name==="string"&&m.name.trim()?m.name.slice(0,80):"Mappa senza nome",
     grid:{type:"square",w,h,cell:clampInt(g.cell,1,100,5),unit:"ft"},palette:pal,terrain,objects,areas,fog,
     notes:typeof m.notes==="string"?m.notes:"",created:m.created||new Date().toISOString(),updated:m.updated||new Date().toISOString()};
   if(m.src&&typeof m.src==="object"&&m.src.t&&m.src.id)out.src={t:String(m.src.t),id:String(m.src.id)};
   if(m.bg&&typeof m.bg==="object"&&/^[\w-]+$/.test(m.bg.img||""))out.bg={img:m.bg.img,x:Math.max(-200,Math.min(200,+m.bg.x||0)),y:Math.max(-200,Math.min(200,+m.bg.y||0)),wc:Math.max(1,Math.min(200,+m.bg.wc||w)),op:Math.max(.1,Math.min(1,+m.bg.op||1))};
   if(m.light==="dim"||m.light==="dark")out.light=m.light;
+  if(ATMOS[m.atmo])out.atmo=m.atmo;
   out.players={pcHp:!(m.players&&m.players.pcHp===false),names:m.players&&["all","pc","none"].includes(m.players.names)?m.players.names:"all",init:!(m.players&&m.players.init===false)};
   return fogNorm(out)}
 function blankMap(name,w,h,start){
@@ -1966,7 +1975,7 @@ function pvDeclutter(){if(!PVMODE)return;cancelAnimationFrame(PV_DC);PV_DC=reque
 function pvPin(x,y){const o=document.elementsFromPoint(x,y).map(e=>e.closest&&e.closest("#objs .obj")).find(Boolean);
   document.querySelectorAll("#objs .obj.pin").forEach(e=>e.classList.remove("pin"));clearTimeout(PV_PIN_T);
   PV_PIN=o?o.dataset.oid:null;if(o){o.classList.add("pin");PV_PIN_T=setTimeout(()=>{PV_PIN=null;o.classList.remove("pin");pvDeclutter()},4000)}pvDeclutter()}
-function renderObjs(){REFC=null;LIGHTC=null;if(lightOn()||$("cvLight").width)drawLight();const list=PVMODE?M.objects.filter(pvVisible):M.objects;$("objs").innerHTML=list.map(o=>{const s=o.size*C,t=OBJ_TYPES[o.type],hid=!PVMODE&&objVis(o)!=="all",info=refInfo(o),nm=dispName(o);
+function renderObjs(){REFC=null;LIGHTC=null;if(lightOn()||$("cvLight").width)drawLight();if(PVMODE)fxLoop();const list=PVMODE?M.objects.filter(pvVisible):M.objects;$("objs").innerHTML=list.map(o=>{const s=o.size*C,t=OBJ_TYPES[o.type],hid=!PVMODE&&objVis(o)!=="all",info=refInfo(o),nm=dispName(o);
   /* stato nel combattimento: i giocatori lo vedono solo per le righe non nascoste nel tracker; PF in numeri o barre solo per i PG */
   const st=trkState(o),show=st&&(!PVMODE||!st.hidden),u=st&&st.u,hp=u&&u.hpMax?{live:true,hp:u.hp,hpM:u.hpMax}:info;
   const cls=show?(st.turn?" turn":"")+(st.dead?" dead":""):"",skull=show&&st.dead?`<span class="skull" style="font-size:${Math.round(s*.55)}px">☠</span>`:"",cnd=show&&st.cond.length?`<span class="cnd">${esc(st.cond.join(" · "))}</span>`:"";
@@ -2159,7 +2168,7 @@ function vpUp(e){if(e.pointerType==="touch"){TOUCH.delete(e.pointerId);
   onUp(e)}
 /* ================= MAPPA: impostazioni, elenco, nuova ================= */
 function renderMapForm(){if(!M)return;$("mName").value=M.name;$("mW").value=M.grid.w;$("mH").value=M.grid.h;$("mCell").value=M.grid.cell;$("mNotes").value=M.notes;
-  $("mLight").value=M.light||"";$("mLightPrev").checked=LIGHT_PREV!==false;$("mLightPrevBox").style.display=M.light?"":"none";renderInfo()}
+  $("mLight").value=M.light||"";$("mAtmo").value=M.atmo||"";atmoBadge();$("mLightPrev").checked=LIGHT_PREV!==false;$("mLightPrevBox").style.display=M.light?"":"none";renderInfo()}
 function renderInfo(){if(!M)return;const kb=Math.round((JSON.stringify(dbGet("maps",[])||[]).length)/1024);
   $("mInfo").textContent=`${M.objects.length===1?"1 elemento":M.objects.length+" elementi"} · ${(n=>n===1?"1 mappa salvata":n+" mappe salvate")(mapsAll().length)} (${kb} KB)${DIRTY?" · salvataggio…":""}`}
 function setMapName(v){if(!M)return;M.name=v.slice(0,80)||"Mappa senza nome";document.title="🗺 "+M.name+" · Mappe D&D 5E";saveSoon()}
@@ -2396,12 +2405,14 @@ function areaPanel(a){const cell=M.grid.cell,dir=a.shape==="cone"||a.shape==="li
    ${dir?`<label class="f" for="arA">Direzione: <span id="arAv">${a.a||0}</span>°</label><input type="range" id="arA" min="0" max="355" step="5" value="${a.a||0}" oninput="setArea('a',+this.value)">`:""}
    <label class="f">Colore</label><div style="display:flex;gap:5px">${AREA_COLORS.map(([c,n])=>`<button class="acol ${a.color===c?"on":""}" style="background:${c}" onclick="setArea('color','${c}')" title="${n}" aria-label="${n}"></button>`).join("")}</div>
    ${areaDurSel(a)}${areaFxSel(a)}
+   ${AREA_ANIM[a.color]?`<label class="chk"><input type="checkbox" ${a.anim===false?"":"checked"} onchange="setArea('anim',this.checked)"> Animata nella vista giocatori (${AREA_ANIM[a.color][1]})</label>`:""}
    <div class="trkbox" id="arHits">${areaHits(a)}</div>
    <div class="toolbar"><button class="btn small" onclick="setArea('vis',${a.vis==="dm"?"'all'":"'dm'"})" title="Visibilità nella vista giocatori">${a.vis==="dm"?"🙈 Nascosta ai giocatori":"👁 Visibile ai giocatori"}</button></div>
    <div class="toolbar"><button class="btn small" onclick="delArea()">🗑 Elimina</button></div></div>`}
 function setArea(f,v){const a=selArea();if(!a)return;if(!OBJ_EDIT_SNAP){snap();OBJ_EDIT_SNAP=true}
   if(f==="n")a.n=clampInt(v,1,AREA_MAX,a.n);else if(f==="a")a.a=((Math.round(v)%360)+360)%360;else if(f==="vis"){if(v==="dm")a.vis="dm";else delete a.vis}
   else if(f==="fx"){if(v)a.fx=v;else delete a.fx}
+  else if(f==="anim"){if(v)delete a.anim;else a.anim=false}
   else if(f==="label")a.label=String(v).slice(0,60);else if(f==="color"&&/^#[0-9a-f]{6}$/i.test(v))a.color=v;
   renderObjs();if(f==="label"||f==="a"){if($("arAv"))$("arAv").textContent=a.a||0;if($("arHits"))$("arHits").innerHTML=areaHits(a)}else{OBJ_EDIT_SNAP=false;renderSel()}
   pvLive({t:"ar",id:M.id,areas:M.areas});saveSoon()}
@@ -2633,6 +2644,61 @@ function fogNorm(m){const w=m.grid.w,h=m.grid.h,f=m.fog||{on:false,shown:[]};
   f.shown=Array.from({length:h},(_,y)=>{const r=typeof f.shown[y]==="string"?f.shown[y]:"";return r.slice(0,w).replace(/[^01]/g,"0").padEnd(w,"0")});f.on=!!f.on;if(f.auto)f.auto=true;else delete f.auto;m.fog=f;return m}
 const fogShown=(x,y)=>!M.fog.on||(M.fog.shown[y]&&M.fog.shown[y][x]==="1");
 function fogSet(x,y,v){if(x<0||y<0||x>=M.grid.w||y>=M.grid.h)return false;const r=M.fog.shown[y],ch=v?"1":"0";if(r[x]===ch)return false;M.fog.shown[y]=r.slice(0,x)+ch+r.slice(x+1);return true}
+/* ================= EFFETTI ANIMATI E ATMOSFERA =================
+   Solo nella vista giocatori (TV e telefoni, sui telefoni con meno particelle); nell'editor un'indicazione ferma.
+   Aree: l'animazione dipende dal colore (Fuoco, Freddo, Acido o veleno, Fulmine o luce, Necrotico o psichico); a.anim=false la spegne.
+   Atmosfera M.atmo, sopra tutta la vista. Con «riduci il movimento» del sistema si disegna un fotogramma fermo. */
+const ATMOS={rain:"🌧 Pioggia",storm:"⛈ Temporale",snow:"❄ Neve",mist:"🌫 Nebbia",embers:"🔥 Braci e cenere"};
+const AREA_ANIM={"#e2572b":["fire","braci"],"#4aa3df":["cold","brina"],"#7dbb3c":["acid","bolle"],"#e8d44d":["spark","scintille"],"#9a6bd1":["wisp","volute"]};
+const FX={raf:0,t:0,parts:{},atmo:[],flash:0,next:0,still:matchMedia("(prefers-reduced-motion: reduce)")};
+function setMapAtmo(v){if(!M)return;snap();if(ATMOS[v])M.atmo=v;else delete M.atmo;atmoBadge();saveSoon()}
+function atmoBadge(){const b=$("atmoBadge");if(!b||PVMODE)return;b.hidden=!M||!M.atmo;if(M&&M.atmo)b.textContent=ATMOS[M.atmo]+" · animata nella vista giocatori"}
+const fxRnd=(a,b)=>a+Math.random()*(b-a);
+function fxLite(){return PV_LAN?.4:1}
+/* particelle di un'area: nascono in una casella a caso dell'area (solo dove i giocatori vedono) */
+function fxArea(a,dt){const kind=AREA_ANIM[a.color][0],cells=areaCells(a).filter(([x,y])=>fogShown(x,y)&&lightAt(x,y)>0);if(!cells.length)return[];
+  const P=FX.parts[a.id]=FX.parts[a.id]||[],want=Math.min(160,Math.ceil(cells.length*(kind==="wisp"?.6:kind==="cold"?2.4:1.6)*fxLite()));
+  while(P.length<want){const [x,y]=cells[Math.random()*cells.length|0];P.push({x:(x+Math.random())*C,y:(y+Math.random())*C,age:0,life:fxRnd(.8,2.4),s:fxRnd(.6,1.4),ph:Math.random()*6.28})}
+  if(P.length>want)P.length=want;
+  for(let i=0;i<P.length;i++){const p=P[i];p.age+=dt;
+    if(p.age>p.life){const [x,y]=cells[Math.random()*cells.length|0];Object.assign(p,{x:(x+Math.random())*C,y:(y+Math.random())*C,age:0,life:fxRnd(.8,2.4)});continue}
+    if(kind==="fire"){p.y-=22*dt*p.s;p.x+=Math.sin(p.age*6+p.ph)*8*dt}else if(kind==="cold"){p.y+=8*dt*p.s;p.x+=Math.sin(p.age*2+p.ph)*5*dt}
+    else if(kind==="acid"){p.y-=10*dt*p.s}else if(kind==="wisp"){p.ph+=dt*1.2}}
+  return P}
+function fxDrawArea(ctx,a,P){const kind=AREA_ANIM[a.color][0];
+  for(const p of P){const k=p.age/p.life,al=Math.sin(Math.PI*k);
+    if(kind==="fire"){ctx.fillStyle=`rgba(255,${150+Math.random()*80|0},60,${.85*al})`;ctx.beginPath();ctx.arc(p.x,p.y,1.6*p.s+1.2*(1-k),0,6.28);ctx.fill()}
+    else if(kind==="cold"){ctx.strokeStyle=`rgba(230,245,255,${.95*al})`;ctx.lineWidth=1.3;const r=3.2*p.s;ctx.beginPath();ctx.moveTo(p.x-r,p.y);ctx.lineTo(p.x+r,p.y);ctx.moveTo(p.x,p.y-r);ctx.lineTo(p.x,p.y+r);ctx.stroke()}
+    else if(kind==="acid"){ctx.strokeStyle=`rgba(170,240,90,${.75*al})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(p.x,p.y,1.5+3*k*p.s,0,6.28);ctx.stroke()}
+    else if(kind==="spark"){if(Math.random()<.08){ctx.strokeStyle=`rgba(255,250,190,${.9*al})`;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p.x,p.y);
+      for(let j=0;j<3;j++)ctx.lineTo(p.x+fxRnd(-9,9),p.y+fxRnd(-9,9));ctx.stroke()}ctx.fillStyle=`rgba(255,245,170,${.7*al})`;ctx.fillRect(p.x,p.y,1.6,1.6)}
+    else if(kind==="wisp"){const r=C*.45*p.s;ctx.strokeStyle=`rgba(190,150,255,${.35*al})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,r,p.ph,p.ph+2.2);ctx.stroke()}}}
+/* atmosfera, in coordinate dello schermo */
+function fxAtmo(ctx,W,H,dt){const t=M.atmo,P=FX.atmo,lite=fxLite();
+  const want=Math.round((t==="rain"?W*H/5200:t==="storm"?W*H/3600:t==="snow"?W*H/9000:t==="mist"?7:W*H/16000)*lite);
+  while(P.length<want)P.push({x:Math.random()*W,y:Math.random()*H,s:fxRnd(.6,1.4),ph:Math.random()*6.28,ash:Math.random()<.45});if(P.length>want)P.length=want;
+  ctx.clearRect(0,0,W,H);
+  if(t==="rain"||t==="storm"){ctx.strokeStyle="rgba(180,200,230,.38)";ctx.lineWidth=1.1;ctx.beginPath();
+    for(const p of P){p.y+=(t==="storm"?900:650)*dt*p.s;p.x+=(t==="storm"?-260:-140)*dt*p.s;if(p.y>H){p.y=-10;p.x=Math.random()*(W+200)}if(p.x<-20)p.x+=W+40;
+      ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+(t==="storm"?6:4)*p.s,p.y-(14*p.s))}ctx.stroke();
+    if(t==="storm"){FX.flash=Math.max(0,FX.flash-dt*3);if(FX.t>FX.next){FX.flash=1;FX.next=FX.t+fxRnd(6,14)}if(FX.flash>0){ctx.fillStyle=`rgba(225,230,255,${.32*FX.flash})`;ctx.fillRect(0,0,W,H)}}}
+  else if(t==="snow"){ctx.fillStyle="rgba(240,245,255,.8)";for(const p of P){p.y+=38*dt*p.s;p.x+=Math.sin(FX.t+p.ph)*16*dt;if(p.y>H){p.y=-5;p.x=Math.random()*W}ctx.beginPath();ctx.arc(p.x,p.y,1.4*p.s+.6,0,6.28);ctx.fill()}}
+  else if(t==="mist"){for(const p of P){p.x+=14*dt*p.s;if(p.x>W+300)p.x=-300;const r=Math.max(W,H)*.32*p.s,g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);
+    g.addColorStop(0,"rgba(200,205,215,.16)");g.addColorStop(1,"rgba(200,205,215,0)");ctx.fillStyle=g;ctx.fillRect(p.x-r,p.y-r,2*r,2*r)}}
+  else if(t==="embers"){for(const p of P){if(p.ash){p.y+=18*dt*p.s;p.x+=Math.sin(FX.t*.7+p.ph)*10*dt;if(p.y>H){p.y=-5;p.x=Math.random()*W}ctx.fillStyle="rgba(150,145,140,.55)";ctx.fillRect(p.x,p.y,2*p.s,2*p.s)}
+    else{p.y-=30*dt*p.s;p.x+=Math.sin(FX.t*2+p.ph)*14*dt;if(p.y<-5){p.y=H+5;p.x=Math.random()*W}ctx.fillStyle=`rgba(255,${120+((p.ph*40)|0)%90},40,${.5+.4*Math.sin(FX.t*5+p.ph)})`;ctx.beginPath();ctx.arc(p.x,p.y,1.3*p.s,0,6.28);ctx.fill()}}}}
+function fxFrame(ts){FX.raf=0;if(!PVMODE||!M)return;const dt=Math.min(.1,FX.t0?(ts-FX.t0)/1000:0);FX.t0=ts;FX.t+=dt;
+  const still=FX.still.matches,lite=PV_LAN;if(lite&&!still&&ts-(FX.last||0)<30){fxLoop();return}FX.last=ts;
+  const areas=(M.areas||[]).filter(a=>a.vis!=="dm"&&a.anim!==false&&AREA_ANIM[a.color]);
+  /* aree, nello spazio della mappa */
+  const cv=$("cvAreaFx"),W=M.grid.w*C,H=M.grid.h*C;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.width=W+"px";cv.style.height=H+"px"}
+  const ctx=cv.getContext("2d");ctx.clearRect(0,0,W,H);const live=new Set();
+  areas.forEach(a=>{live.add(a.id);fxDrawArea(ctx,a,fxArea(a,still?0:dt))});Object.keys(FX.parts).forEach(k=>{if(!live.has(k))delete FX.parts[k]});
+  /* atmosfera, sopra tutta la vista */
+  const av=$("cvAtmo"),r=$("vp").getBoundingClientRect(),aw=Math.round(r.width),ah=Math.round(r.height);if(av.width!==aw||av.height!==ah){av.width=aw;av.height=ah}
+  const actx=av.getContext("2d");if(M.atmo)fxAtmo(actx,aw,ah,still?0:dt);else{actx.clearRect(0,0,aw,ah);FX.atmo=[]}
+  if(!still&&(areas.length||M.atmo))fxLoop()}
+function fxLoop(){if(!FX.raf)FX.raf=requestAnimationFrame(fxFrame)}
 /* ================= LUCI E VISIONE =================
    M.light: assente = luce intensa (nulla cambia), "dim" = penombra, "dark" = buio.
    Sorgenti: o.light = {b,d} in ft (luce intensa e penombra oltre); senza o.light, Torcia, Fuoco e Candele fanno luce da sé.
