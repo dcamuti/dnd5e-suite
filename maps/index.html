@@ -123,6 +123,9 @@ label.f{display:block; font-size:.74rem; color:var(--muted); margin:8px 0 3px; l
 .alabel{top:auto; margin-top:6px}
 body.pv .obj .lbl.lbl-off{visibility:hidden}
 .obj.t-door.door-open .ic{opacity:.8}
+.obj.linked .ic{position:relative}
+.obj.linked .ic::after{content:"⇅"; position:absolute; right:-4px; top:-6px; font-size:12px; line-height:1; padding:1px 3px; border-radius:6px; background:rgba(16,11,6,.9); color:var(--gold-l); border:1px solid var(--border)}
+body.pv .obj.linked .ic::after{display:none}
 .door-seg{display:flex; gap:4px; flex-wrap:wrap}
 .door-seg .btn{flex:1 1 auto}
 body.pv .obj.pin{z-index:6}
@@ -160,7 +163,11 @@ body.pv .cbar{display:none !important}
 #cvLight{pointer-events:none; filter:blur(7px)}
 #cvAreaFx{pointer-events:none}
 #cvAtmo{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:4}
-#atmoBadge{position:absolute; left:10px; top:10px; z-index:5; padding:4px 10px; border-radius:8px; background:rgba(16,11,6,.85); border:1px solid var(--border); color:var(--muted); font-size:.78rem; pointer-events:none}
+.vp-tl{position:absolute; left:10px; top:10px; z-index:5; display:flex; flex-direction:column; align-items:flex-start; gap:6px}
+#floorBar{display:flex; align-items:center; gap:8px; padding:4px 6px 4px 10px; border-radius:8px; background:rgba(16,11,6,.9); border:1px solid var(--border); color:var(--muted); font-size:.8rem}
+#floorBar select{height:32px; min-height:32px; padding:2px 8px; font-size:.85rem}
+body.pv .vp-tl{display:none}
+#atmoBadge{padding:4px 10px; border-radius:8px; background:rgba(16,11,6,.85); border:1px solid var(--border); color:var(--muted); font-size:.78rem; pointer-events:none}
 #bgImg{position:absolute; pointer-events:none; max-width:none; display:none}
 .obj .ic img{width:100%; height:100%; border-radius:50%; object-fit:cover; display:block}
 .obj.t-token .ic.has-img{padding:0}
@@ -615,7 +622,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
         <svg id="mvPath" aria-hidden="true"></svg>
       </div>
       <canvas id="cvAtmo" aria-hidden="true"></canvas>
-      <div id="atmoBadge" hidden></div>
+      <div class="vp-tl"><div id="floorBar" hidden><label for="floorSel">Piano</label><select id="floorSel" onchange="openById(this.value)"></select></div><div id="atmoBadge" hidden></div></div>
       <div class="ftools" id="fTools" role="toolbar" aria-label="Strumenti"></div>
       <div class="zoombar">
         <button class="btn" onclick="zoomBy(1.25)" title="Ingrandisci">＋</button>
@@ -1850,6 +1857,7 @@ function normalizeMap(m){
     if(o.type==="token"&&+o.spd>0)r.spd=clampInt(o.spd,5,300,30);
     if(o.light&&typeof o.light==="object")r.light={b:clampInt(o.light.b,0,240,0),d:clampInt(o.light.d,0,240,0)};
     if(o.type==="token"&&+o.dv>0)r.dv=clampInt(o.dv,0,300,0);
+    if(o.link&&typeof o.link==="object"&&/^[\w-]+$/.test(o.link.m||"")){r.link={m:o.link.m};if(/^[\w-]+$/.test(o.link.o||""))r.link.o=o.link.o}
     if(o.ref&&typeof o.ref==="object"&&/^(pc|npc|mon|hb|trk|pz|wld)$/.test(o.ref.t)){const rf={t:o.ref.t};if(/^[\w-]+$/.test(o.ref.id||""))rf.id=o.ref.id;if(typeof o.ref.n==="string")rf.n=o.ref.n.slice(0,80);if(rf.id||rf.n)r.ref=rf}
     if(typeof o.alias==="string"&&o.alias.trim())r.alias=o.alias.slice(0,80);if(/^[\w-]+$/.test(o.img||""))r.img=o.img;if(/^[\w-]+$/.test(o.trk||""))r.trk=o.trk;return r});
   const fog=m.fog&&typeof m.fog==="object"?{on:!!m.fog.on,shown:Array.isArray(m.fog.shown)?m.fog.shown.filter(x=>typeof x==="string").slice(0,h):[]}:{on:false,shown:[]};
@@ -1984,7 +1992,7 @@ function renderObjs(){REFC=null;LIGHTC=null;if(lightOn()||$("cvLight").width)dra
   const tip=[nm||t.n,info&&!info.missing?[info.sub,info.ac?"CA "+info.ac:"",!u&&info.hp!==""&&info.hp!=null?("PF "+(info.live?info.hp+"/"+info.hpM:info.hp)):""].filter(Boolean).join(" · "):"",
     u?["nel tracker",u.hp!=null?"PF "+u.hp+(u.hpMax?"/"+u.hpMax:""):"",st.cond.join(", "),st.dead?"sconfitto":"",st.turn?"è il suo turno":""].filter(Boolean).join(" · "):"",
     info&&info.missing?"⚠ elemento originale non più presente":"",hid?"nascosto ai giocatori":""].filter(Boolean).join(" — ");
-  return`<div class="obj t-${o.type}${o.type==="door"?" door-"+doorState(o):""} vis-${objVis(o)} ${hid?"hid":""} ${SEL===o.id?"sel":""}${cls}" data-id="${o.id}" style="left:${o.x*C}px;top:${o.y*C}px;width:${s}px;height:${s}px"
+  return`<div class="obj t-${o.type}${o.type==="door"?" door-"+doorState(o):""}${o.link?" linked":""} vis-${objVis(o)} ${hid?"hid":""} ${SEL===o.id?"sel":""}${cls}" data-id="${o.id}" style="left:${o.x*C}px;top:${o.y*C}px;width:${s}px;height:${s}px"
     title="${esc(tip)}">${objIcon(o,t)}${skull}${hpBar(hp)}${(info&&info.missing)||imgMissing(o.img)?'<span class="warn">⚠</span>':""}${nm||cnd?`<span class="lbl">${esc(nm)}${cnd}</span>`:""}</div>`}).join("")+areaHandles();
   renderAreas();if(!PVMODE)renderCbar();else pvDeclutter()}
 function addObject(def,x,y){if(!M)return;const [type,icon,label,extra]=def;const sz=type==="token"&&/dragon/.test(icon)?2:1;
@@ -2000,6 +2008,7 @@ function renderSel(){const o=selObj(),b=$("selBox");const ar=selArea();if(ar){b.
    ${o.type==="token"?`<label class="f">Ritratto</label>${imgSelect("token",o.img||"","setObjImg(this.value)","— usa l'icona —")}<div class="toolbar" style="margin-top:4px"><button class="btn small" onclick="uploadObjImg()">⬆ Carica ritratto</button></div>${imgMissing(o.img)?'<div class="empty" style="color:#e0a35a">⚠ ritratto non presente nella libreria: si usa l\'icona</div>':""}`:""}
    ${o.type==="token"?`<label class="f">Icona</label><select onchange="setIcon(this.value)">${TOKEN_ICONS.map(([k,l])=>`<option value="${k}" ${o.icon===k?"selected":""}>${l}</option>`).join("")}${TOKEN_ICONS.some(x=>x[0]===o.icon)?"":`<option value="${esc(o.icon)}" selected>${esc(o.icon)}</option>`}</select>`:""}
    ${trkPanel(o)}
+   ${linkPanel(o)}
    ${lightPanel(o)}
    ${o.type==="token"?(()=>{const auto=(()=>{const x=Object.assign({},o);delete x.spd;return tokSpeed(x)})();return`<label class="f" for="sSpd">Velocità a piedi (ft)</label><input type="number" id="sSpd" min="5" max="300" step="5" value="${o.spd||""}" placeholder="${auto?auto+" (dalla scheda)":"non indicata"}" onchange="setTokSpd(this.value)">`})():""}
    ${o.type==="door"?`<label class="f">Stato della porta</label><div class="seg door-seg" role="group" aria-label="Stato della porta">${[["closed","Chiusa"],["open","Aperta"],["locked","Chiusa a chiave"]].map(([k,l])=>`<button type="button" class="btn small${doorState(o)===k?" on":""}" aria-pressed="${doorState(o)===k}" onclick="setDoor('${k}')">${l}</button>`).join("")}</div><div class="empty" style="margin-top:4px">Doppio clic sulla porta per aprirla o chiuderla.</div>`:""}
@@ -2096,7 +2105,7 @@ function onDown(e){if(!M)return;$("vp").focus({preventScroll:true});const c=cell
   /* un elemento si prende e si sposta con qualunque strumento (con Alt premuto si lavora invece sulla casella sotto) */
   if(objEl&&MODE!=="ruler"&&!e.altKey){const o=M.objects.find(x=>x.id===objEl.dataset.id);
     /* doppio clic su una porta: rilevato qui, perché il primo clic ridisegna l'elemento e il browser non lo riconosce */
-    if(o&&o.type==="door"&&e.button===0){const t=Date.now(),l=DOOR_CLICK;DOOR_CLICK={id:o.id,t};if(l&&l.id===o.id&&t-l.t<450){DOOR_CLICK=null;doorToggle(o);return}}
+    if(o&&(o.type==="door"||(linkable(o)&&o.link))&&e.button===0){const t=Date.now(),l=DOOR_CLICK;DOOR_CLICK={id:o.id,t};if(l&&l.id===o.id&&t-l.t<450){DOOR_CLICK=null;if(o.type==="door")doorToggle(o);else followLink(o);return}}
     if(o){SEL=o.id;OBJ_EDIT_SNAP=false;renderObjs();renderSel();
       PTR={kind:"move",id:o.id,ox:c.fx-o.x,oy:c.fy-o.y,start:{x:o.x,y:o.y},moved:false};$("vp").setPointerCapture(e.pointerId);return}}
   if(MODE==="select"){
@@ -2139,7 +2148,7 @@ function onUp(e){if(!PTR)return;const p=PTR;PTR=null;$("vp").classList.remove("p
   if(p.kind==="move"&&$("mvPath").innerHTML){drawMovePath(null);pvLive({t:"mvp",id:M.id,o:p.id,p:null})}
   if(p.kind==="move"&&p.moved&&p.ft)addMoved(p.id,p.ft);
   if(p.kind==="move"){if(p.moved){const o=M.objects.find(x=>x.id===p.id);let n=0;if(o&&M.fog.on&&M.fog.auto&&isPcTok(o)){n=fogAutoTok(o);if(n){drawFog();pvLive({t:"fog",id:M.id,shown:M.fog.shown})}}
-    renderObjs();renderSel();saveSoon();if(n)$("status").textContent=`🌫 Rivelate ${n} caselle`}}
+    renderObjs();renderSel();saveSoon();if(n)$("status").textContent=`🌫 Rivelate ${n} caselle`;if(o&&isPcTok(o))linkAsk(o)}}
   if(p.kind==="amove"){if(p.moved){renderObjs();renderSel();saveSoon()}}
   if(p.kind==="area"){const a=AREA_TMP;AREA_TMP=null;if(a){snap();a.id=newId("ar");M.areas.push(a);SEL=a.id;setMode("select");renderObjs();renderSel();saveSoon()}else renderAreas()}}
 function showRect(a,b){const r=$("rectPrev"),x0=Math.max(0,Math.min(a.x,b.x)),y0=Math.max(0,Math.min(a.y,b.y)),x1=Math.min(M.grid.w-1,Math.max(a.x,b.x)),y1=Math.min(M.grid.h-1,Math.max(a.y,b.y));
@@ -2183,7 +2192,8 @@ function applySize(){if(!M)return;const w=clampInt($("mW").value,GRID_MIN,GRID_M
   M.objects=M.objects.filter(o=>o.x+o.size<=w&&o.y+o.size<=h);M.areas=(M.areas||[]).filter(a=>a.x<=w&&a.y<=h);if(SEL&&!selObj()&&!selArea())SEL=null;fogNorm(M);
   buildStage();renderObjs();renderSel();renderMapForm();fitView();saveSoon();
   if(lostObj||lostCells)uiUndo(`↔ Mappa ridotta: tolte ${lostCells} caselle disegnate${lostObj?` e ${lostObj} elementi`:""}`,()=>{snap();restoreSnap(before);fitView()})}
-function openMap(m){if(DIRTY)saveNow();M=normalizeMap(m);SEL=null;UNDO=[];REDO=[];updUndo();renderToolUI();buildStage();renderObjs();renderSel();areaFxSweep();renderMapForm();renderFogUI();renderBgForm();pvSend();
+function openMap(m){if(DIRTY)saveNow();M=normalizeMap(m);SEL=null;UNDO=[];REDO=[];updUndo();renderToolUI();buildStage();renderObjs();renderSel();areaFxSweep();renderMapForm();renderFogUI();renderBgForm();pvSend();renderFloors();
+  {const a=document.getElementById("linkAsk");if(a)a.remove()}
   document.title="🗺 "+M.name+" · Mappe D&D 5E";requestAnimationFrame(fitView)}
 function openMd(id){$(id).style.display="flex"}
 function closeMd(id){$(id).style.display="none"}
@@ -2644,6 +2654,52 @@ function fogNorm(m){const w=m.grid.w,h=m.grid.h,f=m.fog||{on:false,shown:[]};
   f.shown=Array.from({length:h},(_,y)=>{const r=typeof f.shown[y]==="string"?f.shown[y]:"";return r.slice(0,w).replace(/[^01]/g,"0").padEnd(w,"0")});f.on=!!f.on;if(f.auto)f.auto=true;else delete f.auto;m.fog=f;return m}
 const fogShown=(x,y)=>!M.fog.on||(M.fog.shown[y]&&M.fog.shown[y][x]==="1");
 function fogSet(x,y,v){if(x<0||y<0||x>=M.grid.w||y>=M.grid.h)return false;const r=M.fog.shown[y],ch=v?"1":"0";if(r[x]===ch)return false;M.fog.shown[y]=r.slice(0,x)+ch+r.slice(x+1);return true}
+/* ================= PIANI COLLEGATI =================
+   Scale, scale a pioli e portali (o.link = {m: mappa di arrivo, o: elemento di arrivo, facoltativo}) collegano le mappe tra loro.
+   Doppio clic: si apre il piano di arrivo (TV e telefoni seguono l'editor). Un PG lasciato sulle scale: conferma per lui o per tutto il gruppo,
+   che passa accanto all'arrivo. In alto a sinistra, il menu con tutti i piani collegati tra loro. */
+const LINK_ICONS=["stairs","ladder","magic-portal"];
+const linkable=o=>!!o&&o.type==="poi"&&LINK_ICONS.includes(o.icon);
+function mapPut(m){const all=dbGet("maps",[]),list=Array.isArray(all)?all:[],i=list.findIndex(x=>x&&x.id===m.id);if(i<0)return false;m.updated=new Date().toISOString();list[i]=m;return dbSet("maps",list)}
+/* piani collegati alla mappa aperta (in entrambe le direzioni), nell'ordine in cui si incontrano */
+function floorGroup(){if(!M)return[];const all=mapsAll(),by=new Map(all.map(m=>[m.id,m]));by.set(M.id,M);
+  const nb=id=>{const out=new Set();(by.get(id).objects||[]).forEach(o=>{if(o.link&&by.has(o.link.m))out.add(o.link.m)});
+    all.forEach(m=>{if(m.objects.some(o=>o.link&&o.link.m===id))out.add(m.id)});return out};
+  const seen=[M.id];for(let i=0;i<seen.length;i++)nb(seen[i]).forEach(id=>{if(!seen.includes(id))seen.push(id)});return seen.map(id=>by.get(id))}
+function renderFloors(){const b=$("floorBar");if(!b||PVMODE)return;const g=floorGroup();b.hidden=g.length<2;if(g.length<2)return;
+  $("floorSel").innerHTML=g.map(m=>`<option value="${esc(m.id)}" ${m.id===M.id?"selected":""}>${esc(m.name)}</option>`).join("")}
+function linkPanel(o){if(!linkable(o))return"";const maps=mapsAll().filter(m=>m.id!==M.id),L=o.link||{},dst=L.m&&maps.find(m=>m.id===L.m);
+  return`<label class="f" for="sLinkM">Porta a</label><select id="sLinkM" onchange="setLink(this.value)"><option value="">— nessun collegamento —</option>${maps.map(m=>`<option value="${esc(m.id)}" ${m.id===L.m?"selected":""}>${esc(m.name)}</option>`).join("")}</select>
+   ${dst?`<label class="f" for="sLinkO">Arrivo</label><select id="sLinkO" onchange="setLinkDst(this.value)"><option value="">Al centro della mappa</option>${dst.objects.filter(linkable).map(x=>`<option value="${esc(x.id)}" ${x.id===L.o?"selected":""}>${esc(x.label||OBJ_TYPES[x.type].n)} · casella ${x.x+1}, ${x.y+1}</option>`).join("")}</select>
+   <div class="toolbar"><button class="btn small" onclick="linkBack()" ${L.o?"":"disabled"} title="L'arrivo riporta qui">⇄ Collega anche il ritorno</button><button class="btn small" onclick="followLink()">Vai al piano</button></div>
+   <div class="empty" style="margin-top:4px">Doppio clic sull'elemento per passare al piano collegato.</div>`:L.m?`<div class="empty" style="color:#e0a35a">⚠ La mappa di arrivo non c'è più.</div>`:""}`}
+function setLink(id){const o=selObj();if(!linkable(o))return;snap();if(id)o.link={m:id};else delete o.link;renderObjs();renderSel();saveSoon();renderFloors()}
+function setLinkDst(id){const o=selObj();if(!linkable(o)||!o.link)return;snap();if(id)o.link.o=id;else delete o.link.o;renderSel();saveSoon()}
+function linkBack(){const o=selObj();if(!linkable(o)||!o.link||!o.link.o)return;saveNow();const t=mapsAll().find(m=>m.id===o.link.m),d=t&&t.objects.find(x=>x.id===o.link.o);if(!d)return;
+  d.link={m:M.id,o:o.id};mapPut(t);uiNote(`⇄ Anche «${d.label||"l'arrivo"}» in «${t.name}» riporta qui`);renderFloors()}
+/* caselle libere accanto all'arrivo (non muri, non occupate), dalla più vicina */
+function freeCellsNear(m,c,n,size){const sz=size||1,occ=new Set();m.objects.forEach(o=>{if(o.type!=="token")return;for(let j=0;j<o.size;j++)for(let i=0;i<o.size;i++)occ.add((o.x+i)+","+(o.y+j))});
+  const ok=(x,y)=>{for(let j=0;j<sz;j++)for(let i=0;i<sz;i++){const X=x+i,Y=y+j;if(X<0||Y<0||X>=m.grid.w||Y>=m.grid.h||occ.has(X+","+Y))return false;const p=m.palette[CH.indexOf((m.terrain[Y]||"")[X])];
+    if(!p||isWall(p)||(p.pattern==="none"&&!p.tex))return false}return true};
+  const out=[];for(let r=0;r<Math.max(m.grid.w,m.grid.h)&&out.length<n;r++)for(let y=c.y-r;y<=c.y+r;y++)for(let x=c.x-r;x<=c.x+r;x++){
+    if(Math.max(Math.abs(x-c.x),Math.abs(y-c.y))!==r||!ok(x,y))continue;out.push({x,y});for(let j=0;j<sz;j++)for(let i=0;i<sz;i++)occ.add((x+i)+","+(y+j));if(out.length>=n)break}
+  return out}
+function linkTarget(o){const L=o&&o.link;if(!L)return null;const t=mapsAll().find(m=>m.id===L.m);if(!t)return null;const d=L.o&&t.objects.find(x=>x.id===L.o);
+  return{map:t,at:d?{x:d.x,y:d.y}:{x:Math.floor(t.grid.w/2),y:Math.floor(t.grid.h/2)}}}
+function viewOn(c){const r=$("vp").getBoundingClientRect();VIEW.x=r.width/2-(c.x+.5)*C*VIEW.z;VIEW.y=r.height/2-(c.y+.5)*C*VIEW.z;applyView()}
+function followLink(o){o=o||selObj();const T=linkTarget(o);if(!T){toast("⚠ La mappa di arrivo non c'è più");return}saveNow();openMap(T.map);setTimeout(()=>viewOn(T.at),60)}
+/* trasferisce i token sull'altro piano, accanto all'arrivo */
+function moveToFloor(ids,via){const T=linkTarget(via);if(!T)return;const toks=ids.map(id=>M.objects.find(o=>o.id===id)).filter(Boolean);if(!toks.length)return;
+  snap();const t=T.map;toks.forEach(o=>{const c=freeCellsNear(t,T.at,1,o.size)[0]||T.at;M.objects=M.objects.filter(x=>x!==o);t.objects.push(Object.assign({},o,{x:c.x,y:c.y}))});
+  if(SEL&&ids.includes(SEL))SEL=null;saveNow();mapPut(t);const first=toks[0].id;openMap(mapsAll().find(m=>m.id===t.id));SEL=first;renderObjs();renderSel();fogAutoAll();
+  setTimeout(()=>viewOn(T.at),60);uiNote(`${toks.length===1?"🪜 "+(toks[0].label||"Il PG")+" è passato":"🪜 Il gruppo è passato"} a «${t.name}»`)}
+/* un PG lasciato su un elemento collegato: conferma che non blocca (se la si ignora, resta lì) */
+function linkAsk(o){const via=M.objects.find(x=>linkable(x)&&x.link&&o.x<x.x+x.size&&o.x+o.size>x.x&&o.y<x.y+x.size&&o.y+o.size>x.y);if(!via)return;const T=linkTarget(via);if(!T)return;
+  const old=document.getElementById("linkAsk");if(old)old.remove();const pcs=M.objects.filter(isPcTok);
+  const d=document.createElement("div");d.id="linkAsk";d.className="ui-undo";d.setAttribute("role","status");uiPlace(d);
+  d.innerHTML=`<span>${esc(via.label||"Scale")} → «${esc(T.map.name)}»</span><button type="button" class="btn small gold" data-k="one">Porta ${esc(o.label||"il PG")}</button>${pcs.length>1?'<button type="button" class="btn small" data-k="all">Porta tutto il gruppo</button>':""}<button type="button" class="btn small" data-k="no">Resta qui</button>`;
+  document.body.appendChild(d);const done=()=>{clearTimeout(d._t);d.remove()};d._t=setTimeout(done,15000);
+  d.querySelectorAll("button").forEach(b=>b.onclick=()=>{done();if(b.dataset.k==="one")moveToFloor([o.id],via);else if(b.dataset.k==="all")moveToFloor(pcs.map(x=>x.id),via)})}
 /* ================= EFFETTI ANIMATI E ATMOSFERA =================
    Solo nella vista giocatori (TV e telefoni, sui telefoni con meno particelle); nell'editor un'indicazione ferma.
    Aree: l'animazione dipende dal colore (Fuoco, Freddo, Acido o veleno, Fulmine o luce, Necrotico o psichico); a.anim=false la spegne.
@@ -2928,7 +2984,7 @@ function pvTouch(){document.body.classList.add("pv-lan");const vp=$("vp"),P=new 
   vp.addEventListener("contextmenu",e=>e.preventDefault());
   vp.addEventListener("dblclick",e=>{if(!M||MODE==="area"||e.target.closest(".cbar,.zoombar,.ftools"))return;
     /* sulle porte il doppio clic apre o chiude (gestito alla pressione), niente segnale */
-    if(!PVMODE&&document.elementsFromPoint(e.clientX,e.clientY).some(x=>x.closest&&x.closest(".obj.t-door")))return;
+    if(!PVMODE&&document.elementsFromPoint(e.clientX,e.clientY).some(x=>x.closest&&x.closest(".obj.t-door,.obj.linked")))return;
     const c=cellOf(e);pingAt(c.fx,c.fy)});
   vp.addEventListener("dragover",e=>{e.preventDefault();e.dataTransfer.dropEffect="copy"});
   vp.addEventListener("drop",e=>{e.preventDefault();const raw=e.dataTransfer.getData("text/plain")||"";
