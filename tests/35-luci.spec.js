@@ -68,6 +68,10 @@ test("scurovisione e giocatori: il buio diventa grigio, la penombra luce; al bui
   const names = () => pv.evaluate(() => [...document.querySelectorAll("#objs .obj")].map(e => e.textContent.trim()));
   expect(await names()).toEqual(expect.arrayContaining(["Thoradin", "Ratto", "Torcia"]));
   expect(await names()).not.toContain("Orco");
+  /* e ai telefoni non parte nemmeno: il tavolo filtra prima dell'invio */
+  const tel = () => page.evaluate(() => tavMapFor(JSON.parse(JSON.stringify(M)), { pc: {}, npc: {}, hb: {}, dv: {} }).objects.map(o => o.alias || o.label));
+  expect(await tel()).not.toContain("Orco");
+  expect(await tel()).toEqual(expect.arrayContaining(["Thoradin", "Ratto"]));
   /* l'orco accende una torcia: ora si vede */
   await page.evaluate(id => { M.objects.find(o => o.id === id).light = { b: 20, d: 20 }; renderObjs(); saveNow() }, ids.orc);
   await expect.poll(names).toContain("Orco");

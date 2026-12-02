@@ -36,7 +36,10 @@ function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Objec
   const seen=o=>{const s=Math.max(1,Math.min(4,o.size|0||1));for(let j=0;j<s;j++)for(let i=0;i<s;i++)if(shown(o.x+i,o.y+j))return true;return false};
   const name=o=>{if(o.alias)return o.alias;const r=o.ref||{};return(r.t==="pc"?N.pc[r.id]:r.t==="npc"?N.npc[r.id]:r.t==="hb"?N.hb[r.id]:"")||o.label||""};
   const lbl=o=>{const n=name(o);if(!n)return"";if(o.type!=="token")return n;if(pl.names==="none")return"";if(pl.names==="pc")return o.ref&&o.ref.t==="pc"?n:"";return n};
-  const objects=(Array.isArray(m.objects)?m.objects:[]).filter(o=>o&&o.type!=="note"&&vis(o)==="all"&&seen(o)).map(o=>{const l=lbl(o),r={id:o.id,type:o.type,x:o.x,y:o.y,size:o.size,icon:o.icon,label:l};
+  /* luci: mostri e oggetti al buio non partono (i PG e chi ha scurovisione sì) */
+  const dvOf=o=>o.type!=="token"?0:o.ref&&o.ref.t==="pc"?(N.dv&&N.dv[o.ref.id])||0:+o.dv||0,lg=luciGriglia(m,dvOf);
+  const lit=o=>luciVisibile(m,lg,o,o.type==="token"&&((o.ref&&o.ref.t==="pc")||dvOf(o)>0));
+  const objects=(Array.isArray(m.objects)?m.objects:[]).filter(o=>o&&o.type!=="note"&&vis(o)==="all"&&seen(o)&&lit(o)).map(o=>{const l=lbl(o),r={id:o.id,type:o.type,x:o.x,y:o.y,size:o.size,icon:o.icon,label:l};
     if(l)r.alias=l;if(o.img)r.img=o.img;if(o.trk)r.trk=o.trk;if(o.own)r.own=o.own;if(o.ref&&o.ref.t==="pc"&&o.ref.id)r.ref={t:"pc",id:o.ref.id};
     /* stato della porta (come doorState delle Mappe): la «porta chiusa a chiave» della tavolozza parte chiusa a chiave */
     /* luci e scurovisione: il telefono calcola da sé cosa è illuminato */
