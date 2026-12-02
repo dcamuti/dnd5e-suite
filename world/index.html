@@ -1444,6 +1444,8 @@ function tavMsg(d){if(!d||typeof d!=="object"||!TAV.lead)return;
   if(d.t==="map"&&d.map&&d.map.id){TAV.live[d.map.id]=d.map;const c=tavCfg();if(c.tv!==d.map.id){c.tv=d.map.id;dbSet("tavolo",c)}if(TAV.on)tavSoon();return}
   if(!TAV.on)return;
   if(d.t==="mv"){const m=TAV.live[d.id],o=m&&(m.objects||[]).find(x=>x.id===d.o);if(o){o.x=d.x;o.y=d.y}const s=TAV.objs[d.id];if(s&&s.has(d.o))tavFwd(d.id,{t:"mv",id:d.id,o:d.o,x:d.x,y:d.y})}
+  /* percorso del movimento misurato: solo verso chi vede quel token */
+  if(d.t==="mvp"){const s=TAV.objs[d.id];if(s&&s.has(d.o))tavFwd(d.id,{t:"mvp",id:d.id,o:d.o,p:d.p&&d.p.a?{a:d.p.a,b:d.p.b,tot:d.p.tot,spd:d.p.spd}:null})}
   else if(d.t==="fog"&&Array.isArray(d.shown)){const m=TAV.live[d.id];if(m&&m.fog)m.fog.shown=d.shown;tavFwd(d.id,{t:"fog",id:d.id,shown:d.shown})}
   else if(d.t==="ar"&&Array.isArray(d.areas)){const m=TAV.live[d.id],shown=m?tavShownFn(m):()=>true;
     tavFwd(d.id,{t:"ar",id:d.id,areas:d.areas.filter(a=>a&&a.vis!=="dm"&&shown(Math.floor(a.x),Math.floor(a.y))).map(a=>{const c=Object.assign({},a);delete c.fx;return c})})}
