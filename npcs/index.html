@@ -374,6 +374,16 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
 /* campi dei moduli (pannelli, colonne laterali, finestre): tutti alti 40; le caselle nelle tabelle e nella scheda restano come sono */
 :is(.panel,.side,.fld,.ui-ov) :is(select,input[type=text],input[type=number],input[type=search],input[type=date],input:not([type])):not(.ps-in){height:var(--ctl); box-sizing:border-box}
 /* <<< COMUNE: stile */
+/* dossier in modifica */
+.dossier :is(.ed-in,.ed-ta){font:inherit !important; font-size:inherit !important; letter-spacing:inherit !important; text-transform:none !important; color:#2a1d10 !important; background:rgba(255,253,246,.7) !important;
+  border:1px solid #c9b88f !important; border-radius:5px !important; padding:1px 6px !important; min-height:0 !important; height:auto !important; box-shadow:none !important; box-sizing:border-box}
+.dossier select.ed-in{padding-right:22px !important; width:auto}
+.ed-in{width:min(100%,22em); vertical-align:baseline}
+.nname .ed-in{font:inherit; width:100%}
+.ed-ta{display:block; width:100%; min-height:3.2em; margin:4px 0; resize:vertical; line-height:1.4}
+.dossier :is(.ed-in,.ed-ta):focus{outline:2px solid rgba(139,46,46,.35); background:#fffdf6 !important}
+.ed-row{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.ed-note{font-size:.8rem; color:#7a6646; margin-bottom:8px; font-style:italic}
 </style>
 </head>
 <body>
@@ -451,8 +461,9 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
       <div class="dossier" id="dossier"></div>
       <div class="toolbar">
         <button class="btn gold" onclick="saveNpc()">💾 Salva NPC</button>
+        <button class="btn" id="npcEditBtn" onclick="npcEdit(!NPC_EDIT)" aria-pressed="false" title="Riscrivi a mano le sezioni del dossier">✏ Modifica</button>
         <button class="btn" onclick="npcToDiary()" title="Aggiunge l'NPC ai «PNG incontrati» del Diario di Campagna">📖 Al diario</button>
-        <button class="btn" onclick="genNpc()">🎲 Rigenera tutto</button>
+        <button class="btn" onclick="rerollAll()" title="Rigenera le sezioni non modificate a mano">🎲 Rigenera tutto</button>
         <span class="sep"></span>
         <button class="btn" onclick="exportNpc()">⬇ Esporta JSON</button>
         <button class="btn" onclick="exportMonster()" title="Genera un file da importare nel Bestiario Homebrew del generatore incontri">🐉 Esporta per il bestiario</button>
@@ -684,6 +695,12 @@ async function diaryEnd(){const q=DIARY_Q||[];DIARY_Q=null;let D=diaryLoad();con
   if(res.added||res.updated)diarySave(D);return res}
 function toDiary(kind,item,src){if(DIARY_Q){DIARY_Q.push([kind,item,src]);return"queued"}
   diaryBegin();toDiary(kind,item,src);return diaryEnd().then(r=>r.added?"added":r.updated?"updated":"skipped")}
+/* dopo una modifica: aggiorna in silenzio solo le voci del Diario già legate a quell'elemento (stessa origine);
+   atteggiamento e note scritte nel Diario restano. Restituisce quante voci ha aggiornato. */
+function diaryRefresh(list){const D=diaryLoad();let n=0;
+  (list||[]).forEach(([k,it,s])=>{if(!s||!s.t||!s.id||!Array.isArray(D[k]))return;if(!D[k].some(x=>x&&x.src&&x.src.t===s.t&&x.src.id===s.id))return;
+    if(diaryApply(D,k,it,s,true)==="updated")n++});
+  if(n)diarySave(D);return n}
 /* <<< COMUNE: motore */
 /* ==== FINE MOTORE SUITE ==== */
 /* conserva la posizione di scorrimento durante i re-render */
@@ -1081,7 +1098,7 @@ function openGroupNpc(i){if(!GROUP||!GROUP.list[i])return;N=GROUP.list[i];render
 function npcDiaryItem(n){
   const att={"amichevole":"Amichevole","servizievole":"Amichevole","ostile":"Ostile","diffidente":"Diffidente","impaurit":"Diffidente","neutrale":"Neutrale","curios":"Neutrale"};
   const a=Object.keys(att).find(k=>(n.atteggiamento||"").toLowerCase().includes(k));
-  const note=[`${n.race||""}${n.occ?", "+n.occ:""}`,n.vuole&&"Vuole: "+n.vuole,n.teme&&"Teme: "+n.teme,n.fazione&&"Fazione: "+npcFaction(n).nome+" ("+n.fazione.ruolo+")",
+  const note=[`${n.race||""}${n.occ?", "+n.occ:""}`,n.vuole&&"Vuole: "+n.vuole,n.teme&&"Teme: "+n.teme,n.fazione&&n.fazione.nome&&"Fazione: "+npcFaction(n).nome+" ("+n.fazione.ruolo+")",
     n.gancio&&"Gancio: "+n.gancio,n.segreto&&"Segreto: "+n.segreto].filter(Boolean).join(" · ");
   return{name:(n.name||"").trim(),where:n.where||"",att:a?att[a]:"Neutrale",note}}
 async function groupToDiary(){if(!GROUP)return;
@@ -1093,8 +1110,22 @@ async function groupToDiary(){if(!GROUP)return;
 function groupSave(){if(!GROUP)return;const r=roster();GROUP.list.forEach(n=>{if(!r.some(x=>x.id===n.id))r.push(n)});dbSet("npcs",r);uiNote(`💾 ${GROUP.list.length} NPC salvati.`)}
 
 function showNpc(i){if(!QL[i])return;N=QL[i];$("quickList").innerHTML="";render()}
-function reroll(f){
+/* MODIFICA A MANO: con «Modifica» il dossier diventa un modulo, con i campi dentro le stesse frasi.
+   N.ed ricorda le sezioni riscritte: il 🎲 di una sezione riscritta chiede conferma; «Rigenera tutto» le lascia com'erano. */
+const NPC_SEC={nome:["name"],sub:["race","sex","age","align","occ","where"],aspetto:["aspetto"],tratto:["tratto","voce"],vts:["vuole","teme","serve"],contra:["contra","modo"],
+  faz:["fazione"],motiv:["ideale","legame","difetto"],segreto:["segreto"],gancio:["gancio"],att:["atteggiamento"],sb:["sb"],note:["note"]};
+let NPC_EDIT=false;
+function npcEdit(v){NPC_EDIT=!!v;const b=$("npcEditBtn");if(b){b.textContent=NPC_EDIT?"✓ Fatto":"✏ Modifica";b.classList.toggle("on",NPC_EDIT);b.setAttribute("aria-pressed",NPC_EDIT)}render()}
+/* un campo modificato: path «aspetto.0», «fazione.nome»… */
+function npcSet(sec,path,v){if(!N)return;const ks=path.split(".");let o=N;for(let i=0;i<ks.length-1;i++){if(o[ks[i]]==null||typeof o[ks[i]]!=="object")o[ks[i]]={};o=o[ks[i]]}
+  o[ks[ks.length-1]]=String(v).slice(0,2000);N.ed=N.ed||{};N.ed[sec]=true;if(sec==="sb")renderSb()}
+async function rerollAll(){if(!N)return;const old=N,ed=old.ed||{},keep={};
+  Object.keys(ed).forEach(sec=>(NPC_SEC[sec]||[]).forEach(f=>{if(f in old)keep[f]=JSON.parse(JSON.stringify(old[f]))}));
+  N=newNpc();Object.assign(N,keep);if(Object.keys(ed).length){N.ed=Object.assign({},ed);N.id=old.id}else if(old.id)N.id=old.id;render()}
+async function reroll(f){
   if(!N)return;
+  if(N.ed&&N.ed[f]&&!await uiConfirm("Hai riscritto questa sezione a mano: rigenerarla comunque?",{title:"🎲 Rigenera la sezione",yes:"Rigenera",no:"Lascia com'è"}))return;
+  if(N.ed)delete N.ed[f];
   const m={tratto:()=>{N.tratto=R(P_TRATTI);N.voce=R(P_VOCE)},motiv:()=>{N.ideale=R(P_IDEALI);N.legame=R(P_LEGAMI);N.difetto=R(P_DIFETTI)},segreto:()=>N.segreto=R(P_SEGRETI),gancio:()=>N.gancio=R(P_GANCI),att:()=>N.atteggiamento=R(P_ATTEGG),
     nome:()=>{const race=NRACES.find(r=>r[0]===N.raceEn)||NRACES[0];N.name=npcName(race[2],N.sex)},
     vts:()=>{const t=N.tags||npcTags(N.cat,N.occ);N.vuole=gPick(G_NPC.vuole,t);N.teme=gPick(G_NPC.teme,t);N.serve=gPick(G_NPC.serve,t)},
@@ -1106,6 +1137,7 @@ function reroll(f){
 function render(){
   if(!N)return;
   ks();
+  if(NPC_EDIT)return renderEdit();
   const F=npcFaction(N);
   $("npcWrap").style.display="grid";
   const d=$("dossier");
@@ -1117,14 +1149,37 @@ function render(){
    <div class="sec"><h4>Personalità e voce ${rr("tratto")}</h4><p>Questo personaggio ${esc(N.tratto)}. Voce: ${esc(N.voce)}.</p></div>
    ${N.vuole?`<div class="sec"><h4>Desideri, paure, bisogni ${rr("vts")}</h4><p><b>Vuole:</b> ${esc(N.vuole)}.<br><b>Teme:</b> ${esc(N.teme)}.<br><b>Bisogno:</b> ${esc(N.serve)}.</p></div>`:""}
    ${N.contra?`<div class="sec"><h4>Contraddizione e modi ${rr("contra")}</h4><p>È ${esc(N.contra)}. ${esc(cap(N.modo||""))}.</p></div>`:""}
-   ${N.vuole?`<div class="sec"><h4>Fazione ${rr("faz")}</h4><p>${F?`<b>${esc(F.nome)}</b>${F.scopo?" — vuole "+esc(F.scopo):""}. Ruolo: ${esc(F.ruolo)}.${F.live?" <i>(dal tool Mondo)</i>":F.missing?" <i>(non più presente nel Mondo)</i>":""}`:"Nessuna affiliazione nota."}</p></div>`:""}
+   ${N.vuole?`<div class="sec"><h4>Fazione ${rr("faz")}</h4><p>${F&&F.nome?`<b>${esc(F.nome)}</b>${F.scopo?" — vuole "+esc(F.scopo):""}. Ruolo: ${esc(F.ruolo)}.${F.live?" <i>(dal tool Mondo)</i>":F.missing?" <i>(non più presente nel Mondo)</i>":""}`:"Nessuna affiliazione nota."}</p></div>`:""}
    <div class="sec"><h4>Ideale, legame, difetto ${rr("motiv")}</h4><p><b>Ideale.</b> ${esc(N.ideale)}<br><b>Legame.</b> ${esc(cap(N.legame))}.<br><b>Difetto.</b> ${esc(cap(N.difetto))}.</p></div>
    <div class="sec secret"><h4>Segreto (solo per il DM) ${rr("segreto")}</h4><p>${esc(cap(N.segreto))}.</p></div>
    <div class="sec"><h4>Gancio di trama ${rr("gancio")}</h4><p>${esc(cap(N.gancio))}.</p></div>
    <div class="sec"><h4>Atteggiamento verso il party ${rr("att")}</h4><p>${esc(N.atteggiamento)}</p></div>
+   ${N.note?`<div class="sec"><h4>Note del master</h4><p>${esc(N.note).replace(/\n/g,"<br>")}</p></div>`:""}
    ${N.seed?`<div style="font-size:.7rem;color:#8a744c;margin-top:8px;text-align:right">seme ${N.seed}</div>`:""}`;
   renderSb();
 }
+/* il dossier come modulo: stesse sezioni, i pezzi generati diventano campi */
+function renderEdit(){const d=$("dossier"),F=N.fazione||null,live=!!(F&&(F.world||F.fzId));
+  const inp=(sec,path,val,ph,w)=>`<input type="text" class="ed-in" value="${esc(val??"")}" placeholder="${esc(ph||"")}" aria-label="${esc(ph||path)}" style="${w?"width:"+w:""}" oninput="npcSet('${sec}','${path}',this.value)">`;
+  const ta=(sec,path,val,ph)=>`<textarea class="ed-ta" placeholder="${esc(ph||"")}" aria-label="${esc(ph||path)}" oninput="npcSet('${sec}','${path}',this.value)">${esc(val??"")}</textarea>`;
+  const sel=(sec,path,val,opts)=>`<select class="ed-in" aria-label="${esc(path)}" onchange="npcSet('${sec}','${path}',this.value)">${opts.map(([v,l])=>`<option value="${esc(v)}" ${v===val?"selected":""}>${esc(l)}</option>`).join("")}</select>`;
+  const a=Array.isArray(N.aspetto)?N.aspetto:["",""];
+  d.innerHTML=`<div class="ed-note">Modifica: scrivi direttamente nei campi; «✓ Fatto» torna alla lettura, «💾 Salva NPC» lo salva.</div>
+   <div class="nname">${inp("nome","name",N.name,"Nome","100%")}</div>
+   <div class="nsub ed-row">${inp("sub","race",N.race,"Razza","12em")} ${sel("sub","sex",N.sex,[["m","♂ maschio"],["f","♀ femmina"]])} ${inp("sub","age",N.age,"Età","7em")} ${inp("sub","align",N.align,"Allineamento","10em")} ${inp("sub","occ",N.occ,"Mestiere","11em")} ${inp("sub","where",N.where,"Dove si trova","12em")}</div>
+   <div class="sec"><h4>Aspetto</h4><p>Ha ${inp("aspetto","aspetto.0",a[0],"un tratto")} e ${inp("aspetto","aspetto.1",a[1],"un altro tratto")}.</p></div>
+   <div class="sec"><h4>Personalità e voce</h4><p>Questo personaggio ${inp("tratto","tratto",N.tratto,"tratto di personalità")}. Voce: ${inp("tratto","voce",N.voce,"voce")}.</p></div>
+   <div class="sec"><h4>Desideri, paure, bisogni</h4><p><b>Vuole:</b> ${inp("vts","vuole",N.vuole)}<br><b>Teme:</b> ${inp("vts","teme",N.teme)}<br><b>Bisogno:</b> ${inp("vts","serve",N.serve)}</p></div>
+   <div class="sec"><h4>Contraddizione e modi</h4><p>È ${inp("contra","contra",N.contra,"contraddizione")}. ${inp("contra","modo",N.modo,"modi di fare")}</p></div>
+   <div class="sec"><h4>Fazione</h4>${live?`<p><b>${esc(npcFaction(N).nome)}</b> <i>(dal tool Mondo: il nome e lo scopo si cambiano lì)</i>. Ruolo: ${inp("faz","fazione.ruolo",F.ruolo,"ruolo")}</p>`
+     :`<p>${inp("faz","fazione.nome",F&&F.nome,"nome della fazione (vuoto = nessuna)")} — vuole ${inp("faz","fazione.scopo",F&&F.scopo,"scopo")}. Ruolo: ${inp("faz","fazione.ruolo",F&&F.ruolo,"ruolo")}</p>`}</div>
+   <div class="sec"><h4>Ideale, legame, difetto</h4>${ta("motiv","ideale",N.ideale,"Ideale")}${ta("motiv","legame",N.legame,"Legame")}${ta("motiv","difetto",N.difetto,"Difetto")}</div>
+   <div class="sec secret"><h4>Segreto (solo per il DM)</h4>${ta("segreto","segreto",N.segreto,"Segreto")}</div>
+   <div class="sec"><h4>Gancio di trama</h4>${ta("gancio","gancio",N.gancio,"Gancio")}</div>
+   <div class="sec"><h4>Atteggiamento verso il party</h4>${ta("att","atteggiamento",N.atteggiamento,"Atteggiamento")}</div>
+   <div class="sec"><h4>Profilo di combattimento</h4><p>${sel("sb","sb",N.sb,Object.keys(SB).map(k=>[k,SB[k].it+" (GS "+SB[k].cr+")"]))}</p></div>
+   <div class="sec"><h4>Note del master</h4>${ta("note","note",N.note,"Quello che vuoi ricordare su questo personaggio")}</div>`;
+  renderSb()}
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 function renderSb(){
@@ -1157,7 +1212,8 @@ function saveNpc(){
   const i=r.findIndex(x=>x.id===N.id);
   if(!N.id)N.id=newId("npc");
   if(i>=0)r[i]=N;else r.push(N);
-  dbSet("npcs",r);uiNote("💾 NPC salvato: "+N.name);
+  dbSet("npcs",r);const nd=diaryRefresh([["npcs",npcDiaryItem(N),{t:"npc",id:N.id}]]);
+  uiNote("💾 NPC salvato: "+N.name+(nd?" · aggiornato anche nel Diario":""));
 }
 function openSaved(){
   const r=roster();

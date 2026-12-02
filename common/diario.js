@@ -26,3 +26,9 @@ async function diaryEnd(){const q=DIARY_Q||[];DIARY_Q=null;let D=diaryLoad();con
   if(res.added||res.updated)diarySave(D);return res}
 function toDiary(kind,item,src){if(DIARY_Q){DIARY_Q.push([kind,item,src]);return"queued"}
   diaryBegin();toDiary(kind,item,src);return diaryEnd().then(r=>r.added?"added":r.updated?"updated":"skipped")}
+/* dopo una modifica: aggiorna in silenzio solo le voci del Diario già legate a quell'elemento (stessa origine);
+   atteggiamento e note scritte nel Diario restano. Restituisce quante voci ha aggiornato. */
+function diaryRefresh(list){const D=diaryLoad();let n=0;
+  (list||[]).forEach(([k,it,s])=>{if(!s||!s.t||!s.id||!Array.isArray(D[k]))return;if(!D[k].some(x=>x&&x.src&&x.src.t===s.t&&x.src.id===s.id))return;
+    if(diaryApply(D,k,it,s,true)==="updated")n++});
+  if(n)diarySave(D);return n}

@@ -17,6 +17,17 @@ Ogni tool è un singolo `index.html` autonomo. I tool condividono i dati tramite
 
 Questo repository unifica i precedenti repo `dnd5e-tool-*`, di cui conserva la storia.
 
+## Contenuti generati modificabili
+
+NPC, Mondo (insediamenti, locande, rovine, viaggi, eventi), incontri salvati ed enigmi si possono ritoccare dopo averli generati, con **✏ Modifica** e **✓ Fatto** per tornare alla lettura.
+
+- **NPC**: ogni sezione del dossier diventa un campo dentro la sua frase; c'è uno spazio *Note del master*. Il 🎲 su una sezione ritoccata chiede conferma; **Rigenera tutto** conserva le sezioni ritoccate.
+- **Mondo**: nome e paragrafi si riscrivono sul posto, più le *Note del master*; rigenerare un risultato ritoccato chiede conferma. Salvare un elemento già salvato lo aggiorna invece di duplicarlo.
+- **Incontri**: nome e note dell'incontro; uno riaperto dall'Archivio si aggiorna con «Salva».
+- **Enigmi**: il testo si riscrive direttamente sulla pergamena (titolo, testo per i giocatori, soluzione e indizi); quanto scritto viene ripulito da script e attributi attivi prima di essere salvato.
+
+Salvando, la voce collegata nel Diario si aggiorna; le note scritte nel Diario restano.
+
 ## Cornice e aspetto
 
 Tutte le pagine hanno la stessa cornice, in stile «cuoio e oro» con la pergamena per i contenuti (schede, dossier, handout):
@@ -203,6 +214,7 @@ npm run build                       # copia common/ nei 7 tool dopo una modifica
 | `tests/37-piani` | collegamento di scale e portali tra mappe, ritorno, menu dei piani, doppio clic per passare, PG trasferiti con conferma accanto all'arrivo |
 | `tests/38-tavolo-interattivo` | richieste dai telefoni: applicate sulla scheda e sul tracker, registro con Annulla, controlli (ruolo, elenco chiuso, valori), tiri al master e alla TV, iniziativa; dal telefono: richieste dalla scheda, tiri visibili, iniziativa su richiesta |
 | `tests/39-sessione-tiri` | tiri del master sulla TV con l'interruttore degli Incontri; sessione dal Diario: annotazioni da altre pagine, riepilogo da rivedere, salvataggio nella voce, nulla annotato fuori sessione |
+| `tests/40-modifica` | modifica di NPC (conferma sul 🎲, «Rigenera tutto», aggiornamento del Diario, niente codice nei campi), Mondo (aggiorna senza duplicare, note del master), incontri riaperti (nome, note, aggiornamento) ed enigmi (testo ripulito, salvataggio che aggiorna) |
 
 Ogni test fallisce anche se la pagina genera un errore JavaScript o apre una finestra nativa del browser.
 

@@ -447,6 +447,9 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
 /* campi dei moduli (pannelli, colonne laterali, finestre): tutti alti 40; le caselle nelle tabelle e nella scheda restano come sono */
 :is(.panel,.side,.fld,.ui-ov) :is(select,input[type=text],input[type=number],input[type=search],input[type=date],input:not([type])):not(.ps-in){height:var(--ctl); box-sizing:border-box}
 /* <<< COMUNE: stile */
+.enc-meta-ed{display:grid; gap:8px; margin-bottom:10px}
+.enc-meta-ed textarea{width:100%; box-sizing:border-box; resize:vertical}
+.enc-note{margin:0 0 10px; color:var(--muted); font-style:italic}
 </style>
 </head>
 <body>
@@ -532,7 +535,8 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
       <button class="btn gold" id="genBtn" onclick="genEnc()">🎲 Genera incontro</button>
     </div>
     <div class="panel" id="encPanel" style="display:none">
-      <h2>☠ Incontro generato</h2>
+      <h2 id="encHead">☠ Incontro generato</h2>
+      <div id="encMeta"></div>
       <div id="encRows"></div>
       <div style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;align-items:center">
         <span id="encXp" style="font-size:.95rem"></span>
@@ -547,6 +551,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
         <button class="btn" onclick="printEnc()">🖨 Stampa statblock</button>
         <span class="sep"></span>
         <button class="btn" onclick="saveEnc()">💾 Salva incontro</button>
+        <button class="btn" id="encEditBtn" onclick="encEdit(!ENC_EDIT)" aria-pressed="false" title="Nome e note dell'incontro">✏ Modifica</button>
         <button class="btn" onclick="exportEnc()">⬇ Esporta JSON</button>
         <button class="btn" onclick="shareEnc()" title="Copia un link che contiene l'incontro: chi lo apre se lo ritrova caricato">🔗 Link</button>
         <span class="sep"></span>
@@ -1092,6 +1097,12 @@ async function diaryEnd(){const q=DIARY_Q||[];DIARY_Q=null;let D=diaryLoad();con
   if(res.added||res.updated)diarySave(D);return res}
 function toDiary(kind,item,src){if(DIARY_Q){DIARY_Q.push([kind,item,src]);return"queued"}
   diaryBegin();toDiary(kind,item,src);return diaryEnd().then(r=>r.added?"added":r.updated?"updated":"skipped")}
+/* dopo una modifica: aggiorna in silenzio solo le voci del Diario già legate a quell'elemento (stessa origine);
+   atteggiamento e note scritte nel Diario restano. Restituisce quante voci ha aggiornato. */
+function diaryRefresh(list){const D=diaryLoad();let n=0;
+  (list||[]).forEach(([k,it,s])=>{if(!s||!s.t||!s.id||!Array.isArray(D[k]))return;if(!D[k].some(x=>x&&x.src&&x.src.t===s.t&&x.src.id===s.id))return;
+    if(diaryApply(D,k,it,s,true)==="updated")n++});
+  if(n)diarySave(D);return n}
 /* <<< COMUNE: motore */
 /* ==== FINE MOTORE SUITE ==== */
 /* conserva la posizione di scorrimento durante i re-render */
@@ -1971,6 +1982,8 @@ function gPool(){
 function genEnc(quiet){const warn=quiet?()=>{}:uiAlert;
   const mode=$("gMode").value;let cand=gPool();
   if(!cand.length){warn("Nessun mostro corrisponde ai filtri.");return false}
+  /* un incontro nuovo non è più quello aperto dall'Archivio */
+  ENC_META=null;if(ENC_EDIT)encEdit(false);else renderEncMeta();
   ENC=[];
   if(mode==="n"){
     const n=parseInt($("gCount").value,10);
@@ -2050,17 +2063,28 @@ function renderEnc(){
 }
 /* salvataggio incontri */
 function encSaved(){return dbGet("encSaved",[])}
+/* incontro aperto dall'Archivio (o appena salvato): nome e note si modificano, «Salva» lo aggiorna invece di crearne un altro */
+let ENC_META=null,ENC_EDIT=false;
+function encEdit(v){ENC_EDIT=!!v;if(ENC_EDIT&&!ENC_META)ENC_META={id:null,name:"",note:""};const b=$("encEditBtn");if(b){b.textContent=ENC_EDIT?"✓ Fatto":"✏ Modifica";b.classList.toggle("on",ENC_EDIT);b.setAttribute("aria-pressed",ENC_EDIT)}renderEncMeta()}
+function renderEncMeta(){const h=$("encHead"),m=$("encMeta");if(!h||!m)return;const E=ENC_META;
+  h.textContent=E&&E.name?"☠ "+E.name:"☠ Incontro generato";
+  if(ENC_EDIT)m.innerHTML=`<div class="enc-meta-ed"><label class="fld"><span>Nome</span><input type="text" id="encName" value="${esc(E.name||"")}" maxlength="80" oninput="ENC_META.name=this.value;$('encHead').textContent=this.value?'☠ '+this.value:'☠ Incontro generato'"></label>
+    <label class="fld"><span>Note del master</span><textarea id="encNote" rows="3" oninput="ENC_META.note=this.value.slice(0,2000)" placeholder="Dove, perché, tattiche, come può finire…">${esc(E.note||"")}</textarea></label></div>`;
+  else m.innerHTML=E&&E.note?`<p class="enc-note">${esc(E.note).replace(/\n/g,"<br>")}</p>`:""}
 async function saveEnc(){
   if(!ENC.length)return;
-  const name=await uiPrompt("","Incontro "+new Date().toLocaleDateString("it-IT"),{title:"💾 Salva incontro",label:"Nome dell'incontro",yes:"Salva"});
+  const r=encSaved(),i=ENC_META&&ENC_META.id?r.findIndex(x=>x.id===ENC_META.id):-1,comp=ENC.map(x=>({n:MONSTERS[x.i].n,q:x.q,v:x.v}));
+  if(i>=0){const E=ENC_META;r[i]=Object.assign({},r[i],{name:(E.name||"").trim()||r[i].name,note:E.note||"",enc:comp});if(!r[i].note)delete r[i].note;dbSet("encSaved",r);
+    ENC_META.name=r[i].name;renderEncMeta();uiNote("💾 Incontro aggiornato: "+r[i].name,3400);return}
+  const name=(ENC_META&&ENC_META.name||"").trim()||await uiPrompt("","Incontro "+new Date().toLocaleDateString("it-IT"),{title:"💾 Salva incontro",label:"Nome dell'incontro",yes:"Salva"});
   if(!name)return;
-  const r=encSaved();r.push({id:newId("enc"),name,enc:ENC.map(x=>({n:MONSTERS[x.i].n,q:x.q,v:x.v}))});
-  dbSet("encSaved",r);uiNote("💾 Salvato.",3400);
+  const e={id:newId("enc"),name,enc:comp};if(ENC_META&&ENC_META.note)e.note=ENC_META.note;r.push(e);
+  dbSet("encSaved",r);ENC_META={id:e.id,name,note:e.note||""};renderEncMeta();uiNote("💾 Salvato.",3400);
 }
 function openEncSaved(){
   const r=encSaved();
-  $("encSavedList").innerHTML=r.length?r.map(e=>`<div class="enc-row"><span class="en">${e.name}</span>
-   <span class="em">${e.enc.map(x=>x.q+"× "+x.n).join(", ")}</span>
+  $("encSavedList").innerHTML=r.length?r.map(e=>`<div class="enc-row"><span class="en">${esc(e.name)}</span>
+   <span class="em">${e.enc.map(x=>x.q+"× "+x.n).join(", ")}${e.note?` · <i>${esc(e.note.slice(0,80))}${e.note.length>80?"…":""}</i>`:""}</span>
    <span style="margin-left:auto"><button class="btn small" onclick='loadEnc("${e.id}")'>🔍 Apri</button>
    <button class="btn small" onclick='delEnc("${e.id}")'>🗑</button></span></div>`).join("")
    :'<p style="color:var(--muted)">Nessun incontro salvato.</p>';
@@ -2070,7 +2094,8 @@ function closeEncSaved(){$("encModal").style.display="none"}
 function loadEnc(id){
   const e=encSaved().find(x=>x.id===id);if(!e)return;
   ENC=e.enc.map(x=>({i:MONSTERS.findIndex(m=>m.n===x.n),q:x.q,v:x.v})).filter(x=>x.i>=0);
-  closeEncSaved();showTab("gen");renderEnc();
+  ENC_META={id:e.id,name:e.name||"",note:e.note||""};
+  closeEncSaved();showTab("gen");renderEnc();renderEncMeta();
 }
 function delEnc(id){const prev=encSaved(),e=prev.find(x=>x.id===id);if(!e)return;dbSet("encSaved",prev.filter(x=>x.id!==id));openEncSaved();
   uiUndo(`🗑 «${e.name}» eliminato`,()=>{dbSet("encSaved",prev);openEncSaved()})}

@@ -361,6 +361,13 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
 .w-rec:hover b{color:var(--gold-l)}
 .w-rec span{color:var(--muted); font-size:.8rem; white-space:nowrap}
 .w-empty .btn{margin-top:10px}
+/* contenuto in modifica */
+.card :is(.ed-in,.ed-ta){font:inherit !important; font-size:inherit !important; text-transform:none !important; letter-spacing:inherit !important; color:inherit !important;
+  background:rgba(255,253,246,.08) !important; border:1px solid rgba(201,162,39,.45) !important; border-radius:6px !important; padding:4px 8px !important; min-height:0 !important; height:auto !important; box-shadow:none !important; box-sizing:border-box; width:100%}
+.card .ed-ta{display:block; min-height:3.4em; resize:vertical; line-height:1.45; margin-top:4px}
+.card .ed-name{font-family:var(--font-display) !important; font-size:1.25rem !important; color:#8b2e2e !important; margin-bottom:6px}
+.card :is(.ed-in,.ed-ta):focus{outline:2px solid rgba(201,162,39,.45)}
+.card .ed-note{font-size:.8rem; color:var(--muted); font-style:italic; margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -685,6 +692,12 @@ async function diaryEnd(){const q=DIARY_Q||[];DIARY_Q=null;let D=diaryLoad();con
   if(res.added||res.updated)diarySave(D);return res}
 function toDiary(kind,item,src){if(DIARY_Q){DIARY_Q.push([kind,item,src]);return"queued"}
   diaryBegin();toDiary(kind,item,src);return diaryEnd().then(r=>r.added?"added":r.updated?"updated":"skipped")}
+/* dopo una modifica: aggiorna in silenzio solo le voci del Diario già legate a quell'elemento (stessa origine);
+   atteggiamento e note scritte nel Diario restano. Restituisce quante voci ha aggiornato. */
+function diaryRefresh(list){const D=diaryLoad();let n=0;
+  (list||[]).forEach(([k,it,s])=>{if(!s||!s.t||!s.id||!Array.isArray(D[k]))return;if(!D[k].some(x=>x&&x.src&&x.src.t===s.t&&x.src.id===s.id))return;
+    if(diaryApply(D,k,it,s,true)==="updated")n++});
+  if(n)diarySave(D);return n}
 /* <<< COMUNE: motore */
 /* ==== FINE MOTORE SUITE ==== */
 /* ================= BACKUP SUITE ================= */
@@ -1963,15 +1976,55 @@ function diaryEvent(E,src){toDiary("hooks",{text:`${E.causa}: ${E.effetto}`},src
 /* ================= DISPATCH ================= */
 const GEN={set:[genSettlement,htmlSettlement,diarySettlement,"sSeed",S=>S.name],inn:[genInn,htmlInn,diaryInn,"iSeed",I=>"Locanda «"+I.name+"»"],
   rov:[genRuin,htmlRuin,diaryRuin,"rSeed",V=>V.name+" ("+V.tipo+")"],tra:[genTravel,htmlTravel,diaryTravel,"tSeed",T=>"Viaggio di "+T.days.length+" giorni"],eve:[genEvent,htmlEvent,diaryEvent,"eSeed",E=>E.causa]};
-function run(k){const g=GEN[k];CUR[k]=g[0](seedFrom(g[3]));show(k)}
+/* MODIFICA A MANO: «Modifica» trasforma il testo di ogni sezione in un riquadro scrivibile (o.ed[titolo sezione]),
+   il nome in un campo (o.name, o il titolo o.tit dove non c'è un nome) e aggiunge le note del master (o.note).
+   In lettura le sezioni riscritte sostituiscono il testo generato; «Salva» aggiorna l'Archivio e le voci del Diario legate. */
+const W_NAME={set:"name",inn:"name",rov:"name"},WEDIT={};
+const wEdited=o=>!!o&&(!!o.note||!!o.tit||!!(o.ed&&Object.keys(o.ed).length));
+async function run(k){const g=GEN[k];
+  if(wEdited(CUR[k])&&!await uiConfirm("Hai modificato a mano quello che c'è ora: generarne uno nuovo al suo posto? (Se l'hai salvato, resta nell'Archivio.)",{title:"🎲 Genera di nuovo",yes:"Genera",no:"Lascia com'è"}))return;
+  WEDIT[k]=false;CUR[k]=g[0](seedFrom(g[3]));show(k)}
+const wLiText=li=>{const c=li.cloneNode(true);c.querySelectorAll(".tag").forEach(t=>{t.textContent=" ("+t.textContent.trim()+")"});return c.textContent.replace(/\s+/g," ").replace(/ \(/g," (").trim()};
+function wSecText(sec,h){return[...sec.children].filter(c=>c!==h).map(c=>c.tagName==="UL"||c.tagName==="OL"?[...c.children].map(li=>"• "+wLiText(li)).join("\n")
+  :c.tagName==="TABLE"?[...c.querySelectorAll("tr")].map(tr=>[...tr.children].map(td=>td.textContent.trim()).join(" — ")).join("\n"):c.textContent.replace(/\s+/g," ").trim()).filter(Boolean).join("\n")}
+function wCard(k,o){const t=document.createElement("template");t.innerHTML=GEN[k][1](o);const card=t.content.querySelector(".card");if(!card)return t.innerHTML;
+  const ed=o.ed||{},E=!!WEDIT[k],h3=card.querySelector("h3");
+  if(!W_NAME[k]&&o.tit&&h3)h3.textContent=o.tit;
+  card.querySelectorAll(".sec").forEach(sec=>{const h=sec.querySelector("h4");if(!h)return;const key=h.textContent.trim(),dm=!!sec.querySelector(".dm");
+    if(!E&&ed[key]==null)return;const txt=ed[key]!=null?ed[key]:wSecText(sec,h);[...sec.children].forEach(c=>{if(c!==h)c.remove()});
+    if(E){const ta=document.createElement("textarea");ta.className="ed-ta";ta.dataset.k=key;ta.textContent=txt;ta.setAttribute("rows",Math.min(14,Math.max(2,txt.split("\n").length+1)));ta.setAttribute("aria-label",key);sec.appendChild(ta)}
+    else{const p=document.createElement("p");if(dm)p.className="dm";p.innerHTML=esc(txt).replace(/\n/g,"<br>");sec.appendChild(p)}});
+  if(E&&h3){const i=document.createElement("input");i.type="text";i.className="ed-in ed-name";i.dataset.n="1";i.setAttribute("value",W_NAME[k]?o[W_NAME[k]]||"":o.tit||h3.textContent);i.setAttribute("aria-label","Nome");h3.replaceWith(i)}
+  if(E||o.note){const sec=document.createElement("div");sec.className="sec";sec.innerHTML=`<h4>Note del master</h4>`;
+    if(E){const ta=document.createElement("textarea");ta.className="ed-ta";ta.dataset.note="1";ta.textContent=o.note||"";ta.placeholder="Quello che vuoi ricordare";sec.appendChild(ta)}
+    else{const p=document.createElement("p");p.innerHTML=esc(o.note).replace(/\n/g,"<br>");sec.appendChild(p)}
+    const sd=card.querySelector(".seed");card.insertBefore(sec,sd||null)}
+  if(E){const n=document.createElement("div");n.className="ed-note";n.textContent="Modifica: riscrivi il testo delle sezioni; «✓ Fatto» torna alla lettura, «💾 Salva» lo salva.";card.insertBefore(n,card.firstChild)}
+  return t.innerHTML}
+function wEdit(k,v){WEDIT[k]=!!v;show(k)}
+Object.keys(GEN).forEach(k=>{const el=$("out-"+k);if(el)el.addEventListener("input",e=>wInput(k,e))});
+/* un campo cambiato nel modulo (delegato sul riquadro del risultato) */
+function wInput(k,e){const o=CUR[k],x=e.target;if(!o||!x)return;
+  if(x.dataset.k!=null){o.ed=o.ed||{};o.ed[x.dataset.k]=x.value.slice(0,4000)}
+  else if(x.dataset.note)o.note=x.value.slice(0,4000);
+  else if(x.dataset.n){const v=x.value.slice(0,120);if(W_NAME[k])o[W_NAME[k]]=v;else o.tit=v}}
+/* le voci per il Diario, con il testo riscritto a mano aggiunto alle note */
+function wEdText(o){return Object.entries(o.ed||{}).map(([h,t])=>h+": "+t).concat(o.note?["Note del master: "+o.note]:[]).join("\n")}
+function wAugment(q,o){const ex=wEdText(o);if(!ex)return q;const pl=q.find(x=>x[0]==="places");
+  if(pl)pl[1]=Object.assign({},pl[1],{note:(pl[1].note||"")+"\n"+ex});else{const h=q.find(x=>x[0]==="hooks");if(h)h[1]=Object.assign({},h[1],{text:h[1].text+" — "+ex.replace(/\n/g," · ")})}return q}
+function wDiaryItems(k,o){const prev=DIARY_Q;DIARY_Q=[];try{GEN[k][2](o,wldSrc(o))}catch(e){console.warn(e)}const q=DIARY_Q;DIARY_Q=prev;return wAugment(q,o)}
 function show(k){const g=GEN[k],o=CUR[k];if(!o)return;
-  $("out-"+k).innerHTML=g[1](o)+`<div class="toolbar"><button class="btn gold" onclick="toDiaryCur('${k}')">📖 Al diario</button><button class="btn" onclick="saveCur('${k}')">💾 Salva</button><button class="btn" onclick="$('${g[3]}').value=${jsa(o.seed)};run('${k}')" title="Rigenera identico dal seme">↻ Stesso seme</button></div>`}
+  $("out-"+k).innerHTML=wCard(k,o)+`<div class="toolbar"><button class="btn gold" onclick="toDiaryCur('${k}')">📖 Al diario</button><button class="btn" onclick="saveCur('${k}')">💾 Salva</button><button class="btn${WEDIT[k]?" on":""}" onclick="wEdit('${k}',${!WEDIT[k]})" aria-pressed="${!!WEDIT[k]}">${WEDIT[k]?"✓ Fatto":"✏ Modifica"}</button><button class="btn" onclick="$('${g[3]}').value=${jsa(o.seed)};run('${k}')" title="Rigenera identico dal seme">↻ Stesso seme</button></div>`}
 function wldSrc(o){const ex=(world().saved||[]).find(x=>x.type===o.type&&x.seed===o.seed);if(ex)o.id=ex.id;else if(!o.id)o.id=newId("wld");return{t:"wld",id:o.id}}
-async function toDiaryCur(k){const o=CUR[k];if(!o)return;diaryBegin();const what=GEN[k][2](o,wldSrc(o));const r=await diaryEnd();
+async function toDiaryCur(k){const o=CUR[k];if(!o)return;diaryBegin();const what=GEN[k][2](o,wldSrc(o));if(DIARY_Q)wAugment(DIARY_Q,o);const r=await diaryEnd();
   toast(r.added||r.updated?"📖 Nel diario: "+what+(r.updated&&!r.added?" (aggiornato)":""):"📖 Diario invariato")}
+function wTitle(k,o){return o.tit||GEN[k][4](o)}
 function saveCur(k){const o=CUR[k];if(!o)return;const W=world();W.saved=W.saved||[];
-  if(!W.saved.some(x=>x.type===o.type&&x.seed===o.seed))W.saved.unshift(Object.assign({id:o.id||newId("wld"),title:GEN[k][4](o),date:new Date().toISOString().slice(0,10)},o));
-  W.saved=W.saved.slice(0,80);worldSave(W);toast("💾 Salvato")}
+  /* già salvato (stesso id, o stesso seme): si aggiorna con le modifiche */
+  const i=W.saved.findIndex(x=>(o.id&&x.id===o.id)||(x.type===o.type&&x.seed===o.seed));
+  if(i>=0){const old=W.saved[i];o.id=old.id;W.saved[i]=Object.assign({},o,{id:old.id,title:wTitle(k,o),date:old.date})}
+  else{o.id=o.id||newId("wld");W.saved.unshift(Object.assign({},o,{id:o.id,title:wTitle(k,o),date:new Date().toISOString().slice(0,10)}))}
+  W.saved=W.saved.slice(0,80);worldSave(W);const nd=diaryRefresh(wDiaryItems(k,o));toast("💾 Salvato"+(i>=0?" (aggiornato)":"")+(nd?" · aggiornato anche nel Diario":""))}
 function openSaved(){const W=world(),l=W.saved||[];const ic={set:"🏘",inn:"🍺",rov:"🏚",tra:"🧭",eve:"⚡"};
   $("savedList").innerHTML=l.length?l.map(x=>`<div class="row"><span style="flex:1">${ic[x.type]||""} <b style="color:var(--gold-l)">${esc(x.title)}</b> <span style="color:var(--muted);font-size:.78rem">${x.date}</span></span>
     <button class="btn small" onclick="loadSaved('${x.id}')">Apri</button><span class="xbtn" onclick="delSaved('${x.id}')">✕</span></div>`).join(""):`<p style="color:var(--muted)">Nulla di salvato.</p>`;

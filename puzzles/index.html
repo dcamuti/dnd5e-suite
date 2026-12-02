@@ -380,6 +380,9 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
 /* campi dei moduli (pannelli, colonne laterali, finestre): tutti alti 40; le caselle nelle tabelle e nella scheda restano come sono */
 :is(.panel,.side,.fld,.ui-ov) :is(select,input[type=text],input[type=number],input[type=search],input[type=date],input:not([type])):not(.ps-in){height:var(--ctl); box-sizing:border-box}
 /* <<< COMUNE: stile */
+/* enigma in modifica */
+.pz-editing [contenteditable]{outline:2px dashed rgba(201,162,39,.55); outline-offset:4px; border-radius:6px; cursor:text}
+.pz-editing [contenteditable]:focus{outline-style:solid}
 </style>
 </head>
 <body>
@@ -452,7 +455,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
       <label class="fld"><span>Titolo dell'handout</span><input type="text" id="cTitle" value="Pergamena cifrata" oninput="doCipher()"></label>
       <div class="toolbar">
         <button class="btn small" onclick="randKey()">🎲 Chiave casuale</button>
-        <button class="btn small" onclick="savePz()">💾 Salva enigma</button>
+        <button class="btn small" onclick="savePz()">💾 Salva enigma</button><button class="btn small pz-edit-btn" onclick="pzEdit(!PZ_EDIT)" aria-pressed="false">✏ Modifica</button>
         <button class="btn small" onclick="pzToDiary()">📖 Nel diario</button>
         <button class="btn small" onclick="shareCur()">🔗 Link</button>
       </div>
@@ -481,7 +484,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
       </select></label>
       <div class="toolbar">
         <button class="btn small" onclick="$('rSeed').value=1+Math.floor(Math.random()*999);doRunes()">🎲 Nuova mappa</button>
-        <button class="btn small" onclick="savePz()">💾 Salva enigma</button>
+        <button class="btn small" onclick="savePz()">💾 Salva enigma</button><button class="btn small pz-edit-btn" onclick="pzEdit(!PZ_EDIT)" aria-pressed="false">✏ Modifica</button>
         <button class="btn small" onclick="pzToDiary()">📖 Nel diario</button>
       </div>
       <div id="rOut"></div>
@@ -502,7 +505,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
         <div class="hint" style="margin-top:0"><b>✨ Indovinelli generati:</b> composti da una banca di oggetti e caratteristiche; il tool sceglie solo indizi che identificano la risposta in modo univoco. Combinazioni praticamente infinite.</div>
         <label class="fld"><span>Ambientazione</span><select id="qgTheme"></select></label>
         <label class="fld"><span>Difficoltà</span><select id="qgDiff"><option value="1">Facile (più indizi)</option><option value="2" selected>Media</option><option value="3">Difficile (indizi minimi)</option></select></label>
-        <div class="toolbar" style="margin-top:0"><button class="btn gold" onclick="genRiddleNew()">✨ Genera indovinello</button><button class="btn small" onclick="savePz()">💾 Salva</button></div>
+        <div class="toolbar" style="margin-top:0"><button class="btn gold" onclick="genRiddleNew()">✨ Genera indovinello</button><button class="btn small" onclick="savePz()">💾 Salva</button><button class="btn small pz-edit-btn" onclick="pzEdit(!PZ_EDIT)" aria-pressed="false">✏ Modifica</button></div>
       </div>
       <div id="rdOut"></div>
       <div id="riddleList" style="margin-top:16px;max-height:420px;overflow-y:auto"></div>
@@ -531,7 +534,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
       </select></label>
       <div class="toolbar" style="margin-top:0">
         <button class="btn gold" onclick="genLogic()">🎲 Genera enigma</button>
-        <button class="btn small" onclick="savePz()">💾 Salva</button>
+        <button class="btn small" onclick="savePz()">💾 Salva</button><button class="btn small pz-edit-btn" onclick="pzEdit(!PZ_EDIT)" aria-pressed="false">✏ Modifica</button>
         <button class="btn small" onclick="pzToDiary()">📖 Nel diario</button>
       </div>
       <div id="lOut"></div>
@@ -552,7 +555,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
       </select></label>
       <div class="toolbar" style="margin-top:0">
         <button class="btn gold" onclick="genLock()">🎲 Genera serratura</button>
-        <button class="btn small" onclick="savePz()">💾 Salva</button>
+        <button class="btn small" onclick="savePz()">💾 Salva</button><button class="btn small pz-edit-btn" onclick="pzEdit(!PZ_EDIT)" aria-pressed="false">✏ Modifica</button>
         <button class="btn small" onclick="pzToDiary()">📖 Nel diario</button>
       </div>
       <div id="sOut"></div>
@@ -576,7 +579,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
       </select></label>
       <div class="toolbar" style="margin-top:0">
         <button class="btn gold" onclick="genGrid()">🎲 Genera</button>
-        <button class="btn small" onclick="savePz()">💾 Salva</button>
+        <button class="btn small" onclick="savePz()">💾 Salva</button><button class="btn small pz-edit-btn" onclick="pzEdit(!PZ_EDIT)" aria-pressed="false">✏ Modifica</button>
       </div>
       <div id="gOut"></div>
     </div>
@@ -596,7 +599,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
       </select></label>
       <div class="toolbar" style="margin-top:0">
         <button class="btn small" onclick="doWords()">🎲 Rigenera</button>
-        <button class="btn small" onclick="savePz()">💾 Salva</button>
+        <button class="btn small" onclick="savePz()">💾 Salva</button><button class="btn small pz-edit-btn" onclick="pzEdit(!PZ_EDIT)" aria-pressed="false">✏ Modifica</button>
         <button class="btn small" onclick="pzToDiary()">📖 Nel diario</button>
       </div>
       <div id="aOut"></div>
@@ -615,7 +618,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
       <div class="toolbar" style="margin-top:0">
         <button class="btn gold" onclick="$('chSeed').value='';genChain()">🎲 Nuova catena</button>
         <button class="btn small" onclick="genChain()" title="Rigenera con il seme indicato">↻ Dal seme</button>
-        <button class="btn small" onclick="savePz()">💾 Salva</button>
+        <button class="btn small" onclick="savePz()">💾 Salva</button><button class="btn small pz-edit-btn" onclick="pzEdit(!PZ_EDIT)" aria-pressed="false">✏ Modifica</button>
         <button class="btn small" onclick="pzToDiary()">📖 Nel diario</button>
       </div>
       <div id="chOut"></div>
@@ -854,6 +857,12 @@ async function diaryEnd(){const q=DIARY_Q||[];DIARY_Q=null;let D=diaryLoad();con
   if(res.added||res.updated)diarySave(D);return res}
 function toDiary(kind,item,src){if(DIARY_Q){DIARY_Q.push([kind,item,src]);return"queued"}
   diaryBegin();toDiary(kind,item,src);return diaryEnd().then(r=>r.added?"added":r.updated?"updated":"skipped")}
+/* dopo una modifica: aggiorna in silenzio solo le voci del Diario già legate a quell'elemento (stessa origine);
+   atteggiamento e note scritte nel Diario restano. Restituisce quante voci ha aggiornato. */
+function diaryRefresh(list){const D=diaryLoad();let n=0;
+  (list||[]).forEach(([k,it,s])=>{if(!s||!s.t||!s.id||!Array.isArray(D[k]))return;if(!D[k].some(x=>x&&x.src&&x.src.t===s.t&&x.src.id===s.id))return;
+    if(diaryApply(D,k,it,s,true)==="updated")n++});
+  if(n)diarySave(D);return n}
 /* <<< COMUNE: motore */
 /* ==== FINE MOTORE SUITE ==== */
 const esc=s=>(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
@@ -863,8 +872,30 @@ function ks(){const y=window.scrollY;requestAnimationFrame(()=>window.scrollTo(0
 function rng(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 const AZ="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 /* CUR = enigma corrente: {tipo,titolo,player{html},dm{html},testo} */
-let CUR=null;
-function setCur(o){CUR=o;}
+let CUR=null,CUR_EL=null,PZ_EDIT=false;
+/* il riquadro dove l'enigma è comparso (quello visibile, nella scheda attiva) */
+function setCur(o){if(PZ_EDIT)pzEdit(false,true);CUR=o;CUR_EL=null;
+  /* il riquadro si cerca a disegno finito (alcuni generatori scrivono l'output dopo setCur) */
+  queueMicrotask(()=>{if(CUR!==o)return;CUR_EL=[...document.querySelectorAll('[id$="Out"]')].find(e=>e.offsetParent&&e.innerHTML.trim())||null})}
+/* MODIFICA A MANO: il testo dell'enigma si riscrive dove appare (titolo, testo per i giocatori, soluzione e indizi del master),
+   conservando cifrari, rune e griglie; «Fatto» lo ripulisce (niente script né attributi attivi) e lo tiene per «Salva». */
+const PZ_BAD=new Set(["SCRIPT","IFRAME","OBJECT","EMBED","LINK","META","STYLE","BASE","FORM","INPUT","BUTTON","TEXTAREA","SELECT","FOREIGNOBJECT","AUDIO","VIDEO","SOURCE"]);
+function pzClean(html){const t=document.createElement("template");t.innerHTML=String(html||"");
+  const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===8){c.remove();return}if(c.nodeType!==1)return;
+    if(PZ_BAD.has(c.tagName.toUpperCase())){c.remove();return}
+    [...c.attributes].forEach(a=>{const k=a.name.toLowerCase(),v=a.value;
+      if(k.startsWith("on")||k==="contenteditable"||k==="srcdoc"||((k==="href"||k==="src"||k==="xlink:href"||k==="action"||k==="formaction")&&/^\s*(javascript|data|vbscript):/i.test(v))||(k==="style"&&/url\(|expression|javascript:/i.test(v)))c.removeAttribute(a.name)});
+    walk(c)})};walk(t.content);return t.innerHTML}
+function pzEdit(v,quiet){const el=CUR_EL;if(v&&(!CUR||!el)){toast("Genera prima un enigma");return}PZ_EDIT=!!v;
+  document.querySelectorAll(".pz-edit-btn").forEach(b=>{b.textContent=PZ_EDIT?"✓ Fatto":"✏ Modifica";b.classList.toggle("on",PZ_EDIT);b.setAttribute("aria-pressed",PZ_EDIT)});
+  if(!el)return;el.classList.toggle("pz-editing",PZ_EDIT);
+  [...el.children].forEach(c=>{if(PZ_EDIT)c.setAttribute("contenteditable","true");else c.removeAttribute("contenteditable")});
+  if(PZ_EDIT){toast("✏ Scrivi direttamente sul testo dell'enigma; «✓ Fatto» per finire");return}
+  /* fine modifica: si riprende il contenuto riscritto */
+  const dm=[...el.children].filter(c=>c.classList.contains("dm-box")),pl=[...el.children].filter(c=>!c.classList.contains("dm-box"));
+  CUR.player=pzClean(pl.map(c=>c.outerHTML).join(""));CUR.dm=pzClean(dm.map(c=>c.outerHTML).join(""));
+  const h=el.querySelector("h3");if(h&&h.textContent.trim())CUR.titolo=h.textContent.trim().slice(0,120);CUR.edited=true;
+  el.innerHTML=CUR.player+CUR.dm;if(!quiet)toast("✓ Modifiche pronte: «Salva» le conserva")}
 
 /* ================= HANDOUT / VISTE ================= */
 function handout(title,bodyHtml,note,cls){
@@ -1305,10 +1336,14 @@ function doWords(){
 function pzAll(){return dbGet("puzzles",[])}
 async function savePz(){
   if(!CUR){toast("Genera prima un enigma");return}
-  const name=await uiPrompt("",CUR.tipo+" — "+(CUR.testo||"").slice(0,30),{title:"💾 Salva enigma",label:"Nome dell'enigma",yes:"Salva"});
+  if(PZ_EDIT)pzEdit(false,true);
+  /* aperto dall'Archivio: si aggiorna quello */
+  const l=pzAll(),i=CUR.id?l.findIndex(x=>x.id===CUR.id):-1;
+  if(i>=0){l[i]=Object.assign({},l[i],{name:CUR.titolo||l[i].name,player:CUR.player,dm:CUR.dm});dbSet("puzzles",l);toast("💾 Enigma aggiornato");return}
+  const name=await uiPrompt("",CUR.edited&&CUR.titolo?CUR.titolo:CUR.tipo+" — "+(CUR.testo||"").slice(0,30),{title:"💾 Salva enigma",label:"Nome dell'enigma",yes:"Salva"});
   if(!name)return;
-  const l=pzAll();l.unshift({id:newId("pz"),name,tipo:CUR.tipo,player:CUR.player,dm:CUR.dm,date:new Date().toISOString().slice(0,10)});
-  dbSet("puzzles",l.slice(0,60));toast("💾 Enigma salvato");
+  const id=newId("pz");l.unshift({id,name,tipo:CUR.tipo,player:CUR.player,dm:CUR.dm,date:new Date().toISOString().slice(0,10)});
+  dbSet("puzzles",l.slice(0,60));CUR.id=id;CUR.titolo=name;toast("💾 Enigma salvato");
 }
 function openSaved(){
   const l=pzAll();
@@ -1322,7 +1357,7 @@ function openSaved(){
 function closeSaved(){$("savedModal").style.display="none"}
 function loadPz(id){
   const p=pzAll().find(x=>x.id===id);if(!p)return;
-  setCur({tipo:p.tipo,titolo:p.name,player:p.player,dm:p.dm,testo:p.name});
+  setCur({id:p.id,tipo:p.tipo,titolo:p.name,player:pzClean(p.player),dm:pzClean(p.dm),testo:p.name});
   closeSaved();showPlayers();
 }
 function delPz(id){const prev=pzAll(),p=prev.find(x=>x.id===id);if(!p)return;dbSet("puzzles",prev.filter(x=>x.id!==id));openSaved();
