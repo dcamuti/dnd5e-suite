@@ -25,7 +25,7 @@ test("disegno: pennello, rettangolo, riempi (si ferma ai muri), gomma; annulla e
 
 test("elementi: posizionamento, spostamento con qualunque strumento, Alt per dipingere sotto, righello", async ({ page }) => {
   const P = await fresh(page);
-  await page.evaluate(() => setLTab("elem")); await page.click('.pal .it[title="Goblin"]'); await page.mouse.click(...P(5, 5));
+  await page.click('#rail [data-t="elem"]'); await page.click('.pal .it[title="Goblin"]'); await page.mouse.click(...P(5, 5));
   expect(await page.evaluate(() => M.objects.map(o => [o.label, o.x, o.y]))).toEqual([["Goblin", 5, 5]]);
   await page.evaluate(() => setTerr(2)); await drag(page, P(5, 5), P(12, 7));              // pennello attivo: l'elemento si sposta, non si dipinge
   expect(await page.evaluate(() => [M.objects[0].x, M.objects[0].y, M.terrain[5].slice(5, 12)])).toEqual([12, 7, "1111111"]);
@@ -79,12 +79,28 @@ test("nebbia e vista giocatori: stanza rivelata, elementi nascosti, aggiornament
   await expect(pv.locator("#objs .lbl")).toHaveCount(0);
 });
 
-test("pannello a schede: la scheda segue lo strumento e viene ricordata", async ({ page }) => {
+test("modalità e pannello: le scorciatoie cambiano modalità, il pannello si chiude e si riapre, l'ultimo strumento viene ricordato", async ({ page }) => {
   await fresh(page);
-  const tab = () => page.evaluate(() => document.querySelector(".ltab.on").dataset.lt);
-  expect(await tab()).toBe("draw");
-  await page.evaluate(() => setFogOn(true)); expect(await tab()).toBe("play");
-  await page.reload(); await page.waitForTimeout(300); expect(await tab()).toBe("play");
+  const st = () => page.evaluate(() => [WORK, TOOL, MODE, PANEL, document.querySelector("#panel .pane:not([hidden])").dataset.pane]);
+  expect(await st()).toEqual(["prep", "terrain", "paint", true, "terrain"]);
+  await page.click('.app-header .modes [data-w="table"]'); expect(await st()).toEqual(["table", "fog", "reveal", true, "fog"]);
+  await expect(page.locator("body")).toHaveClass(/work-table/);
+  await page.keyboard.press("b"); expect(await st()).toEqual(["prep", "terrain", "paint", true, "terrain"]);   // il pennello riporta a «Prepara»
+  await page.click('#rail [data-t="terrain"]'); await expect(page.locator("#panel")).toBeHidden();             // clic sullo strumento attivo: pannello chiuso
+  await page.click('#rail [data-t="elem"]'); expect(await st()).toEqual(["prep", "elem", "select", true, "elem"]); // un altro strumento lo riapre
+  await page.click('.app-header .modes [data-w="table"]'); await page.click('#rail [data-t="combat"]');
+  await expect(page.locator('#panel .pane[data-pane="combat"] #suiteBox')).toHaveCount(1);                    // l'elenco della suite segue il pannello
+  await page.reload(); await page.waitForTimeout(300); expect(await st()).toEqual(["table", "combat", "select", true, "combat"]);
+});
+
+test("scheda dell'elemento: si apre sopra la mappa, la vista scorre se coprirebbe l'elemento, Esc la chiude", async ({ page }) => {
+  await fresh(page);
+  await expect(page.locator("#insp")).toBeHidden();
+  await page.evaluate(() => addObject(["token", "goblin-head", "Goblin"], 27, 3));
+  await expect(page.locator("#insp")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.querySelector("#objs .obj").getBoundingClientRect().right < $("insp").getBoundingClientRect().left)).toBe(true);
+  await page.keyboard.press("Escape"); await expect(page.locator("#insp")).toBeHidden();
+  expect(await page.evaluate(() => [SEL, MODE])).toEqual([null, "select"]);
 });
 
 test("vista giocatori: i nomi scalano con le caselle, tra un minimo e un massimo leggibili", async ({ page, context }) => {

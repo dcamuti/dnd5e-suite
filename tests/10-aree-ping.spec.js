@@ -63,15 +63,15 @@ test("spostamento dalla maniglia, vista giocatori in tempo reale, aree solo per 
   expect(await page.evaluate(() => M.areas.length)).toBe(2); expect((await ls(page, "dnd5e_maps")).length).toBe(2);
 });
 
-test("segnalazione di un punto: doppio clic o pulsante, compare anche ai giocatori e non viene salvata", async ({ page, context }) => {
+test("segnalazione di un punto: doppio clic o strumento «Indica», compare anche ai giocatori e non viene salvata", async ({ page, context }) => {
   const P = await fresh(page);
   await page.evaluate(() => saveNow()); const id = await page.evaluate(() => M.id);
   const pv = await context.newPage(); await pv.goto("/maps/index.html#view=" + id); await pv.waitForTimeout(500);
   await page.mouse.dblclick(...P(7.5, 7.5));
   await expect(page.locator(".ping")).toHaveCount(1); await expect(pv.locator(".ping")).toHaveCount(1);
   expect(await pv.evaluate(() => { const p = document.querySelector(".ping"); return [parseFloat(p.style.left) / 32, parseFloat(p.style.top) / 32].map(v => Math.round(v * 2) / 2); })).toEqual([7.5, 7.5]);
-  await page.evaluate(() => setLTab("play")); await page.click("#pingBtn"); await page.mouse.click(...P(12, 3)); await expect(pv.locator(".ping")).toHaveCount(2);
-  expect(await page.evaluate(() => [PING_ARM, M.objects.length, M.areas.length])).toEqual([false, 0, 0]);
+  await page.click('.app-header .modes [data-w="table"]'); await page.click('#rail [data-t="ping"]'); await page.mouse.click(...P(12, 3)); await expect(pv.locator(".ping")).toHaveCount(2);
+  expect(await page.evaluate(() => [MODE, M.objects.length, M.areas.length])).toEqual(["ping", 0, 0]);       // lo strumento resta attivo per il punto successivo
   await page.waitForTimeout(3200); await expect(page.locator(".ping")).toHaveCount(0); await expect(pv.locator(".ping")).toHaveCount(0);
 });
 

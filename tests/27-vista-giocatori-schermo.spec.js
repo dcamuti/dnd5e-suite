@@ -3,7 +3,7 @@ const { test, expect, open, TRAP, xss } = require("./helpers");
 
 async function masterAndView(page, context) {
   await open(page, "maps"); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForTimeout(400);
-  await page.evaluate(() => { setLTab("play"); saveNow(); });
+  await page.evaluate(() => { setTool("pv"); saveNow(); });
   const id = await page.evaluate(() => M.id);
   const pv = await context.newPage(); await pv.goto("/maps/index.html#view=" + id); await pv.waitForTimeout(500);
   return pv;

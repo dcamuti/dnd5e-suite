@@ -57,7 +57,7 @@ test("rivela stanza: la porta chiusa ferma, quella aperta lascia passare", async
 
 test("nebbia automatica: muovere il PG rivela la stanza, il mostro no; aprendo la porta col PG vicino si rivela oltre", async ({ page }) => {
   const ids = await setup(page);
-  await page.check("#fogAuto");
+  await page.evaluate(() => setTool("fog")); await page.check("#fogAuto");
   /* attivandola, si rivela subito la stanza dei PG */
   expect(await shown(page, 4, 4)).toBe(true); expect(await shown(page, 9, 3)).toBe(false);
   await page.evaluate(() => fogAll(false));
@@ -80,7 +80,7 @@ test("nebbia automatica: niente oltre 60 ft, e nulla se nessun PG vede la porta"
   await page.evaluate(() => { const fl = CH[M.palette.findIndex(p => p.k === "floor")]; for (let y = 8; y < 14; y++) for (let x = 0; x < 24; x++) setCell(x, y, fl); buildStage(); });
   /* PG in un campo aperto in basso: si rivela un cerchio di 12 caselle, non tutto */
   await page.evaluate(id => { const o = M.objects.find(o => o.id === id); o.x = 1; o.y = 11; }, ids.pc);
-  await page.check("#fogAuto");
+  await page.evaluate(() => setTool("fog")); await page.check("#fogAuto");
   expect(await shown(page, 12, 11)).toBe(true); expect(await shown(page, 20, 11)).toBe(false);
   /* nessun PG vede la porta: aprendola non si rivela nulla */
   await page.evaluate(() => fogAll(false));

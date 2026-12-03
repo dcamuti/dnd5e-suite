@@ -192,7 +192,7 @@ npm run build                       # copia common/ nei 7 tool dopo una modifica
 | `tests/04-incontri` | tracker, XP di fine combattimento, PG omonimi, sincronizzazione con le schede |
 | `tests/05-diario-collegamenti` | invio al Diario senza doppioni, link all'originale, fazioni, sezioni comprimibili |
 | `tests/06-schede` | generazione, salvataggio, Annulla, salita di livello dal Diario, scheda di stampa |
-| `tests/07-mappe` | disegno, elementi, annulla, export/import, token collegati, nebbia e vista giocatori |
+| `tests/07-mappe` | disegno, elementi, annulla, export/import, token collegati, nebbia e vista giocatori, modalità Prepara e Al tavolo, pannello delle opzioni e scheda dell'elemento |
 | `tests/08-finestre-immagini` | finestre della suite da tastiera, Annulla, conferma del ripristino, libreria immagini |
 | `tests/09-mappa-tracker` | creature della mappa portate nel tracker, turno evidenziato e passato dalla mappa, stato per i giocatori |
 | `tests/10-aree-ping` | aree d'effetto (cerchio, cono, linea, cubo), creature colpite, vista giocatori, segnalazione di un punto |

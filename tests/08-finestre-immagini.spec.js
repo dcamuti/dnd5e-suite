@@ -50,8 +50,8 @@ test("immagini: caricamento, doppione riconosciuto, SVG rifiutato, la mappa espo
   await page.evaluate(async () => { for (const m of imgList()) await assetDel(m.id); await loadLibrary(); });
   // import come lo fa l'utente: menu ⋯ → «Importa mappa» → scelta del file
   const f = tmpFile("mappa.json", JSON.stringify(d));
-  await page.click(".app-header .hmenu > .btn");
-  const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.click(".app-header .hmenu-list >> text=Importa mappa")]);
+  await page.click(".app-header .mapmenu > .btn");
+  const [fc] = await Promise.all([page.waitForEvent("filechooser"), page.click(".app-header .mapmenu .hmenu-list >> text=Importa mappa")]);
   await fc.setFiles(f); await page.waitForTimeout(900);
   expect(await page.evaluate(() => [imgList().length, imgOk(M.palette[1].tex), mapsAll().length])).toEqual([1, true, 2]);
 });

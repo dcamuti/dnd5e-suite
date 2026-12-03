@@ -15,6 +15,7 @@ async function setup(page) {
     addObject(all.find(i => i[1] === "torch"), 6, 6); const torch = M.objects.at(-1);
     addObject(tok, 20, 3); const orc = M.objects.at(-1); orc.label = "Orco";
     renderObjs(); saveNow();
+    setTool("mapset");
     return { door: door.id, torch: torch.id, orc: orc.id };
   });
 }

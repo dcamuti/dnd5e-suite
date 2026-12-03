@@ -12,7 +12,7 @@ async function scene(page, context) {
 
 test("porta nel tracker: PG riconosciuto dalla scheda, mostri con statistiche, nessun doppione", async ({ page, context }) => {
   const { m, pc } = await scene(page, context);
-  await m.evaluate(() => setLTab("elem")); await m.click('button:has-text("Porta nel tracker")'); await m.waitForTimeout(200);
+  await m.evaluate(() => setTool("combat")); await m.click('button:has-text("Porta nel tracker")'); await m.waitForTimeout(200);
   const T = await ls(m, "dnd5e_enc_trk");
   expect(T.list.map(u => [u.name, u.pc, !!u.hpMax])).toEqual([["Aria", true, true], ["Goblin", false, true], ["Goblin 2", false, true]]);
   expect(T.list[0].charId).toBe(pc); expect(T.list[1].mn).toBe("Goblin");
@@ -75,7 +75,7 @@ test("dal tracker alla mappa: la scheda Tracker elenca chi manca e crea token co
   await open(page, "encounters"); await page.evaluate(() => localStorage.clear()); await page.reload();
   await page.evaluate(() => { addToTrk(MONSTERS.findIndex(x => x.n === "Ogre")); TRK.list.push({ id: "trk_y", name: "Capo dei banditi", sub: "", mi: -1, pc: false, init: null, ac: 15, hpMax: 40, hp: 40, dex: 1, cond: [], vis: "dm" }); trkSave(); });
   const m = await context.newPage(); await m.goto("/maps/index.html"); await m.waitForTimeout(400);
-  await m.evaluate(() => { setLTab("elem"); setSTab("trk"); }); await expect(m.locator("#sList .sitem")).toHaveCount(2);
+  await m.evaluate(() => { setTool("combat"); setSTab("trk"); }); await expect(m.locator("#sList .sitem")).toHaveCount(2);
   const ids = await m.evaluate(() => trkGet().list.map(u => u.id));
   await m.evaluate(i => { addSuite("trk", i[0], 5, 5); addSuite("trk", i[1], 9, 5); renderSuiteList(); }, ids);
   expect(await m.evaluate(() => M.objects.map(o => [dispName(o), o.size, o.ref ? o.ref.t : "", !!trkRowOf(o), objVis(o)])))

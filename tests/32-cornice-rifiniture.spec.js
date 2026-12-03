@@ -1,28 +1,35 @@
 // Rifiniture della cornice: icone degli strumenti delle Mappe, misure uniformi, schede vuote del Mondo.
 const { test, expect, open, TRAP, xss } = require("./helpers");
 
-test("mappe: strumenti con icona e nome, caselle tutte uguali; nella fila compatta solo icone", async ({ page }) => {
+test("mappe: strumenti con icona e nome nella barra, caselle tutte uguali; nessuna emoji nei pulsanti della nebbia", async ({ page }) => {
   await open(page, "maps");
-  const tools = page.locator("#toolBtns .btn.tool");
+  const tools = page.locator("#rail .rt");
+  const read = () => tools.evaluateAll(bs => bs.map(b => ({ svg: !!b.querySelector("svg.ico"), txt: b.lastChild.textContent.trim(), h: Math.round(b.getBoundingClientRect().height) })));
   await expect(tools).toHaveCount(7);
-  const info = await tools.evaluateAll(bs => bs.map(b => ({ svg: !!b.querySelector("svg.ico"), txt: b.textContent.trim(), h: Math.round(b.getBoundingClientRect().height) })));
+  let info = await read();
   expect(info.every(i => i.svg)).toBe(true);
-  expect(info.map(i => i.txt)).toEqual(["Seleziona", "Pennello", "Rettangolo", "Riempi", "Gomma", "Righello", "Area"]);
+  expect(info.map(i => i.txt)).toEqual(["Seleziona", "Terreno", "Gomma", "Elementi", "Righello", "Area", "Mappa"]);
   expect(new Set(info.map(i => i.h)).size).toBe(1);
-  /* nessuna emoji rimasta nei pulsanti della nebbia */
-  const fog = await page.locator(".fogtools .btn").evaluateAll(bs => bs.map(b => b.textContent.trim()));
-  expect(fog.filter(t => /\p{Extended_Pictographic}|▭/u.test(t))).toEqual([]);
-  expect(await page.locator("#fTools .btn svg.ico").count()).toBe(9);
+  await page.click('.app-header .modes [data-w="table"]');
+  info = await read();
+  expect(info.map(i => i.txt)).toEqual(["Seleziona", "Nebbia", "Indica", "Righello", "Area", "Scontro", "Giocatori"]);
+  expect(new Set(info.map(i => i.h)).size).toBe(1);
+  /* nebbia: ogni pulsante con la sua icona, nessuna emoji rimasta */
+  const fog = await page.locator('#panel .pane[data-pane="fog"] button:not([data-sz])').evaluateAll(bs => bs.map(b => ({ svg: !!b.querySelector("svg.ico"), txt: b.textContent.trim() })));
+  expect(fog.length).toBe(7);
+  expect(fog.every(b => b.svg)).toBe(true);
+  expect(fog.map(b => b.txt).filter(t => /\p{Extended_Pictographic}|▭/u.test(t))).toEqual([]);
 });
 
 test("misure: pulsanti e campi dei pannelli a 40 px, piccoli a 32", async ({ page }) => {
   for (const t of ["npcs", "encounters", "world", "puzzles", "maps"]) {
     await open(page, t);
+    if (t === "maps") await page.evaluate(() => setTool("mapset"));   // pannello con campi e pulsanti
     const h = await page.evaluate(() => {
       const vis = e => e.offsetParent && !e.closest(".app-header,.gbar"), H = e => Math.round(e.getBoundingClientRect().height);
       const pick = sel => [...new Set([...document.querySelectorAll(sel)].filter(vis).map(H))];
-      return { btn: pick(".panel .btn:not(.small):not(.sm):not(.tool):not(.fogtool), .side .btn:not(.small):not(.sm):not(.tool):not(.fogtool)"),
-        small: pick(".btn.small,.btn.sm"), field: pick(".panel select,.panel input[type=text],.side select,.side input[type=text],.side input[type=number]") };
+      return { btn: pick(".panel .btn:not(.small):not(.sm):not(.tool):not(.fogtool), .side .btn:not(.small):not(.sm):not(.tool):not(.fogtool), .opts .btn:not(.small):not(.sm)"),
+        small: pick(".btn.small,.btn.sm"), field: pick(".panel select,.panel input[type=text],.side select,.side input[type=text],.side input[type=number],.opts select,.opts input[type=text],.opts input[type=number]") };
     });
     for (const v of h.btn) expect(v, t + " pulsanti").toBe(40);
     for (const v of h.small) expect(v, t + " piccoli").toBe(32);

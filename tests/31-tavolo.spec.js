@@ -56,7 +56,7 @@ async function seed(page) {
     localStorage.setItem("dnd5e_maps", JSON.stringify([normalizeMap(m), normalizeMap(m2)].map(x => (x.updated = x.name === "Taverna" ? "2000-01-01T00:00:00.000Z" : x.updated, x))));
   });
   await page.reload(); await page.waitForTimeout(600);
-  await page.evaluate(() => setLTab("play"));
+  await page.evaluate(() => setTool("pv"));
   return page.evaluate(() => ({ cripta: M.id, taverna: mapsAll().find(m => m.name === "Taverna").id }));
 }
 const T = page => page.evaluate(() => window.__tav);

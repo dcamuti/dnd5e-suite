@@ -9,7 +9,7 @@ async function setup(page) {
     for (let y = 0; y < 14; y++) for (let x = 0; x < 24; x++) setCell(x, y, fl); buildStage();
     M.areas.push({ id: "fuoco", shape: "circle", x: 6, y: 7, n: 3, color: "#e2572b", label: "Palla di fuoco" },
       { id: "neutra", shape: "circle", x: 16, y: 7, n: 2, color: "#d8c7a6", label: "Zona" });
-    renderObjs(); saveNow(); return M.id;
+    renderObjs(); saveNow(); setTool("mapset"); return M.id;
   });
 }
 
