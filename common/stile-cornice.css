@@ -109,6 +109,13 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
 .tabbar .tab{flex:0 1 auto; min-width:0; padding:10px 16px; border-radius:10px 10px 0 0; border:1px solid transparent; border-bottom:0; background:none; color:#c4b394; letter-spacing:0; margin-bottom:-1px}
 .tabbar .tab:hover{background:rgba(201,162,39,.06); color:#f3d77e; border-color:transparent}
 .tabbar .tab.active{background:linear-gradient(180deg,#33271a,#1d150c); color:#f3d77e; border-color:#6b5226; box-shadow:inset 0 2px 0 #d6b142}
+/* finestre medie: la barra si compatta invece di sbordare. Prima resta solo il d20 del logo, poi i link mostrano solo l'icona
+   (tranne lo strumento aperto); il nome resta per i lettori di schermo e nel suggerimento al passaggio del mouse */
+@media (max-width:1320px) and (min-width:761px){.gbar .gb-name{display:none}}
+@media (max-width:1120px) and (min-width:761px){
+  .gbar .gb-tools a:not(.on){padding:8px 9px}
+  .gbar .gb-tools a:not(.on) .gb-t{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+}
 @media print{.gbar,.gb-sheet{display:none !important}}
 /* ---- telefono: la barra degli strumenti va in basso, il resto nel foglio «Altro» ---- */
 @media (max-width:760px){
