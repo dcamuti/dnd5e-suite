@@ -54,6 +54,15 @@ textarea{width:100%; min-height:90px; resize:vertical; line-height:1.5}
 .xbtn{cursor:pointer; color:var(--muted); font-size:1rem; padding:0 4px}
 .xbtn:hover{color:#e07a7a}
 .hook-done input[type=text]{text-decoration:line-through; color:var(--muted)}
+#prossima{scroll-margin-top:84px}
+.pl-row .pl-link{flex:3; min-width:200px; overflow-wrap:anywhere}
+.pl-row .pl-link small{color:var(--muted)}
+.pl-row.hook-done .pl-link b{text-decoration:line-through; color:var(--muted)}
+.pl-row .pl-gone{color:var(--muted); font-size:.82rem; font-style:italic}
+.pl-pick .pl-it{cursor:pointer}
+.pl-pick [hidden]{display:none !important}
+.pl-grp{font-family:var(--font-display); color:var(--gold-l); font-size:.82rem; margin:8px 0 2px}
+.pl-q{width:100%; box-sizing:border-box; margin-bottom:6px}
 .toolbar{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center}
 .sep{display:inline-block; vertical-align:middle; width:1px; height:24px; background:var(--border); margin:0 4px; flex:none}
 .suite-nav{max-width:1050px; margin:14px auto -8px; padding:0 20px; display:flex; gap:8px; flex-wrap:wrap; align-items:center}
@@ -224,6 +233,16 @@ body{font-family:var(--font-text); font-size:17px}
 .gbar .sn-search,.gbar .sn-data>.btn{height:42px; border-radius:10px}
 .gbar .sn-search{align-self:center; display:flex; align-items:center; justify-content:center; width:42px; padding:0}
 .gbar .sn-search .lbl{display:none}
+.gbar .sn-plan{align-self:center; display:flex; align-items:center; gap:6px; height:42px; padding:0 12px; border-radius:10px; border-color:#c9a227; color:#f3d77e; background:rgba(201,162,39,.12); font-size:.84rem; white-space:nowrap}
+#snPlan[hidden]{display:none !important}
+.sn-plan .pl-n{font-variant-numeric:tabular-nums; color:#d8ccb4}
+.pl-list{display:flex; flex-direction:column; gap:6px; max-height:min(60vh,520px); overflow:auto; margin-top:4px}
+.pl-it{display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid #4a3826; border-radius:9px; background:rgba(0,0,0,.18)}
+.pl-it label{flex:1; display:flex; align-items:center; gap:10px; cursor:pointer; min-width:0}
+.pl-it label>span{min-width:0; overflow-wrap:anywhere}
+.pl-it small{color:var(--muted)}
+.pl-it.done label>span{text-decoration:line-through; color:var(--muted)}
+.pl-empty{color:var(--muted); margin:4px 0}
 .gbar .sn-data{align-self:center; margin-left:0}
 .gbar .sn-data>.btn{padding:0 14px; font-size:.84rem}
 /* ---- foglio «Altro» (solo telefono) ---- */
@@ -240,6 +259,7 @@ body{font-family:var(--font-text); font-size:17px}
 .gb-home{flex-direction:row; align-items:center; gap:12px}.gb-home span{display:flex; flex-direction:column}
 .gb-sheet-row{display:flex; flex-direction:column; gap:8px}
 .gb-sheet-row .hmenu{display:block}.gb-sheet-row .hmenu>.btn,.gb-sheet-row .sn-search{width:100%; justify-content:flex-start; height:48px}
+.gb-sheet-row .sn-plan{width:100%; justify-content:flex-start; height:48px; padding:0 14px; border-radius:10px}
 .gb-sheet-row .hmenu-list{position:static; margin-top:6px; box-shadow:none; min-width:0}
 .gb-sheet-row .gb-cn{max-width:none}
 .gb-sheet-row .lbl{display:inline !important}
@@ -300,6 +320,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
 @media (max-width:1120px) and (min-width:761px){
   .gbar .gb-tools a:not(.on){padding:8px 9px}
   .gbar .gb-tools a:not(.on) .gb-t{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+  .gbar>.sn-plan .lbl{display:none}
 }
 @media print{.gbar,.gb-sheet{display:none !important}}
 /* ---- telefono: la barra degli strumenti va in basso, il resto nel foglio «Altro» ---- */
@@ -311,7 +332,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
     border-bottom:0; border-top:2px solid transparent; box-shadow:0 -6px 20px rgba(0,0,0,.5)}
   .suite-nav.gbar{z-index:96}
   .gbar .sn-tools{gap:0}
-  .gbar a.gb-logo,.gbar>.gb-camp,.gbar>.sn-search,.gbar>.sn-data,.gbar .sn-tools>.gb-camp{display:none}
+  .gbar a.gb-logo,.gbar>.gb-camp,.gbar>.sn-search,.gbar>.sn-plan,.gbar>.sn-data,.gbar .sn-tools>.gb-camp{display:none}
   .gb-tools{justify-content:stretch; gap:0}
   .gbar .gb-tools a,.gb-more-btn{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; height:var(--gb-h); padding:0 2px; border-radius:0;
     font:500 .72rem 'Cinzel',serif; color:#b3a385; background:none; border:0; box-shadow:none; min-height:0; cursor:pointer}
@@ -398,6 +419,12 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
     <div id="xpBody"></div>
     <div id="xpForm"></div>
     <div id="xpLog" style="margin-top:10px"></div>
+  </div>
+  <div class="panel" data-collapse="prossima" id="prossima">
+    <h2>🗒 Prossima sessione</h2>
+    <div class="hint">Prepara la serata: le scene previste e cosa ti serve dagli altri strumenti. Quando inizi la sessione diventa la scaletta: la apri dalla barra in alto in ogni pagina e spunti quello che hai fatto. Alla chiusura, quello che resta passa alla volta dopo.</div>
+    <div class="toolbar" style="margin-top:6px"><button class="btn small gold" onclick="planAddScene()">➕ Aggiungi scena</button><button class="btn small" onclick="planPick()">🔗 Collega dalla campagna</button></div>
+    <div id="planList" style="margin-top:10px"></div>
   </div>
   <div class="panel" data-collapse="sessioni">
     <h2>📜 Sessioni</h2>
@@ -648,20 +675,56 @@ let DIA=dbGet("diary",{sessions:[],npcs:[],places:[],hooks:[]});
 ["sessions","npcs","places","hooks"].forEach(k=>{if(!Array.isArray(DIA[k]))DIA[k]=[]});
 if(!DIA.xp||typeof DIA.xp.total!=="number")DIA.xp={total:0,log:[]};
 function save(){dbSet("diary",DIA)}
+function diaReload(){DIA=dbGet("diary",DIA)||{};["sessions","npcs","places","hooks"].forEach(k=>{if(!Array.isArray(DIA[k]))DIA[k]=[]});
+  if(!DIA.xp||typeof DIA.xp.total!=="number")DIA.xp={total:0,log:[]}}
 const match=(q,...fields)=>!q||fields.some(f=>(f||"").toLowerCase().includes(q));
 
 /* SESSIONE IN CORSO: «Inizia» crea la voce e accende l'annotazione (common/sessione.js); «Chiudi» propone il riepilogo da rivedere */
 function sessStart(){if(sessGet())return;const id=newId("ses");DIA.sessions.unshift({id,date:new Date().toISOString().slice(0,10),title:"Sessione "+(DIA.sessions.length+1),text:""});save();
   const hooks={};DIA.hooks.forEach(h=>{if(h&&h.id)hooks[h.id]=!!h.done});
   dbSet("sessLog",{live:{id,start:Date.now(),snap:{npcs:DIA.npcs.map(n=>n.id),places:DIA.places.map(p=>p.id),hooks}},log:[]});render();
-  uiNote("▶ Sessione iniziata: mappe, combattimenti e tiri memorabili vengono annotati per il riepilogo")}
+  uiNote(planOf(DIA).items.length?"▶ Sessione iniziata: la scaletta è nella barra in alto, in ogni pagina":"▶ Sessione iniziata: mappe, combattimenti e tiri memorabili vengono annotati per il riepilogo")}
 async function sessClose(){const s=sessGet();if(!s)return;let txt=sessRecap(DIA,s);
   const r=await uiDialog({title:"⏹ Chiudi la sessione",html:`Il riepilogo va in fondo alla voce della sessione. Puoi correggerlo prima di salvarlo.<textarea id="sessRecapTa" class="sess-recap" oninput="window.__sessRecap=this.value">${esc(txt)}</textarea>`,
     buttons:[{label:"Annulla",value:null,cancel:true},{label:"Chiudi senza riepilogo",value:"no"},{label:"Salva nel Diario",value:"ok",primary:true,kind:"gold"}]});
   if(!r||!r.value)return;if(window.__sessRecap!=null)txt=window.__sessRecap;window.__sessRecap=null;
   if(r.value==="ok"){let it=DIA.sessions.find(x=>x.id===s.live.id);if(!it){it={id:s.live.id,date:new Date().toISOString().slice(0,10),title:"Sessione "+(DIA.sessions.length+1),text:""};DIA.sessions.unshift(it)}
     it.text=(it.text?it.text.replace(/\s+$/,"")+"\n\n":"")+txt.trim();save()}
-  localStorage.removeItem(dbKey("sessLog"));render();uiNote(r.value==="ok"?"⏹ Sessione chiusa: riepilogo salvato nel Diario":"⏹ Sessione chiusa")}
+  /* della scaletta resta solo quello che non è stato fatto: è già la prossima sessione */
+  const P=planOf(DIA),left=P.items.filter(x=>!x.done).length;if(left<P.items.length){DIA.next.items=P.items.filter(x=>!x.done);save()}
+  localStorage.removeItem(dbKey("sessLog"));render();
+  uiNote((r.value==="ok"?"⏹ Sessione chiusa: riepilogo salvato nel Diario":"⏹ Sessione chiusa")+(left?` · ${left===1?"una voce resta":left+" voci restano"} nella prossima sessione`:""))}
+/* ================= PROSSIMA SESSIONE (dati e scaletta in common/sessione.js) ================= */
+function onPlanChange(){diaReload();render()}
+function planRender(){const el=$("planList");if(!el)return;const P=planOf(DIA).items,live=!!sessGet();
+  const known=new Set(gsIndex().map(r=>r.url.slice(SUITE_ROOT.length)));
+  el.innerHTML=P.map((x,i)=>`<div class="row pl-row${x.done?" hook-done":""}">
+    <input type="checkbox" ${x.done?"checked":""} onchange="planSet('${x.id}','done',this.checked)" title="Fatto" aria-label="Fatto">
+    ${x.k==="scene"?`<input type="text" class="wide" value="${esc(x.text)}" placeholder="Scena prevista (es. «L'agguato al ponte»)…" aria-label="Scena prevista" oninput="planSet('${x.id}','text',this.value)">`
+      :`<span class="pl-link"><b>${esc(x.title)}</b> <small>${esc(x.grp)}${x.sub?" · "+esc(x.sub):""}</small></span>${known.has(x.u)?`<button class="btn small" onclick="planGo('${x.id}')" title="${live?"Apri e segna come fatto":"Apri"}">↗ Apri</button>`:`<span class="pl-gone" title="L'elemento è stato eliminato o rinominato nel suo strumento">non più presente</span>`}`}
+    ${i?`<span class="xbtn" onclick="planMove('${x.id}')" title="Sposta su" role="button" aria-label="Sposta su">↑</span>`:""}<span class="xbtn" onclick="planDel('${x.id}')" title="Togli" role="button" aria-label="Togli">✕</span>
+   </div>`).join("")||`<p style="color:var(--muted)">Niente in programma. Aggiungi le scene che pensi di giocare e collega mappe, incontri, enigmi e PNG che ti serviranno.</p>`;
+  planBtn()}
+function planSet(id,f,v){const it=planOf(DIA).items.find(x=>x.id===id);if(!it)return;it[f]=v;save();if(f==="done")planRender()}
+function planAddScene(){planOf(DIA).items.push({id:newId("pln"),k:"scene",text:"",done:false});save();planRender();
+  const ins=$("planList").querySelectorAll(".pl-row input[type=text]");if(ins.length)ins[ins.length-1].focus()}
+function planDel(id){const P=planOf(DIA).items,i=P.findIndex(x=>x.id===id);if(i<0)return;const e=P[i];P.splice(i,1);save();planRender();
+  uiUndo(`🗑 «${planLabel(e).slice(0,40)}» tolta dalla prossima sessione`,()=>{planOf(DIA).items.splice(Math.min(i,DIA.next.items.length),0,e);save();planRender()})}
+function planMove(id){const P=planOf(DIA).items,i=P.findIndex(x=>x.id===id);if(i<1)return;[P[i-1],P[i]]=[P[i],P[i-1]];save();planRender()}
+/* scelta degli elementi da collegare: tutto ciò che trova la ricerca della suite, tranne le sessioni del Diario */
+const PL_ORD=["Mappe","Incontri","Enigmi","NPC","Mondo","Diario","Schede PG"];
+async function planPick(){const have=new Set(planOf(DIA).items.filter(x=>x.k==="link").map(x=>x.u));
+  const idx=gsIndex().filter(r=>!(r.grp==="Diario"&&/^sessione/.test(r.sub))).map(r=>Object.assign({},r,{u:r.url.slice(SUITE_ROOT.length)})).filter(r=>planUrlOk(r.u)&&!have.has(r.u));
+  if(!idx.length){uiAlert(have.size?"Hai già collegato tutto quello che c'è nella campagna.":"Non c'è ancora nulla da collegare: salva mappe, incontri, enigmi o PNG negli altri strumenti.",{title:"🔗 Collega dalla campagna"});return}
+  const grps=[...new Set(idx.map(r=>r.grp))].sort((a,b)=>(PL_ORD.indexOf(a)+99)%99-(PL_ORD.indexOf(b)+99)%99);
+  const html=`<input type="text" class="pl-q" placeholder="Filtra per nome…" aria-label="Filtra per nome" oninput="planPickFilter(this.value)" autocomplete="off"><div class="pl-list pl-pick">`
+    +grps.map(g=>`<div class="pl-g"><div class="pl-grp">${esc(g)}</div>`+idx.map((r,i)=>r.grp!==g?"":`<label class="pl-it" data-t="${esc(gsNorm(r.title+" "+r.sub))}"><input type="checkbox" data-k="${i}"><span><b>${esc(r.title)}</b>${r.sub?` <small>${esc(r.sub)}</small>`:""}</span></label>`).join("")+`</div>`).join("")+`</div>`;
+  const r=await uiDialog({title:"🔗 Collega alla prossima sessione",html,buttons:[{label:"Annulla",value:null,cancel:true},{label:"Aggiungi",value:"ok",primary:true,kind:"gold"}]});
+  if(!r||r.value!=="ok")return;const sel=Object.keys(r.fields).filter(k=>r.fields[k]===true&&idx[+k]).map(k=>idx[+k]);if(!sel.length)return;
+  const P=planOf(DIA).items;sel.forEach(x=>P.push({id:newId("pln"),k:"link",grp:x.grp,title:x.title,sub:x.sub,u:x.u,done:false}));save();planRender();
+  uiNote(`🔗 ${sel.length===1?"Un elemento collegato":sel.length+" elementi collegati"} alla prossima sessione`)}
+function planPickFilter(v){const w=gsNorm(v).split(/\s+/).filter(Boolean);
+  document.querySelectorAll(".pl-pick .pl-g").forEach(g=>{let n=0;g.querySelectorAll(".pl-it").forEach(it=>{const ok=w.every(x=>it.dataset.t.includes(x));it.hidden=!ok;if(ok)n++});g.hidden=!n})}
 function renderSessLive(){const el=$("sessLive");if(!el)return;const s=sessGet();
   if(!s){el.innerHTML=`<div class="sess-live off"><span>Quando inizia la partita, la suite annota mappe, combattimenti e tiri memorabili; alla fine propone il riepilogo.</span><button class="btn gold" onclick="sessStart()">▶ Inizia la sessione</button></div>`;return}
   const n=(s.log||[]).length,it=DIA.sessions.find(x=>x.id===s.live.id);
@@ -686,7 +749,7 @@ function srcLink(x){const s=x&&x.src;if(!s||!SRC_TOOL[s.t]||!/^[\w-]+$/.test(s.i
   return srcExists(s)?`<a class="srcl" href="${toolUrl(dir==="npcs"?"npc":"world")}#open=${s.id}" title="Apri l'originale nel tool ${lbl}">↗</a>`
     :`<span class="srcl off" title="Elemento originale non più presente nel tool ${lbl} (eliminato o mai salvato). La voce del Diario resta valida.">↗</span>`}
 function render(){
-  ks();renderSessLive();
+  ks();renderSessLive();planRender();
   const q=($("q").value||"").toLowerCase();
   $("sessList").innerHTML=DIA.sessions.filter(s=>match(q,s.title,s.text,s.date)).map(s=>`
    <div class="sess">
@@ -819,11 +882,11 @@ function delXp(id){
 }
 /* aggiorna se un altro tool (tracker, schede) modifica i dati nello stesso browser */
 window.addEventListener("storage",e=>{
-  if(e.key===dbKey("diary")){DIA=dbGet("diary",DIA);["sessions","npcs","places","hooks"].forEach(k=>{if(!Array.isArray(DIA[k]))DIA[k]=[]});
-    if(!DIA.xp||typeof DIA.xp.total!=="number")DIA.xp={total:0,log:[]};render();renderXp()}
+  if(e.key===dbKey("diary")){diaReload();render();renderXp()}
   if(["chars","npcs","encSaved","encTrk","encHb","puzzles","world"].map(dbKey).includes(e.key)){overview();renderXp();if(["npcs","world"].map(dbKey).includes(e.key))render()}
   if(e.key===dbKey("profile"))renderProf();
-  if(e.key===dbKey("sessLog"))renderSessLive();
+  if(e.key===dbKey("sessLog")){renderSessLive();planRender()}
+  if(e.key===dbKey("maps"))planRender();
 });
 /* panoramica campagna: legge i dati degli altri tool (stessa origine) */
 const T_URL={pg:"../characters/index.html",npc:"../npcs/index.html",enc:"../encounters/index.html",pz:"../puzzles/index.html",world:"../world/index.html"};
@@ -1592,8 +1655,43 @@ function sessRecap(D,s){const L=Array.isArray(s.log)?s.log:[],sn=s.live.snap||{}
   const nH=(D.hooks||[]).filter(h=>h&&!(h.id in wasH)&&h.text).map(h=>h.text),dH=(D.hooks||[]).filter(h=>h&&h.done&&(h.id in wasH)&&!wasH[h.id]&&h.text).map(h=>h.text);
   if(nN.length)out.push("Nuovi PNG: "+nN.join(", "));if(nP.length)out.push("Nuovi luoghi: "+nP.join(", "));
   if(nH.length)out.push("Nuovi agganci:\n"+nH.map(t=>"• "+t).join("\n"));if(dH.length)out.push("Agganci risolti:\n"+dH.map(t=>"• "+t).join("\n"));
+  const P=planOf(D).items,pd=P.filter(x=>x.done),pl=P.filter(x=>!x.done);
+  if(pd.length)out.push("Dalla scaletta:\n"+pd.map(x=>"✓ "+planLabel(x)).join("\n"));
+  if(pl.length)out.push("Resta per la prossima volta:\n"+pl.map(x=>"• "+planLabel(x)).join("\n"));
   if(out.length===1)out.push("Nessun evento annotato.");
   return out.join("\n")}
+/* ---- PROSSIMA SESSIONE: la scaletta preparata nel Diario (diary.next), che durante la sessione si apre dalla barra di ogni pagina ----
+   diary.next = {items:[{id, k:"scene", text, done} | {id, k:"link", grp, title, sub, u, done}]}
+   u = indirizzo dell'elemento come lo dà la ricerca (gsIndex), senza la radice della suite: «maps/index.html#open=…» */
+function planUrlOk(u){return/^(characters|npcs|encounters|world|journal|puzzles|maps)\/index\.html#[A-Za-z0-9_.!~*'()%=&-]*$/.test(String(u||""))}
+function planOf(D){const n=D&&D.next&&typeof D.next==="object"&&!Array.isArray(D.next)?D.next:{};
+  const items=(Array.isArray(n.items)?n.items:[]).filter(x=>x&&typeof x.id==="string"&&/^[\w-]+$/.test(x.id)&&(x.k==="scene"||(x.k==="link"&&planUrlOk(x.u))));
+  if(D&&typeof D==="object"){n.items=items;D.next=n}return{items}}
+function planLabel(x){return x.k==="link"?`${x.title||"?"} (${x.grp||""})`:String(x.text||"").trim()||"Scena senza titolo"}
+/* spunta di una voce, da qualunque pagina: scrive nel Diario e avvisa la pagina (il Diario ricarica i suoi dati) */
+function planTick(id,on){const D=dbGet("diary",{})||{},it=planOf(D).items.find(x=>x.id===id);if(!it)return;it.done=on!==false;dbSet("diary",D);planChanged()}
+function planChanged(){if(typeof onPlanChange==="function")onPlanChange();planBtn()}
+/* apre l'elemento collegato; durante la sessione lo segna come fatto */
+function planGo(id){const D=dbGet("diary",{})||{},it=planOf(D).items.find(x=>x.id===id);if(!it||it.k!=="link")return;
+  if(sessGet()&&!it.done){it.done=true;dbSet("diary",D);planChanged()}gsGo("../"+it.u)}
+function planItemsHtml(items,live){return items.map(x=>`<div class="pl-it${x.done?" done":""}"><label><input type="checkbox" onchange="planTick('${x.id}',this.checked)"${x.done?" checked":""} aria-label="Fatto: ${uiEsc(planLabel(x))}">`
+  +(x.k==="link"?`<span><b>${uiEsc(x.title)}</b> <small>${uiEsc(x.grp)}${x.sub?" · "+uiEsc(x.sub):""}</small></span></label><button type="button" class="btn small" onclick="planGo('${x.id}')" title="${live?"Apri e segna come fatto":"Apri"}">↗ Apri</button>`
+    :`<span>${uiEsc(planLabel(x))}</span></label>`)+`</div>`).join("")}
+/* la scaletta dalla barra (durante la sessione) */
+async function planOpen(){const D=dbGet("diary",{})||{},items=planOf(D).items;
+  const inDiary=/\/journal\/(index\.html)?$/.test(location.pathname);
+  const r=await uiDialog({title:"🗒 Scaletta della sessione",html:`<div class="pl-list">${items.length?planItemsHtml(items,!!sessGet()):'<p class="pl-empty">La scaletta è vuota: si prepara nel Diario, in «Prossima sessione».</p>'}</div>`,focusField:false,
+    buttons:(inDiary?[]:[{label:"📖 Apri nel Diario",value:"dia"}]).concat([{label:"Chiudi",value:null,cancel:true,primary:true,kind:"gold"}])});
+  if(r&&r.value==="dia")gsGo("../journal/index.html#prossima")}
+/* pulsante «Scaletta» nella barra: c'è solo mentre la sessione è in corso e la scaletta ha almeno una voce */
+function planBtn(){const b=document.getElementById("snPlan");if(!b)return;const items=sessGet()?planOf(dbGet("diary",{})||{}).items:[];
+  b.hidden=!items.length;const d=items.filter(x=>x.done).length,c=b.querySelector(".pl-n");if(c)c.textContent=d+"/"+items.length;
+  b.setAttribute("aria-label",`Scaletta della sessione: ${d} di ${items.length} fatte`)}
+(function(){const nav=document.querySelector(".suite-nav");if(!nav||document.getElementById("snPlan"))return;
+  const b=document.createElement("button");b.type="button";b.id="snPlan";b.className="btn sn-plan";b.title="Scaletta della sessione in corso";b.hidden=true;
+  b.innerHTML='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="m3 17 2 2 4-4" /><rect x="3" y="4" width="6" height="6" rx="1" /></svg> <span class="lbl">Scaletta</span> <span class="pl-n"></span>';
+  b.onclick=planOpen;nav.insertBefore(b,document.getElementById("snSearch")||document.getElementById("snData")||null);planBtn();
+  window.addEventListener("storage",e=>{if(e.key===dbKey("sessLog")||e.key===dbKey("diary"))planBtn()})})();
 /* ================= APP PER WINDOWS: IL TAVOLO SUI TELEFONI (uguale in tutti i tool) =================
    Solo nell'app. I giocatori seguono la partita dal proprio telefono, in sola lettura: l'app fa da server sulla rete di casa
    (src-tauri/src/tavolo.rs) e il telefono apre tavolo/index.html. Ogni PG ha il suo QR, con un codice che resta valido tra
@@ -1873,9 +1971,9 @@ function gbMore(force){const sh=document.getElementById("gbSheet"),b=document.ge
   const box=sh.querySelector(".gb-sheet-box"),home=box.querySelector(".gb-home");box.insertBefore(h,home);box.insertBefore(row,home);
   const mq=window.matchMedia("(max-width:760px)");
   const place=()=>{const bar=document.querySelector(".gbar"),tools=bar&&bar.querySelector(".sn-tools"),logo=bar&&bar.querySelector(".gb-logo");if(!bar)return;
-    const camp=document.getElementById("snCampM"),srch=document.getElementById("snSearch"),data=document.getElementById("snData");
-    if(mq.matches){[camp,srch,data].forEach(n=>{if(n&&n.parentNode!==row)row.appendChild(n)})}
-    else{if(camp&&logo)logo.after(camp);if(srch)bar.appendChild(srch);if(data)bar.appendChild(data);gbMore(false)}};
+    const camp=document.getElementById("snCampM"),plan=document.getElementById("snPlan"),srch=document.getElementById("snSearch"),data=document.getElementById("snData");
+    if(mq.matches){[camp,plan,srch,data].forEach(n=>{if(n&&n.parentNode!==row)row.appendChild(n)})}
+    else{if(camp&&logo)logo.after(camp);if(plan)bar.appendChild(plan);if(srch)bar.appendChild(srch);if(data)bar.appendChild(data);gbMore(false)}};
   place();if(mq.addEventListener)mq.addEventListener("change",place);else if(mq.addListener)mq.addListener(place);
   gbCamp();
   window.addEventListener("storage",e=>{if(e.key===STORE.profile||e.key===STORE.camps)gbCamp()})})();
@@ -1899,6 +1997,11 @@ if(location.hash.indexOf("#q=")===0){try{$("q").value=decodeURIComponent(locatio
 render();
 overview();
 renderXp();
+/* arrivo dalla scaletta nella barra (#prossima): il pannello aperto e in vista. Dopo il caricamento e in un frame,
+   così viene dopo il ripristino dello scorrimento di ks() (anche lui in un frame) */
+if(location.hash==="#prossima"){history.replaceState(null,"",location.pathname+location.search);
+  const go=()=>requestAnimationFrame(()=>{const p=$("prossima");if(!p)return;if(p.classList.contains("collapsed")){const h=p.querySelector(":scope>h2");if(h)h.click()}p.scrollIntoView({block:"start"})});
+  if(document.readyState==="complete")go();else window.addEventListener("load",go,{once:true})}
 </script>
 </body>
 </html>

@@ -338,6 +338,16 @@ body{font-family:var(--font-text); font-size:17px}
 .gbar .sn-search,.gbar .sn-data>.btn{height:42px; border-radius:10px}
 .gbar .sn-search{align-self:center; display:flex; align-items:center; justify-content:center; width:42px; padding:0}
 .gbar .sn-search .lbl{display:none}
+.gbar .sn-plan{align-self:center; display:flex; align-items:center; gap:6px; height:42px; padding:0 12px; border-radius:10px; border-color:#c9a227; color:#f3d77e; background:rgba(201,162,39,.12); font-size:.84rem; white-space:nowrap}
+#snPlan[hidden]{display:none !important}
+.sn-plan .pl-n{font-variant-numeric:tabular-nums; color:#d8ccb4}
+.pl-list{display:flex; flex-direction:column; gap:6px; max-height:min(60vh,520px); overflow:auto; margin-top:4px}
+.pl-it{display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid #4a3826; border-radius:9px; background:rgba(0,0,0,.18)}
+.pl-it label{flex:1; display:flex; align-items:center; gap:10px; cursor:pointer; min-width:0}
+.pl-it label>span{min-width:0; overflow-wrap:anywhere}
+.pl-it small{color:var(--muted)}
+.pl-it.done label>span{text-decoration:line-through; color:var(--muted)}
+.pl-empty{color:var(--muted); margin:4px 0}
 .gbar .sn-data{align-self:center; margin-left:0}
 .gbar .sn-data>.btn{padding:0 14px; font-size:.84rem}
 /* ---- foglio «Altro» (solo telefono) ---- */
@@ -354,6 +364,7 @@ body{font-family:var(--font-text); font-size:17px}
 .gb-home{flex-direction:row; align-items:center; gap:12px}.gb-home span{display:flex; flex-direction:column}
 .gb-sheet-row{display:flex; flex-direction:column; gap:8px}
 .gb-sheet-row .hmenu{display:block}.gb-sheet-row .hmenu>.btn,.gb-sheet-row .sn-search{width:100%; justify-content:flex-start; height:48px}
+.gb-sheet-row .sn-plan{width:100%; justify-content:flex-start; height:48px; padding:0 14px; border-radius:10px}
 .gb-sheet-row .hmenu-list{position:static; margin-top:6px; box-shadow:none; min-width:0}
 .gb-sheet-row .gb-cn{max-width:none}
 .gb-sheet-row .lbl{display:inline !important}
@@ -414,6 +425,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
 @media (max-width:1120px) and (min-width:761px){
   .gbar .gb-tools a:not(.on){padding:8px 9px}
   .gbar .gb-tools a:not(.on) .gb-t{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+  .gbar>.sn-plan .lbl{display:none}
 }
 @media print{.gbar,.gb-sheet{display:none !important}}
 /* ---- telefono: la barra degli strumenti va in basso, il resto nel foglio «Altro» ---- */
@@ -425,7 +437,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
     border-bottom:0; border-top:2px solid transparent; box-shadow:0 -6px 20px rgba(0,0,0,.5)}
   .suite-nav.gbar{z-index:96}
   .gbar .sn-tools{gap:0}
-  .gbar a.gb-logo,.gbar>.gb-camp,.gbar>.sn-search,.gbar>.sn-data,.gbar .sn-tools>.gb-camp{display:none}
+  .gbar a.gb-logo,.gbar>.gb-camp,.gbar>.sn-search,.gbar>.sn-plan,.gbar>.sn-data,.gbar .sn-tools>.gb-camp{display:none}
   .gb-tools{justify-content:stretch; gap:0}
   .gbar .gb-tools a,.gb-more-btn{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; height:var(--gb-h); padding:0 2px; border-radius:0;
     font:500 .72rem 'Cinzel',serif; color:#b3a385; background:none; border:0; box-shadow:none; min-height:0; cursor:pointer}
@@ -3119,8 +3131,43 @@ function sessRecap(D,s){const L=Array.isArray(s.log)?s.log:[],sn=s.live.snap||{}
   const nH=(D.hooks||[]).filter(h=>h&&!(h.id in wasH)&&h.text).map(h=>h.text),dH=(D.hooks||[]).filter(h=>h&&h.done&&(h.id in wasH)&&!wasH[h.id]&&h.text).map(h=>h.text);
   if(nN.length)out.push("Nuovi PNG: "+nN.join(", "));if(nP.length)out.push("Nuovi luoghi: "+nP.join(", "));
   if(nH.length)out.push("Nuovi agganci:\n"+nH.map(t=>"• "+t).join("\n"));if(dH.length)out.push("Agganci risolti:\n"+dH.map(t=>"• "+t).join("\n"));
+  const P=planOf(D).items,pd=P.filter(x=>x.done),pl=P.filter(x=>!x.done);
+  if(pd.length)out.push("Dalla scaletta:\n"+pd.map(x=>"✓ "+planLabel(x)).join("\n"));
+  if(pl.length)out.push("Resta per la prossima volta:\n"+pl.map(x=>"• "+planLabel(x)).join("\n"));
   if(out.length===1)out.push("Nessun evento annotato.");
   return out.join("\n")}
+/* ---- PROSSIMA SESSIONE: la scaletta preparata nel Diario (diary.next), che durante la sessione si apre dalla barra di ogni pagina ----
+   diary.next = {items:[{id, k:"scene", text, done} | {id, k:"link", grp, title, sub, u, done}]}
+   u = indirizzo dell'elemento come lo dà la ricerca (gsIndex), senza la radice della suite: «maps/index.html#open=…» */
+function planUrlOk(u){return/^(characters|npcs|encounters|world|journal|puzzles|maps)\/index\.html#[A-Za-z0-9_.!~*'()%=&-]*$/.test(String(u||""))}
+function planOf(D){const n=D&&D.next&&typeof D.next==="object"&&!Array.isArray(D.next)?D.next:{};
+  const items=(Array.isArray(n.items)?n.items:[]).filter(x=>x&&typeof x.id==="string"&&/^[\w-]+$/.test(x.id)&&(x.k==="scene"||(x.k==="link"&&planUrlOk(x.u))));
+  if(D&&typeof D==="object"){n.items=items;D.next=n}return{items}}
+function planLabel(x){return x.k==="link"?`${x.title||"?"} (${x.grp||""})`:String(x.text||"").trim()||"Scena senza titolo"}
+/* spunta di una voce, da qualunque pagina: scrive nel Diario e avvisa la pagina (il Diario ricarica i suoi dati) */
+function planTick(id,on){const D=dbGet("diary",{})||{},it=planOf(D).items.find(x=>x.id===id);if(!it)return;it.done=on!==false;dbSet("diary",D);planChanged()}
+function planChanged(){if(typeof onPlanChange==="function")onPlanChange();planBtn()}
+/* apre l'elemento collegato; durante la sessione lo segna come fatto */
+function planGo(id){const D=dbGet("diary",{})||{},it=planOf(D).items.find(x=>x.id===id);if(!it||it.k!=="link")return;
+  if(sessGet()&&!it.done){it.done=true;dbSet("diary",D);planChanged()}gsGo("../"+it.u)}
+function planItemsHtml(items,live){return items.map(x=>`<div class="pl-it${x.done?" done":""}"><label><input type="checkbox" onchange="planTick('${x.id}',this.checked)"${x.done?" checked":""} aria-label="Fatto: ${uiEsc(planLabel(x))}">`
+  +(x.k==="link"?`<span><b>${uiEsc(x.title)}</b> <small>${uiEsc(x.grp)}${x.sub?" · "+uiEsc(x.sub):""}</small></span></label><button type="button" class="btn small" onclick="planGo('${x.id}')" title="${live?"Apri e segna come fatto":"Apri"}">↗ Apri</button>`
+    :`<span>${uiEsc(planLabel(x))}</span></label>`)+`</div>`).join("")}
+/* la scaletta dalla barra (durante la sessione) */
+async function planOpen(){const D=dbGet("diary",{})||{},items=planOf(D).items;
+  const inDiary=/\/journal\/(index\.html)?$/.test(location.pathname);
+  const r=await uiDialog({title:"🗒 Scaletta della sessione",html:`<div class="pl-list">${items.length?planItemsHtml(items,!!sessGet()):'<p class="pl-empty">La scaletta è vuota: si prepara nel Diario, in «Prossima sessione».</p>'}</div>`,focusField:false,
+    buttons:(inDiary?[]:[{label:"📖 Apri nel Diario",value:"dia"}]).concat([{label:"Chiudi",value:null,cancel:true,primary:true,kind:"gold"}])});
+  if(r&&r.value==="dia")gsGo("../journal/index.html#prossima")}
+/* pulsante «Scaletta» nella barra: c'è solo mentre la sessione è in corso e la scaletta ha almeno una voce */
+function planBtn(){const b=document.getElementById("snPlan");if(!b)return;const items=sessGet()?planOf(dbGet("diary",{})||{}).items:[];
+  b.hidden=!items.length;const d=items.filter(x=>x.done).length,c=b.querySelector(".pl-n");if(c)c.textContent=d+"/"+items.length;
+  b.setAttribute("aria-label",`Scaletta della sessione: ${d} di ${items.length} fatte`)}
+(function(){const nav=document.querySelector(".suite-nav");if(!nav||document.getElementById("snPlan"))return;
+  const b=document.createElement("button");b.type="button";b.id="snPlan";b.className="btn sn-plan";b.title="Scaletta della sessione in corso";b.hidden=true;
+  b.innerHTML='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="m3 17 2 2 4-4" /><rect x="3" y="4" width="6" height="6" rx="1" /></svg> <span class="lbl">Scaletta</span> <span class="pl-n"></span>';
+  b.onclick=planOpen;nav.insertBefore(b,document.getElementById("snSearch")||document.getElementById("snData")||null);planBtn();
+  window.addEventListener("storage",e=>{if(e.key===dbKey("sessLog")||e.key===dbKey("diary"))planBtn()})})();
 /* ================= APP PER WINDOWS: IL TAVOLO SUI TELEFONI (uguale in tutti i tool) =================
    Solo nell'app. I giocatori seguono la partita dal proprio telefono, in sola lettura: l'app fa da server sulla rete di casa
    (src-tauri/src/tavolo.rs) e il telefono apre tavolo/index.html. Ogni PG ha il suo QR, con un codice che resta valido tra
@@ -3400,9 +3447,9 @@ function gbMore(force){const sh=document.getElementById("gbSheet"),b=document.ge
   const box=sh.querySelector(".gb-sheet-box"),home=box.querySelector(".gb-home");box.insertBefore(h,home);box.insertBefore(row,home);
   const mq=window.matchMedia("(max-width:760px)");
   const place=()=>{const bar=document.querySelector(".gbar"),tools=bar&&bar.querySelector(".sn-tools"),logo=bar&&bar.querySelector(".gb-logo");if(!bar)return;
-    const camp=document.getElementById("snCampM"),srch=document.getElementById("snSearch"),data=document.getElementById("snData");
-    if(mq.matches){[camp,srch,data].forEach(n=>{if(n&&n.parentNode!==row)row.appendChild(n)})}
-    else{if(camp&&logo)logo.after(camp);if(srch)bar.appendChild(srch);if(data)bar.appendChild(data);gbMore(false)}};
+    const camp=document.getElementById("snCampM"),plan=document.getElementById("snPlan"),srch=document.getElementById("snSearch"),data=document.getElementById("snData");
+    if(mq.matches){[camp,plan,srch,data].forEach(n=>{if(n&&n.parentNode!==row)row.appendChild(n)})}
+    else{if(camp&&logo)logo.after(camp);if(plan)bar.appendChild(plan);if(srch)bar.appendChild(srch);if(data)bar.appendChild(data);gbMore(false)}};
   place();if(mq.addEventListener)mq.addEventListener("change",place);else if(mq.addListener)mq.addListener(place);
   gbCamp();
   window.addEventListener("storage",e=>{if(e.key===STORE.profile||e.key===STORE.camps)gbCamp()})})();

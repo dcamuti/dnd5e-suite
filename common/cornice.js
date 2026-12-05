@@ -18,9 +18,9 @@ function gbMore(force){const sh=document.getElementById("gbSheet"),b=document.ge
   const box=sh.querySelector(".gb-sheet-box"),home=box.querySelector(".gb-home");box.insertBefore(h,home);box.insertBefore(row,home);
   const mq=window.matchMedia("(max-width:760px)");
   const place=()=>{const bar=document.querySelector(".gbar"),tools=bar&&bar.querySelector(".sn-tools"),logo=bar&&bar.querySelector(".gb-logo");if(!bar)return;
-    const camp=document.getElementById("snCampM"),srch=document.getElementById("snSearch"),data=document.getElementById("snData");
-    if(mq.matches){[camp,srch,data].forEach(n=>{if(n&&n.parentNode!==row)row.appendChild(n)})}
-    else{if(camp&&logo)logo.after(camp);if(srch)bar.appendChild(srch);if(data)bar.appendChild(data);gbMore(false)}};
+    const camp=document.getElementById("snCampM"),plan=document.getElementById("snPlan"),srch=document.getElementById("snSearch"),data=document.getElementById("snData");
+    if(mq.matches){[camp,plan,srch,data].forEach(n=>{if(n&&n.parentNode!==row)row.appendChild(n)})}
+    else{if(camp&&logo)logo.after(camp);if(plan)bar.appendChild(plan);if(srch)bar.appendChild(srch);if(data)bar.appendChild(data);gbMore(false)}};
   place();if(mq.addEventListener)mq.addEventListener("change",place);else if(mq.addListener)mq.addListener(place);
   gbCamp();
   window.addEventListener("storage",e=>{if(e.key===STORE.profile||e.key===STORE.camps)gbCamp()})})();
