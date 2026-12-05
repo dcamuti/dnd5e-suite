@@ -26,6 +26,8 @@ test("schermo nero e testo libero: compaiono nella vista giocatori, l'indicatore
   await expect(pv.locator("#pvScr .pv-black")).toHaveCount(1);
   /* testo libero, con HTML che deve restare testo */
   await page.evaluate(() => scrPick());
+  /* la finestra porta il focus sul testo dopo un attimo: se succedesse durante il fill del titolo, il titolo finirebbe nel testo */
+  await expect(page.locator("#scrTB")).toBeFocused();
   await page.fill("#scrTT", "Lettera del barone");
   await page.fill("#scrTB", "Venite alla torre a mezzanotte.\n<img src=x onerror=alert(1)>");
   await page.click("#scrPickOv button[data-txt]");

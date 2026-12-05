@@ -60,6 +60,8 @@ async function seed(page) {
   return page.evaluate(() => ({ cripta: M.id, taverna: mapsAll().find(m => m.name === "Taverna").id }));
 }
 const T = page => page.evaluate(() => window.__tav);
+/* nei poll si legge con ?.: finché il tavolo non ha mandato il dato la lettura dà undefined e il poll riprova
+   (un TypeError invece fermerebbe subito il poll e il test fallirebbe a seconda dei tempi) */
 async function openTable(page) {
   await page.evaluate(() => tavOpen());
   await page.click('.tav-ov button[data-a="on"]');
@@ -132,8 +134,8 @@ test.describe("lato master", () => {
     expect(t.imgs[bgId].ruoli.sort()).toEqual(["pc_a", "pc_b", "spett"]);
     /* rivelare la nebbia rifà lo sfondo e fa comparire il goblin */
     await page.evaluate(() => { M.fog.shown = M.fog.shown.map(() => "1111111111"); saveSoon(); });
-    await expect.poll(async () => (await T(page)).cache.spett.map.map.objects.length, { timeout: 8000 }).toBe(4);
-    await expect.poll(async () => (await T(page)).cache.spett.map.map.bg.img, { timeout: 8000 }).not.toBe(bgId);
+    await expect.poll(async () => (await T(page)).cache.spett?.map?.map?.objects?.length, { timeout: 8000 }).toBe(4);
+    await expect.poll(async () => (await T(page)).cache.spett?.map?.map?.bg?.img, { timeout: 8000 }).not.toBe(bgId);
     expect((await T(page)).imgs[bgId]).toBeUndefined();
   });
 
@@ -151,7 +153,7 @@ test.describe("lato master", () => {
     expect(log.join()).not.toContain("o_spy");
     /* mappe separate: Bruno nella taverna, gli altri seguono la TV */
     await page.evaluate(id => { const c = tavCfg(); c.sep = true; c.map.pc_b = id; dbSet("tavolo", c); }, ids.taverna);
-    await expect.poll(async () => (await T(page)).cache.pc_b.map.map.id).toBe(ids.taverna);
+    await expect.poll(async () => (await T(page)).cache.pc_b?.map?.map?.id).toBe(ids.taverna);
     const c = (await T(page)).cache;
     expect(c.pc_a.map.map.id).toBe(ids.cripta); expect(c.spett.map.map.id).toBe(ids.cripta);
     expect(c.pc_b.meta.mappa).toBe("Taverna");
@@ -169,10 +171,10 @@ test.describe("lato master", () => {
     await expect(page.locator("#pvNow")).toHaveText("Ora: la mappa");
     /* schermo nero per tutti; «Torna alla mappa» toglie anche l'handout privato */
     await page.click("#scrBlackBtn");
-    await expect.poll(async () => (await T(page)).cache.pc_b.scr.scr.mode).toBe("black");
+    await expect.poll(async () => (await T(page)).cache.pc_b?.scr?.scr?.mode).toBe("black");
     await page.click("#scrMapBtn");
-    await expect.poll(async () => (await T(page)).cache.pc_a.scrp.scr.mode).toBe("map");
-    await expect.poll(async () => (await T(page)).cache.spett.scr.scr.mode).toBe("map");
+    await expect.poll(async () => (await T(page)).cache.pc_a?.scrp?.scr?.mode).toBe("map");
+    await expect.poll(async () => (await T(page)).cache.spett?.scr?.scr?.mode).toBe("map");
   });
 });
 
