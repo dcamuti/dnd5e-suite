@@ -127,7 +127,7 @@ impl Shared {
         q.push_back((ruolo.to_string(), testo.to_string()));
         true
     }
-    fn collegati(&self, tok: &str) -> usize {
+    fn collegati_tok(&self, tok: &str) -> usize {
         self.clients.lock().unwrap().iter().filter(|c| c.tok == tok).count()
     }
     fn esce(&self, id: u64) {
@@ -217,7 +217,7 @@ async fn ws(State(sh): State<Arc<Shared>>, Query(q): Query<HashMap<String, Strin
     let Some(ruolo) = sh.ruolo(&tok) else {
         return (StatusCode::FORBIDDEN, "Codice del tavolo non valido").into_response();
     };
-    if sh.collegati(&tok) >= COLL_MAX {
+    if sh.collegati_tok(&tok) >= COLL_MAX {
         return (StatusCode::TOO_MANY_REQUESTS, "Troppi collegamenti con questo codice").into_response();
     }
     /* dal telefono arrivano solo richieste piccole (RICH_LEN): un messaggio enorme non deve nemmeno essere letto */

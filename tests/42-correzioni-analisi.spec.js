@@ -46,7 +46,7 @@ test("enigmi: aperto dall'archivio si modifica quello giusto; «Al Diario» non 
     pzEdit(true); pzEdit(false, true);
     const out = { titolo: CUR.titolo, id: CUR.id };
     out.clean = pzClean('<a href="java&#9;script:alert(1)">x</a><svg><animate attributeName="href" values="javascript:1"/></svg>');
-    pzToDiary(); pzToDiary(); out.diary = dbGet("diary", {}).sessions[0].text.split("Sfinge").length - 1;
+    pzToDiary(); pzToDiary(); out.diary = dbGet("diary", {}).sessions[0].text.split("🔐").length - 1;   // una sola nota, anche dopo due clic
     return out;
   });
   expect(r).toMatchObject({ titolo: "Sfinge", id: "pz_t1", clean: "<a>x</a><svg></svg>", diary: 1 });
