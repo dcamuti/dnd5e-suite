@@ -1,6 +1,7 @@
 /* chiavi reali di tutti i dati della suite (dalla tabella STORE) */
 const SUITE_KEYS=Object.values(STORE);
 async function backupSuite(){
+  try{window.dispatchEvent(new Event("beforeunload"))}catch(e){}/* le pagine salvano le modifiche in sospeso (es. la mappa aperta), come prima di esportare una campagna */
   const data={type:"dnd5e_suite_backup",ver:4,schema:DB_SCHEMA,date:new Date().toISOString(),store:{}};
   let n=0;SUITE_KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null){data.store[k]=v;if(k!==STORE.camps)n++}}catch(e){}});
   /* le campagne non attive: una voce per campagna, con i valori grezzi delle sue chiavi */
@@ -42,8 +43,9 @@ function restoreSuite(file){
     /* immagini: aggiunte, mai cancellate; i riferimenti delle mappe seguono gli ID nella libreria */
     let imgMap={},imgFail=false;if(nImg){try{imgMap=await mergeAssets(d.assets)}catch(e){imgFail=true}}
     if(st[STORE.maps])st[STORE.maps]=remapAssetIds(st[STORE.maps],imgMap);
-    /* sostituzione completa: le chiavi della suite assenti nel backup vengono rimosse, così non restano dati misti */
-    let fail=0;
+    /* sostituzione completa: le chiavi della suite assenti nel backup vengono rimosse, così non restano dati misti.
+       Da qui la pagina non scrive più (DB_LOCK): un salvataggio in sospeso, anche quello alla ricarica, sovrascriverebbe il ripristino */
+    DB_LOCK=true;let fail=0;
     SUITE_KEYS.forEach(k=>{if(k===STORE.camps&&!reg)return;try{if(keys.includes(k))localStorage.setItem(k,safeStoreVal(k,st[k]));else localStorage.removeItem(k)}catch(e){fail++}});
     if(reg){const parks=d.camps&&typeof d.camps==="object"?d.camps:{},ck=CAMP_DATA.map(n=>STORE[n]);
       Object.keys(localStorage).filter(k=>k.indexOf(CAMP_PARK)===0).forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});

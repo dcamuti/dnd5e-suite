@@ -46,12 +46,12 @@ function cacheKey(url) {
   if (u.pathname.endsWith("/")) u.pathname += "index.html";
   return u.href;
 }
-async function networkFirst(req) {
+async function networkFirst(req, e) {
   const cache = await caches.open(CACHE), key = cacheKey(req.url);
   try {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), NET_TIMEOUT);
     const res = await fetch(req, { signal: ctl.signal }); clearTimeout(t);
-    if (res.ok) cache.put(key, res.clone());
+    if (res.ok) e.waitUntil(cache.put(key, res.clone()));
     return res;
   } catch (err) {
     const hit = await cache.match(key);
@@ -59,17 +59,17 @@ async function networkFirst(req) {
     throw err;
   }
 }
-async function cacheFirst(req) {
+async function cacheFirst(req, e) {
   const cache = await caches.open(CACHE), key = cacheKey(req.url), hit = await cache.match(key);
   if (hit) return hit;
   const res = await fetch(req);
-  if (res.ok) cache.put(key, res.clone());
+  if (res.ok) e.waitUntil(cache.put(key, res.clone()));
   return res;
 }
 self.addEventListener("fetch", e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin || url.href.indexOf(self.registration.scope) !== 0) return;
   const fixed = /\.(woff2|png|svg)$/.test(url.pathname);
-  e.respondWith(fixed ? cacheFirst(req) : networkFirst(req));
+  e.respondWith(fixed ? cacheFirst(req, e) : networkFirst(req, e));
   if (req.mode === "navigate" && Date.now() - lastRefresh > REFRESH_EVERY) e.waitUntil(refreshAll());
 });

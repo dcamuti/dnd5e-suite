@@ -4,7 +4,8 @@ let DIARY_Q=null;
 function diaryFind(D,kind,item,src){const key=kind==="hooks"?"text":"name",nm=x=>(x&&x[key]||"").trim().toLowerCase(),v=nm(item);
   if(src&&src.t&&src.id){const same=D[kind].filter(x=>x&&x.src&&x.src.t===src.t&&x.src.id===src.id);
     const byKey=same.find(x=>nm(x)===v);if(byKey)return byKey;
-    if(SRC_SELF.includes(src.t)&&same.length===1)return same[0];
+    /* un luogo o un aggancio del Mondo rinominato è sempre la stessa voce (i PNG del luogo no: possono essere più d'uno) */
+    if((SRC_SELF.includes(src.t)||(src.t==="wld"&&kind!=="npcs"))&&same.length===1)return same[0];
     return D[kind].find(x=>x&&!x.src&&nm(x)===v)||null}
   return D[kind].find(x=>nm(x)===v)||null}
 function diaryApply(D,kind,item,src,upd){

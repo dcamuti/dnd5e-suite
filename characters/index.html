@@ -2617,14 +2617,15 @@ const PZ_ALLOW=false;
 const PZ_HTML_KEYS=["player","dm"];
 function cleanHtml(html){
   try{const doc=new DOMParser().parseFromString("<body>"+(html||"")+"</body>","text/html");
-    doc.body.querySelectorAll("script,iframe,object,embed,link,meta,base,form,frame,frameset,noscript,template,style").forEach(n=>n.remove());
+    /* anche le animazioni SVG e <use>: possono cambiare un href in javascript: dopo il filtro degli attributi; MathML non serve agli enigmi */
+    doc.body.querySelectorAll("script,iframe,object,embed,link,meta,base,form,frame,frameset,noscript,template,style,animate,set,animateMotion,animatemotion,animateTransform,animatetransform,use,math").forEach(n=>n.remove());
     doc.body.querySelectorAll("*").forEach(el=>[...el.attributes].forEach(a=>{
       const n=a.name.toLowerCase(),v=(a.value||"").replace(/[\s\u0000-\u001f]/g,"").toLowerCase();
       const urlAttr=["href","src","xlink:href","action","formaction","background","poster"].includes(n);
       if(n.startsWith("on")||n==="srcdoc"||(urlAttr&&(v.startsWith("javascript:")||v.startsWith("vbscript:")||(v.startsWith("data:")&&!v.startsWith("data:image/")))))el.removeAttribute(a.name)}));
     return doc.body.innerHTML}catch(e){return String(html||"").replace(/[<>]/g,"")}}
-/* testo importato (file, backup, link): si tolgono solo < e > (niente tag); virgolette e & restano come scritti */
-function cleanStr(v){return v.replace(/[<>]/g,"")}
+/* testo importato (file, backup, link): si toglie solo il < che aprirebbe un tag (seguito da lettera, / ! o ?); «HP<10», «<3» e > restano come scritti, come virgolette e & */
+function cleanStr(v){return v.replace(/<(?=[A-Za-z\/!?])/g,"")}
 function safeParse(txt,allowPzHtml){
   return JSON.parse(txt,(k,v)=>{
     if(typeof v!=="string")return v;
@@ -2632,7 +2633,8 @@ function safeParse(txt,allowPzHtml){
     if(k==="id")return v.replace(/[^\w-]/g,"");
     return cleanStr(v)})}
 /* valore di una chiave del backup: è JSON (tranne la lingua, che è testo semplice) */
-function safeStoreVal(k,v){try{return JSON.stringify(safeParse(v,k==="dnd5e_puzzles"))}catch(e){return String(v).replace(/[^\w-]/g,"")}}
+function safeStoreVal(k,v){if(STORE_RAW.some(n=>STORE[n]===k))return String(v).replace(/[^\w:.+-]/g,"").slice(0,64);/* testo semplice (lingua, data dell'ultimo backup): non è JSON */
+  try{return JSON.stringify(safeParse(v,k==="dnd5e_puzzles"))}catch(e){return String(v).replace(/[^\w-]/g,"")}}
 /* stringa come argomento JS dentro un attributo HTML tra virgolette, es. onclick="f(${jsa(nome)})": regge apostrofi, virgolette, & e < */
 function jsa(s){return JSON.stringify(String(s??"")).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
 /* ID univoci e stabili: tipo_tempo_casuale, es. npc_mvtd9yx6_k3f9q2ab. Tipi: pc npc enc trk fx ses dnpc plc hok xp pz wld fz hb dun */
@@ -2816,7 +2818,8 @@ function saveChar(){
   list.unshift({id:C.id,name:C.name||"Senza nome",info:`${rN(C.race)} · ${entries().map(e=>cN(e.n)+" "+e.lv).join(" / ")}`,ts:Date.now(),
     syncTs:Math.max(C._syncTs||0,(prevE&&prevE.syncTs)||0),data:C,st:partyStats(C),cb:combatProfile(C)});
   if(LVUP&&LVUP.id===C.id&&totLevel()>LVUP.from)LVUP=null;
-  dbSet("chars",list.slice(0,60));
+  /* niente tetto silenzioso: se lo spazio finisce dbSet lo dice e il roster resta com'era */
+  if(!dbSet("chars",list))return;
   const cm=document.getElementById("charModal");
   if(cm&&cm.style.display==="flex")renderCharModal();else uiNote("💾 Personaggio salvato: "+(C.name||"Senza nome"),3400);
 }
@@ -2824,7 +2827,9 @@ function loadChar(id){const it=roster().find(x=>x.id===id);if(!it)return;
   C=JSON.parse(JSON.stringify(it.data));C._syncTs=it.syncTs||0;sanitizeChar();closeCharModal();
   if(C.race&&C.cls)buildSheet();else startWizard(true)}
 function delChar(id){const prev=roster(),it=prev.find(x=>x.id===id);if(!it)return;dbSet("chars",prev.filter(x=>x.id!==id));renderCharModal();
-  uiUndo(`🗑 «${it.name||"Personaggio"}» eliminato`,()=>{dbSet("chars",prev);renderCharModal()})}
+  /* l'annullamento rimette solo questo personaggio, al suo posto: le altre modifiche restano */
+  uiUndo(`🗑 «${it.name||"Personaggio"}» eliminato`,()=>{const cur=roster(),i=prev.indexOf(it);
+    if(!cur.some(x=>x.id===id)){cur.splice(Math.min(i<0?cur.length:i,cur.length),0,it);dbSet("chars",cur)}renderCharModal()})}
 function exportChar(id){
   let name,data;
   if(id){const it=roster().find(x=>x.id===id);if(!it)return;name=it.name;data=it.data}
@@ -3431,10 +3436,11 @@ function sanitizeChar(){
     if(!a||(a[7]==="HB"&&!ENABLED.has("HB")))C.gear.armor="None"}
   if(C.gear&&C.gear.shield){const s=shieldOf(C.gear.shield);
     if(!s||(s[4]==="HB"&&!ENABLED.has("HB")))C.gear.shield=false}
-  (C.multi||[]).forEach((m,i)=>{
-    if(m.n){const mc=clsOf(m.n);
-      if(!mc||!okSrc(mc.src)){C.multi.splice(i,1);C.asi=[];return}
-      if(m.sub){const msc=mc.sub.find(x=>x[0]===m.sub);if(!msc||!okSrc(msc[1]))m.sub=null}}});
+  /* all'indietro: togliere una classe non deve far saltare la successiva */
+  for(let i=(C.multi||[]).length-1;i>=0;i--){const m=C.multi[i];
+    if(m&&m.n){const mc=clsOf(m.n);
+      if(!mc||!okSrc(mc.src)){C.multi.splice(i,1);C.asi=[];continue}
+      if(m.sub){const msc=mc.sub.find(x=>x[0]===m.sub);if(!msc||!okSrc(msc[1]))m.sub=null}}}
   const okSp=n=>{const sp=SPELLS.find(x=>x[0]===n);return sp&&okSrc(sp[4]||"PHB")};
   for(const k in (C.mag||{})){C.mag[k].cants=C.mag[k].cants.filter(okSp);C.mag[k].spl=C.mag[k].spl.filter(okSp);if(C.mag[k].sec)C.mag[k].sec=C.mag[k].sec.filter(okSp);
     if(C.mag[k].arc)for(const a in C.mag[k].arc)if(C.mag[k].arc[a]&&!okSp(C.mag[k].arc[a]))C.mag[k].arc[a]=null}
@@ -3810,7 +3816,7 @@ function stClass(){
   let h=`<h2>Scegli classe e livello</h2><div class="hint">${list.length} classi e ${list.reduce((t,c)=>t+subclAvail(c).length,0)} sottoclassi dai manuali attivi.</div>
   <label class="fld" style="max-width:220px"><span>Livello classe primaria</span><select onchange="C.level=+this.value;if(C.level<((clsObj()||{}).subLv||3))C.subclass=null;renderStep()">${Array.from({length:20-(C.multi||[]).reduce((t,m)=>t+(m.lv||0),0)},(_,i)=>`<option ${C.level===i+1?"selected":""}>${i+1}</option>`).join("")}</select></label>
   <div class="grid cols3">`;
-  list.forEach(c=>{h+=`<div class="card ${C.cls===c.n?"sel":""}" onclick="C.cls='${c.n}';C.subclass=null;C.skills=[];C.asi=[];C.gear=null;renderStep()"><div class="csrc">${c.src}</div><div class="cname">${cN(c.n)}</div><div class="cinfo">d${c.hd} · TS ${c.saves.map(s=>ABIL_IT[s].slice(0,3)).join("/")}${c.cast?" · incantatore":""}</div></div>`});
+  list.forEach(c=>{h+=`<div class="card ${C.cls===c.n?"sel":""}" onclick="if(C.cls!=='${c.n}'){C.cls='${c.n}';C.subclass=null;C.skills=[];C.asi=[];C.gear=null;C.multi=(C.multi||[]).filter(m=>m.n!=='${c.n}')}renderStep()"><div class="csrc">${c.src}</div><div class="cname">${cN(c.n)}</div><div class="cinfo">d${c.hd} · TS ${c.saves.map(s=>ABIL_IT[s].slice(0,3)).join("/")}${c.cast?" · incantatore":""}</div></div>`});
   h+=`</div>`;
   const c=clsObj();
   if(c){
@@ -4148,7 +4154,7 @@ function doRoll(label,md){const r=d20adv();dlog(`${htmlEsc(label)}: (${r.txt})${
 function rollDmg(label,dmg,md){const mm=dmg.match(/(\d+)d(\d+)/);let tot=0,det=[];
   if(mm)for(let i=0;i<+mm[1];i++){const r=1+Math.floor(Math.random()*+mm[2]);tot+=r;det.push(r)}
   tot+=md;dlog(`${htmlEsc(label)} danni: [${det.join(",")}]${md?(md>0?"+":"")+md:""} = <b>${tot}</b>`)}
-function hpMod(d){const p=play(),mx=hpOf(finalScores());p.hp=Math.max(0,Math.min(mx,(p.hp==null?mx:p.hp)+d));buildSheet()}
+function hpMod(d){const p=play(),mx=hpOf(finalScores());if(d<0&&p.thp>0){const t=Math.min(p.thp,-d);p.thp-=t;d+=t}p.hp=Math.max(0,Math.min(mx,(p.hp==null?mx:p.hp)+d));buildSheet()}
 function thpMod(d){const p=play();p.thp=Math.max(0,(p.thp||0)+d);buildSheet()}
 function pipSet(field,k,lvl){const p=play();
   if(field==="hd")p.hd=p.hd===k+1?k:k+1;
@@ -4183,7 +4189,7 @@ function shortRest(){const p=play();p.pact=0;p.res=p.res||{};
   classResources().forEach(r=>{if(r.reset==="breve")delete p.res[r.key]});
   buildSheet();dlog("⏸ Riposo breve: slot del patto e risorse a ricarica breve ripristinati (spendi Dadi Vita per curarti)")}
 function longRest(){const p=play();p.hp=null;p.thp=0;p.slots={};p.pact=0;p.dsS=0;p.dsF=0;p.res={};p.cond=[];
-  p.hd=Math.max(0,p.hd-Math.max(1,Math.floor(totLevel()/2)));buildSheet();dlog("🌙 Riposo lungo: PF e slot ripristinati, recuperata metà dei Dadi Vita")}
+  p.hd=Math.max(0,(+p.hd||0)-Math.max(1,Math.floor(totLevel()/2)));buildSheet();dlog("🌙 Riposo lungo: PF e slot ripristinati, recuperata metà dei Dadi Vita")}
 function pips(n,used,fnTpl,round){let s="";
   for(let k=0;k<n;k++)s+=`<span class="pip ${round?"rnd":""} ${k<used?"on":""}"${PLAY?` style="cursor:pointer;width:13px;height:13px" onclick="${fnTpl.replace(/%K/g,k)}"`:""}></span>`;
   return s}
@@ -4340,9 +4346,10 @@ function rollHp(){C.hpRolls=[];
   entries().forEach((e,i)=>{const hd=clsOf(e.n).hd;
     for(let l=0;l<e.lv;l++){if(i===0&&l===0)continue;C.hpRolls.push(1+Math.floor(Math.random()*hd))}})}
 function hpOf(f){const cm=mod(f.con);let hp=0;
-  if(C.hpMode==="roll"&&C.hpRolls&&C.hpRolls.length===Math.max(0,totLevel()-1)){
-    const hd0=clsOf(entries()[0].n).hd;
-    hp=hd0+cm;C.hpRolls.forEach(r2=>hp+=Math.max(1,r2+cm));
+  /* PF tirati: i tiri valgono per i livelli che hanno; i livelli nuovi (salita di livello) usano la media finché non si ritira */
+  if(C.hpMode==="roll"&&Array.isArray(C.hpRolls)&&C.hpRolls.length){let k=0;
+    entries().forEach((e,i)=>{const hd=clsOf(e.n).hd;for(let l=0;l<e.lv;l++){if(i===0&&l===0){hp+=hd+cm;continue}
+      const r2=+C.hpRolls[k++];hp+=r2>=1&&r2<=hd?Math.max(1,r2+cm):Math.floor(hd/2)+1+cm}});
   }else{
     entries().forEach((e,i)=>{const hd=clsOf(e.n).hd;
       if(i===0)hp+=hd+cm+(e.lv-1)*(Math.floor(hd/2)+1+cm);
@@ -4782,10 +4789,12 @@ async function mergeAssets(list){const map={};if(!Array.isArray(list)||!list.len
     await assetPut(rec);byId.set(id,rec);if(hash)byHash.set(hash,rec);map[x.id]=id}catch(e){}}
   return map}
 /* sostituisce gli ID delle immagini in un testo JSON (gli ID sono token univoci, es. tex_mvto…_k3f9q2ab) */
-function remapAssetIds(txt,map){let out=txt;Object.keys(map).forEach(o=>{if(map[o]!==o)out=out.split('"'+o+'"').join('"'+map[o]+'"')});return out}
+/* in un solo passaggio: con {a→b, b→c} un riferimento ad a diventa b, non c */
+function remapAssetIds(txt,map){const m=Object.keys(map).filter(o=>map[o]!==o);if(!m.length)return txt;return txt.replace(/"([\w-]+)"/g,(x,id)=>m.includes(id)?'"'+map[id]+'"':x)}
 /* chiavi reali di tutti i dati della suite (dalla tabella STORE) */
 const SUITE_KEYS=Object.values(STORE);
 async function backupSuite(){
+  try{window.dispatchEvent(new Event("beforeunload"))}catch(e){}/* le pagine salvano le modifiche in sospeso (es. la mappa aperta), come prima di esportare una campagna */
   const data={type:"dnd5e_suite_backup",ver:4,schema:DB_SCHEMA,date:new Date().toISOString(),store:{}};
   let n=0;SUITE_KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null){data.store[k]=v;if(k!==STORE.camps)n++}}catch(e){}});
   /* le campagne non attive: una voce per campagna, con i valori grezzi delle sue chiavi */
@@ -4827,8 +4836,9 @@ function restoreSuite(file){
     /* immagini: aggiunte, mai cancellate; i riferimenti delle mappe seguono gli ID nella libreria */
     let imgMap={},imgFail=false;if(nImg){try{imgMap=await mergeAssets(d.assets)}catch(e){imgFail=true}}
     if(st[STORE.maps])st[STORE.maps]=remapAssetIds(st[STORE.maps],imgMap);
-    /* sostituzione completa: le chiavi della suite assenti nel backup vengono rimosse, così non restano dati misti */
-    let fail=0;
+    /* sostituzione completa: le chiavi della suite assenti nel backup vengono rimosse, così non restano dati misti.
+       Da qui la pagina non scrive più (DB_LOCK): un salvataggio in sospeso, anche quello alla ricarica, sovrascriverebbe il ripristino */
+    DB_LOCK=true;let fail=0;
     SUITE_KEYS.forEach(k=>{if(k===STORE.camps&&!reg)return;try{if(keys.includes(k))localStorage.setItem(k,safeStoreVal(k,st[k]));else localStorage.removeItem(k)}catch(e){fail++}});
     if(reg){const parks=d.camps&&typeof d.camps==="object"?d.camps:{},ck=CAMP_DATA.map(n=>STORE[n]);
       Object.keys(localStorage).filter(k=>k.indexOf(CAMP_PARK)===0).forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
@@ -5196,7 +5206,7 @@ function gsIndex(){const arr=n=>{const a=dbGet(n,[]);return Array.isArray(a)?a:[
     out.push({grp,url:SUITE_ROOT+dir+"/index.html#"+hash,title,sub:sub||"",text:t.a.join(" · ")})};
   arr("chars").forEach(c=>{if(!c||!c.id)return;const s=c.st||{};add("Schede PG","characters","open="+c.id,s.name||c.name,[s.race,s.cls].filter(Boolean).join(" · "),[s.race,s.cls,c.data&&c.data.notes,c.data&&c.data.backstory])});
   arr("npcs").forEach(n=>{if(n&&n.id)add("NPC","npcs","open="+n.id,n.name,[n.race,n.occ].filter(Boolean).join(" · "),n)});
-  arr("encSaved").forEach(e=>{if(e&&e.id)add("Incontri","encounters","open="+e.id,e.name,"incontro salvato",(e.enc||[]).map(r=>r.n))});
+  arr("encSaved").forEach(e=>{if(e&&e.id)add("Incontri","encounters","open="+e.id,e.name,"incontro salvato",(e.enc||[]).map(r=>r&&r.n))});
   arr("encHb").forEach(m=>{if(m&&m.id)add("Incontri","encounters","sb="+encodeURIComponent(m.id),m.it||m.n,"mostro homebrew · GS "+(m.cr??"?"),m)});
   const D=dbGet("diary",{})||{},q=t=>"q="+encodeURIComponent(String(t||"").slice(0,60));
   (Array.isArray(D.sessions)?D.sessions:[]).forEach(s=>{if(s)add("Diario","journal",q(s.title),s.title||"Sessione",["sessione",s.date].filter(Boolean).join(" · "),s)});
@@ -5207,7 +5217,7 @@ function gsIndex(){const arr=n=>{const a=dbGet(n,[]);return Array.isArray(a)?a:[
   (Array.isArray(W.saved)?W.saved:[]).forEach(x=>{if(x&&x.id)add("Mondo","world","open="+x.id,x.title||x.name,x.date||"",x)});
   (Array.isArray(W.factions)?W.factions:[]).forEach(f=>{if(f&&f.id)add("Mondo","world","open="+f.id,f.name,"fazione",f)});
   arr("puzzles").forEach(p=>{if(p&&p.id)add("Enigmi","puzzles","open="+p.id,p.name,p.tipo,p)});
-  arr("maps").forEach(m=>{if(m&&m.id)add("Mappe","maps","open="+m.id,m.name,m.grid?m.grid.w+"×"+m.grid.h+" caselle":"",[m.notes,(m.objects||[]).map(o=>[o.label,o.alias,o.note]),(m.areas||[]).map(a=>a.label)])});
+  arr("maps").forEach(m=>{if(m&&m.id)add("Mappe","maps","open="+m.id,m.name,m.grid?m.grid.w+"×"+m.grid.h+" caselle":"",[m.notes,(m.objects||[]).map(o=>o&&[o.label,o.alias,o.note]),(m.areas||[]).map(a=>a&&a.label)])});
   out.forEach(r=>{r.nt=gsNorm(r.title);r.nx=gsNorm(r.sub+" · "+r.text)});return out}
 /* tutte le parole cercate devono comparire; prima gli elementi che le hanno nel titolo */
 function gsFind(idx,query){const words=gsNorm(query).split(/\s+/).filter(Boolean);if(!words.length)return[];
@@ -5292,14 +5302,15 @@ async function appSync(force){if(!IN_APP||!APP_DIR)return true;if(APP_BUSY){APP_
     /* campagne eliminate: il loro file se ne va (resta nei backup) */
     for(const f of await appInvoke("dati_elenco",{rel:"campagne"}))if(/\.json$/.test(f.name)&&!files["campagne/"+f.name])await appInvoke("dati_elimina",{rel:"campagne/"+f.name});
     /* immagini: un file per immagine, scritto una volta; l'indice dice nomi e tipi */
-    let imgs=[];try{imgs=await assetAll()}catch(e){}
-    const have=new Set((await appInvoke("dati_elenco",{rel:"immagini"})).map(f=>f.name)),idx=[];
+    /* libreria non leggibile (IndexedDB bloccato): le immagini della cartella restano come sono, altrimenti verrebbero cancellate tutte */
+    let imgs=null;try{imgs=await assetAll()}catch(e){}
+    if(imgs){const have=new Set((await appInvoke("dati_elenco",{rel:"immagini"})).map(f=>f.name)),idx=[];
     for(const a of imgs){const fn=a.id+"."+appExt(a.mime);idx.push({id:a.id,file:fn,name:a.name,kind:a.kind,mime:a.mime,w:a.w,h:a.h,hash:a.hash||"",created:a.created||""});
       if(!have.has(fn)){const u=await blobToDataUrl(a.blob);await appInvoke("dati_scrivi_bin",{rel:"immagini/"+fn,b64:u.slice(u.indexOf(",")+1)})}}
     const keep=new Set(idx.map(x=>x.file).concat("indice.json"));
     for(const n of have)if(!keep.has(n)&&!/\.tmp$/.test(n))await appInvoke("dati_elimina",{rel:"immagini/"+n});
     const r=await appInvoke("dati_scrivi",{rel:"immagini/indice.json",text:JSON.stringify(idx,null,1),force:!!force});
-    if(r.conflict){APP_STOP=true;appConflict("immagini/indice.json",r.mtime);return false}last=Math.max(last,r.mtime);
+    if(r.conflict){APP_STOP=true;appConflict("immagini/indice.json",r.mtime);return false}last=Math.max(last,r.mtime)}
     try{localStorage.setItem(APP_SYNC_KEY,String(Math.max(last,Date.now())))}catch(e){}
     return true}
   catch(e){console.error("Antro del Master: salvataggio nella cartella dei dati non riuscito",e);uiNote("⚠ Salvataggio nella cartella dei dati non riuscito: "+String(e&&e.message||e).slice(0,120),8000);return false}
@@ -5544,7 +5555,8 @@ function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Objec
 /* tracker: solo le righe visibili; dei mostri solo se sono a terra; i PF dei PG se la mappa li mostra (il proprio sempre) */
 function tavTrk(r,pl){const t=dbGet("encTrk",null);if(!t||!Array.isArray(t.list))return{list:[],turn:-1,round:0,fx:[],on:false};
   const rows=t.list.filter(u=>u&&u.id&&visOf("trk",u)==="all"),act=t.list[t.turn];
-  const list=rows.map(u=>{const o={id:u.id,name:String(u.name||""),pc:!!u.pc,init:u.init??null,cond:Array.isArray(u.cond)?u.cond.map(String):[]};
+  /* nomi delle creature come sulla mappa: con «solo PG» o «nessuno» i telefoni vedono «Creatura» */
+  const list=rows.map(u=>{const o={id:u.id,name:u.pc||(pl.names||"all")==="all"?String(u.name||""):"Creatura",pc:!!u.pc,init:u.init??null,cond:Array.isArray(u.cond)?u.cond.map(String):[]};
     if(u.pc){o.charId=u.charId;if(pl.pcHp!==false||u.charId===r){o.hp=u.hp;o.hpMax=u.hpMax;o.thp=u.thp||0}}
     else o.hp=u.hp==null?null:u.hp<=0?0:1;return o});
   return{list,turn:act?rows.indexOf(act):-1,round:+t.round||0,fx:[],on:t.turn>=0}}

@@ -30,14 +30,15 @@ async function appSync(force){if(!IN_APP||!APP_DIR)return true;if(APP_BUSY){APP_
     /* campagne eliminate: il loro file se ne va (resta nei backup) */
     for(const f of await appInvoke("dati_elenco",{rel:"campagne"}))if(/\.json$/.test(f.name)&&!files["campagne/"+f.name])await appInvoke("dati_elimina",{rel:"campagne/"+f.name});
     /* immagini: un file per immagine, scritto una volta; l'indice dice nomi e tipi */
-    let imgs=[];try{imgs=await assetAll()}catch(e){}
-    const have=new Set((await appInvoke("dati_elenco",{rel:"immagini"})).map(f=>f.name)),idx=[];
+    /* libreria non leggibile (IndexedDB bloccato): le immagini della cartella restano come sono, altrimenti verrebbero cancellate tutte */
+    let imgs=null;try{imgs=await assetAll()}catch(e){}
+    if(imgs){const have=new Set((await appInvoke("dati_elenco",{rel:"immagini"})).map(f=>f.name)),idx=[];
     for(const a of imgs){const fn=a.id+"."+appExt(a.mime);idx.push({id:a.id,file:fn,name:a.name,kind:a.kind,mime:a.mime,w:a.w,h:a.h,hash:a.hash||"",created:a.created||""});
       if(!have.has(fn)){const u=await blobToDataUrl(a.blob);await appInvoke("dati_scrivi_bin",{rel:"immagini/"+fn,b64:u.slice(u.indexOf(",")+1)})}}
     const keep=new Set(idx.map(x=>x.file).concat("indice.json"));
     for(const n of have)if(!keep.has(n)&&!/\.tmp$/.test(n))await appInvoke("dati_elimina",{rel:"immagini/"+n});
     const r=await appInvoke("dati_scrivi",{rel:"immagini/indice.json",text:JSON.stringify(idx,null,1),force:!!force});
-    if(r.conflict){APP_STOP=true;appConflict("immagini/indice.json",r.mtime);return false}last=Math.max(last,r.mtime);
+    if(r.conflict){APP_STOP=true;appConflict("immagini/indice.json",r.mtime);return false}last=Math.max(last,r.mtime)}
     try{localStorage.setItem(APP_SYNC_KEY,String(Math.max(last,Date.now())))}catch(e){}
     return true}
   catch(e){console.error("Antro del Master: salvataggio nella cartella dei dati non riuscito",e);uiNote("⚠ Salvataggio nella cartella dei dati non riuscito: "+String(e&&e.message||e).slice(0,120),8000);return false}

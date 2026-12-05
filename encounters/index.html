@@ -828,14 +828,15 @@ const PZ_ALLOW=false;
 const PZ_HTML_KEYS=["player","dm"];
 function cleanHtml(html){
   try{const doc=new DOMParser().parseFromString("<body>"+(html||"")+"</body>","text/html");
-    doc.body.querySelectorAll("script,iframe,object,embed,link,meta,base,form,frame,frameset,noscript,template,style").forEach(n=>n.remove());
+    /* anche le animazioni SVG e <use>: possono cambiare un href in javascript: dopo il filtro degli attributi; MathML non serve agli enigmi */
+    doc.body.querySelectorAll("script,iframe,object,embed,link,meta,base,form,frame,frameset,noscript,template,style,animate,set,animateMotion,animatemotion,animateTransform,animatetransform,use,math").forEach(n=>n.remove());
     doc.body.querySelectorAll("*").forEach(el=>[...el.attributes].forEach(a=>{
       const n=a.name.toLowerCase(),v=(a.value||"").replace(/[\s\u0000-\u001f]/g,"").toLowerCase();
       const urlAttr=["href","src","xlink:href","action","formaction","background","poster"].includes(n);
       if(n.startsWith("on")||n==="srcdoc"||(urlAttr&&(v.startsWith("javascript:")||v.startsWith("vbscript:")||(v.startsWith("data:")&&!v.startsWith("data:image/")))))el.removeAttribute(a.name)}));
     return doc.body.innerHTML}catch(e){return String(html||"").replace(/[<>]/g,"")}}
-/* testo importato (file, backup, link): si tolgono solo < e > (niente tag); virgolette e & restano come scritti */
-function cleanStr(v){return v.replace(/[<>]/g,"")}
+/* testo importato (file, backup, link): si toglie solo il < che aprirebbe un tag (seguito da lettera, / ! o ?); «HP<10», «<3» e > restano come scritti, come virgolette e & */
+function cleanStr(v){return v.replace(/<(?=[A-Za-z\/!?])/g,"")}
 function safeParse(txt,allowPzHtml){
   return JSON.parse(txt,(k,v)=>{
     if(typeof v!=="string")return v;
@@ -843,7 +844,8 @@ function safeParse(txt,allowPzHtml){
     if(k==="id")return v.replace(/[^\w-]/g,"");
     return cleanStr(v)})}
 /* valore di una chiave del backup: è JSON (tranne la lingua, che è testo semplice) */
-function safeStoreVal(k,v){try{return JSON.stringify(safeParse(v,k==="dnd5e_puzzles"))}catch(e){return String(v).replace(/[^\w-]/g,"")}}
+function safeStoreVal(k,v){if(STORE_RAW.some(n=>STORE[n]===k))return String(v).replace(/[^\w:.+-]/g,"").slice(0,64);/* testo semplice (lingua, data dell'ultimo backup): non è JSON */
+  try{return JSON.stringify(safeParse(v,k==="dnd5e_puzzles"))}catch(e){return String(v).replace(/[^\w-]/g,"")}}
 /* stringa come argomento JS dentro un attributo HTML tra virgolette, es. onclick="f(${jsa(nome)})": regge apostrofi, virgolette, & e < */
 function jsa(s){return JSON.stringify(String(s??"")).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
 /* ID univoci e stabili: tipo_tempo_casuale, es. npc_mvtd9yx6_k3f9q2ab. Tipi: pc npc enc trk fx ses dnpc plc hok xp pz wld fz hb dun */
@@ -1094,7 +1096,8 @@ let DIARY_Q=null;
 function diaryFind(D,kind,item,src){const key=kind==="hooks"?"text":"name",nm=x=>(x&&x[key]||"").trim().toLowerCase(),v=nm(item);
   if(src&&src.t&&src.id){const same=D[kind].filter(x=>x&&x.src&&x.src.t===src.t&&x.src.id===src.id);
     const byKey=same.find(x=>nm(x)===v);if(byKey)return byKey;
-    if(SRC_SELF.includes(src.t)&&same.length===1)return same[0];
+    /* un luogo o un aggancio del Mondo rinominato è sempre la stessa voce (i PNG del luogo no: possono essere più d'uno) */
+    if((SRC_SELF.includes(src.t)||(src.t==="wld"&&kind!=="npcs"))&&same.length===1)return same[0];
     return D[kind].find(x=>x&&!x.src&&nm(x)===v)||null}
   return D[kind].find(x=>nm(x)===v)||null}
 function diaryApply(D,kind,item,src,upd){
@@ -1153,14 +1156,16 @@ const DIFF_N=["Facile","Media","Difficile","Mortale"];
 function partyLevels(){
   const mix=$("pMix").value.trim();
   if(mix){const v=mix.split(/[,;\s]+/).map(x=>parseInt(x,10)).filter(x=>x>=1&&x<=20);if(v.length)return v}
-  return Array(parseInt($("pNum").value,10)).fill(parseInt($("pLvl").value,10));
+  const cl=(v,lo,hi)=>Math.min(hi,Math.max(lo,parseInt(v,10)||lo));
+  return Array(cl($("pNum").value,1,20)).fill(cl($("pLvl").value,1,20));
 }
 function partyTh(){const lv=partyLevels();const t=[0,0,0,0];lv.forEach(l=>TH[l].forEach((x,i)=>t[i]+=x));return t}
 function encMult(n){
   const p=partyLevels().length;
-  const steps=[1,1.5,2,2.5,3,4];
-  let i=n<=1?0:n===2?1:n<=6?2:n<=10?3:n<=14?4:5;
-  if(p<3)i=Math.min(5,i+1);else if(p>=6)i=Math.max(0,i-1);
+  /* GdM: con meno di 3 PG si sale di un gradino (fino a ×5), con 6 o più si scende (fino a ×0,5) */
+  const steps=[0.5,1,1.5,2,2.5,3,4,5];
+  let i=n<=1?1:n===2?2:n<=6?3:n<=10?4:n<=14?5:6;
+  if(p<3)i=Math.min(7,i+1);else if(p>=6)i=Math.max(0,i-1);
   return steps[i];
 }
 function renderTh(){
@@ -1966,12 +1971,14 @@ function addToEnc(idx){
   renderEnc();
   toast(`➕ ${MONSTERS[idx].it} aggiunto all'incontro (${ENC.reduce((s,r)=>s+r.q,0)} nemici) — scheda «Incontro»`);
 }
+/* nome unico nel tracker: «Goblin», poi «Goblin 2», «Goblin 3»…; num: numera anche il primo (gruppo di più mostri) */
+function trkName(base,num){const used=new Set(TRK.list.map(u=>u.name));if(!num&&!used.has(base))return base;
+  let k=used.has(base)?2:1;while(used.has(base+" "+k))k++;return base+" "+k}
 function addToTrk(idx,v){
   const m=variantOf(MONSTERS[idx],v||0);
-  const hpm=hpFromDice(m);
-  const count=TRK.list.filter(u=>u.mi===idx).length;
+  const hpm=hpFromDice(m,v);
   TRK.list.push({id:newId("trk"),
-   name:m.it+(count?" "+(count+1):""),sub:MONSTERS[idx].n+" · GS "+m.cr,mi:idx,mn:MONSTERS[idx].n,pc:false,
+   name:trkName(m.it),sub:MONSTERS[idx].n+" · GS "+m.cr,mi:idx,mn:MONSTERS[idx].n,pc:false,
    init:null,ac:parseInt(m.ac,10)||10,hpMax:hpm,hp:hpm,
    dex:Math.floor((m.ab[1]-10)/2),cond:[]});
   delete TRK.ended;trkSave();if(TAB==="track")renderTrk();
@@ -2103,16 +2110,16 @@ async function saveEnc(){
 function openEncSaved(){
   const r=encSaved();
   $("encSavedList").innerHTML=r.length?r.map(e=>`<div class="enc-row"><span class="en">${esc(e.name)}</span>
-   <span class="em">${e.enc.map(x=>x.q+"× "+x.n).join(", ")}${e.note?` · <i>${esc(e.note.slice(0,80))}${e.note.length>80?"…":""}</i>`:""}</span>
-   <span style="margin-left:auto"><button class="btn small" onclick='loadEnc("${e.id}")'>🔍 Apri</button>
-   <button class="btn small" onclick='delEnc("${e.id}")'>🗑</button></span></div>`).join("")
+   <span class="em">${esc((e.enc||[]).map(x=>(parseInt(x.q,10)||1)+"× "+x.n).join(", "))}${e.note?` · <i>${esc(e.note.slice(0,80))}${e.note.length>80?"…":""}</i>`:""}</span>
+   <span style="margin-left:auto"><button class="btn small" onclick="loadEnc(${esc(JSON.stringify(String(e.id)))})">🔍 Apri</button>
+   <button class="btn small" onclick="delEnc(${esc(JSON.stringify(String(e.id)))})">🗑</button></span></div>`).join("")
    :'<p style="color:var(--muted)">Nessun incontro salvato.</p>';
   $("encModal").style.display="flex";
 }
 function closeEncSaved(){$("encModal").style.display="none"}
 function loadEnc(id){
   const e=encSaved().find(x=>x.id===id);if(!e)return;
-  ENC=e.enc.map(x=>({i:MONSTERS.findIndex(m=>m.n===x.n),q:x.q,v:x.v})).filter(x=>x.i>=0);
+  ENC=(e.enc||[]).map(x=>({i:MONSTERS.findIndex(m=>m.n===x.n),q:x.q,v:x.v})).filter(x=>x.i>=0);
   ENC_META={id:e.id,name:e.name||"",note:e.note||""};
   closeEncSaved();showTab("gen");renderEnc();renderEncMeta();
 }
@@ -2460,10 +2467,12 @@ async function mergeAssets(list){const map={};if(!Array.isArray(list)||!list.len
     await assetPut(rec);byId.set(id,rec);if(hash)byHash.set(hash,rec);map[x.id]=id}catch(e){}}
   return map}
 /* sostituisce gli ID delle immagini in un testo JSON (gli ID sono token univoci, es. tex_mvto…_k3f9q2ab) */
-function remapAssetIds(txt,map){let out=txt;Object.keys(map).forEach(o=>{if(map[o]!==o)out=out.split('"'+o+'"').join('"'+map[o]+'"')});return out}
+/* in un solo passaggio: con {a→b, b→c} un riferimento ad a diventa b, non c */
+function remapAssetIds(txt,map){const m=Object.keys(map).filter(o=>map[o]!==o);if(!m.length)return txt;return txt.replace(/"([\w-]+)"/g,(x,id)=>m.includes(id)?'"'+map[id]+'"':x)}
 /* chiavi reali di tutti i dati della suite (dalla tabella STORE) */
 const SUITE_KEYS=Object.values(STORE);
 async function backupSuite(){
+  try{window.dispatchEvent(new Event("beforeunload"))}catch(e){}/* le pagine salvano le modifiche in sospeso (es. la mappa aperta), come prima di esportare una campagna */
   const data={type:"dnd5e_suite_backup",ver:4,schema:DB_SCHEMA,date:new Date().toISOString(),store:{}};
   let n=0;SUITE_KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null){data.store[k]=v;if(k!==STORE.camps)n++}}catch(e){}});
   /* le campagne non attive: una voce per campagna, con i valori grezzi delle sue chiavi */
@@ -2505,8 +2514,9 @@ function restoreSuite(file){
     /* immagini: aggiunte, mai cancellate; i riferimenti delle mappe seguono gli ID nella libreria */
     let imgMap={},imgFail=false;if(nImg){try{imgMap=await mergeAssets(d.assets)}catch(e){imgFail=true}}
     if(st[STORE.maps])st[STORE.maps]=remapAssetIds(st[STORE.maps],imgMap);
-    /* sostituzione completa: le chiavi della suite assenti nel backup vengono rimosse, così non restano dati misti */
-    let fail=0;
+    /* sostituzione completa: le chiavi della suite assenti nel backup vengono rimosse, così non restano dati misti.
+       Da qui la pagina non scrive più (DB_LOCK): un salvataggio in sospeso, anche quello alla ricarica, sovrascriverebbe il ripristino */
+    DB_LOCK=true;let fail=0;
     SUITE_KEYS.forEach(k=>{if(k===STORE.camps&&!reg)return;try{if(keys.includes(k))localStorage.setItem(k,safeStoreVal(k,st[k]));else localStorage.removeItem(k)}catch(e){fail++}});
     if(reg){const parks=d.camps&&typeof d.camps==="object"?d.camps:{},ck=CAMP_DATA.map(n=>STORE[n]);
       Object.keys(localStorage).filter(k=>k.indexOf(CAMP_PARK)===0).forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
@@ -2874,7 +2884,7 @@ function gsIndex(){const arr=n=>{const a=dbGet(n,[]);return Array.isArray(a)?a:[
     out.push({grp,url:SUITE_ROOT+dir+"/index.html#"+hash,title,sub:sub||"",text:t.a.join(" · ")})};
   arr("chars").forEach(c=>{if(!c||!c.id)return;const s=c.st||{};add("Schede PG","characters","open="+c.id,s.name||c.name,[s.race,s.cls].filter(Boolean).join(" · "),[s.race,s.cls,c.data&&c.data.notes,c.data&&c.data.backstory])});
   arr("npcs").forEach(n=>{if(n&&n.id)add("NPC","npcs","open="+n.id,n.name,[n.race,n.occ].filter(Boolean).join(" · "),n)});
-  arr("encSaved").forEach(e=>{if(e&&e.id)add("Incontri","encounters","open="+e.id,e.name,"incontro salvato",(e.enc||[]).map(r=>r.n))});
+  arr("encSaved").forEach(e=>{if(e&&e.id)add("Incontri","encounters","open="+e.id,e.name,"incontro salvato",(e.enc||[]).map(r=>r&&r.n))});
   arr("encHb").forEach(m=>{if(m&&m.id)add("Incontri","encounters","sb="+encodeURIComponent(m.id),m.it||m.n,"mostro homebrew · GS "+(m.cr??"?"),m)});
   const D=dbGet("diary",{})||{},q=t=>"q="+encodeURIComponent(String(t||"").slice(0,60));
   (Array.isArray(D.sessions)?D.sessions:[]).forEach(s=>{if(s)add("Diario","journal",q(s.title),s.title||"Sessione",["sessione",s.date].filter(Boolean).join(" · "),s)});
@@ -2885,7 +2895,7 @@ function gsIndex(){const arr=n=>{const a=dbGet(n,[]);return Array.isArray(a)?a:[
   (Array.isArray(W.saved)?W.saved:[]).forEach(x=>{if(x&&x.id)add("Mondo","world","open="+x.id,x.title||x.name,x.date||"",x)});
   (Array.isArray(W.factions)?W.factions:[]).forEach(f=>{if(f&&f.id)add("Mondo","world","open="+f.id,f.name,"fazione",f)});
   arr("puzzles").forEach(p=>{if(p&&p.id)add("Enigmi","puzzles","open="+p.id,p.name,p.tipo,p)});
-  arr("maps").forEach(m=>{if(m&&m.id)add("Mappe","maps","open="+m.id,m.name,m.grid?m.grid.w+"×"+m.grid.h+" caselle":"",[m.notes,(m.objects||[]).map(o=>[o.label,o.alias,o.note]),(m.areas||[]).map(a=>a.label)])});
+  arr("maps").forEach(m=>{if(m&&m.id)add("Mappe","maps","open="+m.id,m.name,m.grid?m.grid.w+"×"+m.grid.h+" caselle":"",[m.notes,(m.objects||[]).map(o=>o&&[o.label,o.alias,o.note]),(m.areas||[]).map(a=>a&&a.label)])});
   out.forEach(r=>{r.nt=gsNorm(r.title);r.nx=gsNorm(r.sub+" · "+r.text)});return out}
 /* tutte le parole cercate devono comparire; prima gli elementi che le hanno nel titolo */
 function gsFind(idx,query){const words=gsNorm(query).split(/\s+/).filter(Boolean);if(!words.length)return[];
@@ -2970,14 +2980,15 @@ async function appSync(force){if(!IN_APP||!APP_DIR)return true;if(APP_BUSY){APP_
     /* campagne eliminate: il loro file se ne va (resta nei backup) */
     for(const f of await appInvoke("dati_elenco",{rel:"campagne"}))if(/\.json$/.test(f.name)&&!files["campagne/"+f.name])await appInvoke("dati_elimina",{rel:"campagne/"+f.name});
     /* immagini: un file per immagine, scritto una volta; l'indice dice nomi e tipi */
-    let imgs=[];try{imgs=await assetAll()}catch(e){}
-    const have=new Set((await appInvoke("dati_elenco",{rel:"immagini"})).map(f=>f.name)),idx=[];
+    /* libreria non leggibile (IndexedDB bloccato): le immagini della cartella restano come sono, altrimenti verrebbero cancellate tutte */
+    let imgs=null;try{imgs=await assetAll()}catch(e){}
+    if(imgs){const have=new Set((await appInvoke("dati_elenco",{rel:"immagini"})).map(f=>f.name)),idx=[];
     for(const a of imgs){const fn=a.id+"."+appExt(a.mime);idx.push({id:a.id,file:fn,name:a.name,kind:a.kind,mime:a.mime,w:a.w,h:a.h,hash:a.hash||"",created:a.created||""});
       if(!have.has(fn)){const u=await blobToDataUrl(a.blob);await appInvoke("dati_scrivi_bin",{rel:"immagini/"+fn,b64:u.slice(u.indexOf(",")+1)})}}
     const keep=new Set(idx.map(x=>x.file).concat("indice.json"));
     for(const n of have)if(!keep.has(n)&&!/\.tmp$/.test(n))await appInvoke("dati_elimina",{rel:"immagini/"+n});
     const r=await appInvoke("dati_scrivi",{rel:"immagini/indice.json",text:JSON.stringify(idx,null,1),force:!!force});
-    if(r.conflict){APP_STOP=true;appConflict("immagini/indice.json",r.mtime);return false}last=Math.max(last,r.mtime);
+    if(r.conflict){APP_STOP=true;appConflict("immagini/indice.json",r.mtime);return false}last=Math.max(last,r.mtime)}
     try{localStorage.setItem(APP_SYNC_KEY,String(Math.max(last,Date.now())))}catch(e){}
     return true}
   catch(e){console.error("Antro del Master: salvataggio nella cartella dei dati non riuscito",e);uiNote("⚠ Salvataggio nella cartella dei dati non riuscito: "+String(e&&e.message||e).slice(0,120),8000);return false}
@@ -3222,7 +3233,8 @@ function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Objec
 /* tracker: solo le righe visibili; dei mostri solo se sono a terra; i PF dei PG se la mappa li mostra (il proprio sempre) */
 function tavTrk(r,pl){const t=dbGet("encTrk",null);if(!t||!Array.isArray(t.list))return{list:[],turn:-1,round:0,fx:[],on:false};
   const rows=t.list.filter(u=>u&&u.id&&visOf("trk",u)==="all"),act=t.list[t.turn];
-  const list=rows.map(u=>{const o={id:u.id,name:String(u.name||""),pc:!!u.pc,init:u.init??null,cond:Array.isArray(u.cond)?u.cond.map(String):[]};
+  /* nomi delle creature come sulla mappa: con «solo PG» o «nessuno» i telefoni vedono «Creatura» */
+  const list=rows.map(u=>{const o={id:u.id,name:u.pc||(pl.names||"all")==="all"?String(u.name||""):"Creatura",pc:!!u.pc,init:u.init??null,cond:Array.isArray(u.cond)?u.cond.map(String):[]};
     if(u.pc){o.charId=u.charId;if(pl.pcHp!==false||u.charId===r){o.hp=u.hp;o.hpMax=u.hpMax;o.thp=u.thp||0}}
     else o.hp=u.hp==null?null:u.hp<=0?0:1;return o});
   return{list,turn:act?rows.indexOf(act):-1,round:+t.round||0,fx:[],on:t.turn>=0}}
@@ -3644,19 +3656,20 @@ function printEnc(){
   window.print();
   setTimeout(()=>document.body.classList.remove("printsb"),800);
 }
-function hpFromDice(m){
+/* v: variante (élite ×1,5, indebolita ×0,5); il valore fisso iniziale è già scalato da variantOf, i dadi no */
+function hpFromDice(m,v){
   const g=m.hp.match(/\((\d+)d(\d+)([+-]\d+)?\)/);
   if(!g)return parseInt(m.hp,10)||10;
   let t=0;for(let i=0;i<+g[1];i++)t+=D(+g[2]);
-  return Math.max(1,t+(g[3]?parseInt(g[3],10):0));
+  return Math.max(1,Math.round((t+(g[3]?parseInt(g[3],10):0))*(v>0?1.5:v<0?0.5:1)));
 }
 function encToTracker(){
   if(!ENC.length)return;
   ENC.forEach(r=>{const m=variantOf(MONSTERS[r.i],r.v||0);
     for(let k=1;k<=r.q;k++){
-      const hpm=hpFromDice(m);
+      const hpm=hpFromDice(m,r.v);
       TRK.list.push({id:newId("trk"),
-       name:m.it+(r.q>1?" "+k:""),sub:MONSTERS[r.i].n+" · GS "+m.cr,mi:r.i,mn:MONSTERS[r.i].n,pc:false,
+       name:trkName(m.it,r.q>1),sub:MONSTERS[r.i].n+" · GS "+m.cr,mi:r.i,mn:MONSTERS[r.i].n,pc:false,
        init:null,ac:parseInt(m.ac,10)||10,hpMax:hpm,hp:hpm,
        dex:Math.floor((m.ab[1]-10)/2),cond:[]});
     }});
@@ -3717,13 +3730,13 @@ function SIM_ENGINE(){
   /* vantaggio (1), svantaggio (-1) o nessuno (0) per un attacco: se ci sono entrambi si annullano */
   function advOf(u,t,a){let adv=!!a.reck,dis=false;
     if(["poisoned","frightened","restrained","blinded","prone"].some(c=>has(u,c)))dis=true;
-    if(["restrained","blinded","paralyzed","stunned","incapacitated","reckless","guided","outlined"].some(c=>has(t,c)))adv=true;
+    if(["restrained","blinded","paralyzed","stunned","reckless","guided","outlined"].some(c=>has(t,c)))adv=true;
     if(has(t,"prone")){if(a.range==="ranged")dis=true;else adv=true}
     return adv&&!dis?1:dis&&!adv?-1:0}
   const d20=adv=>{const x=d(20);if(!adv)return x;const y=d(20);return adv>0?Math.max(x,y):Math.min(x,y)};
   const withAdv=(p,adv)=>adv>0?1-(1-p)*(1-p):adv<0?p*p:p;
   /* TS: paralizzato o stordito falliscono For e Des; trattenuto ha svantaggio su Des */
-  const autoFail=(t,ab)=>incap(t)&&(ab==="str"||ab==="dex");
+  const autoFail=(t,ab)=>(has(t,"paralyzed")||has(t,"stunned"))&&(ab==="str"||ab==="dex");
   /* c: condizione contro cui si tira (vantaggio da Retaggio Fatato, Devozione Oscura…) */
   function saveRoll(t,ab,dc,c){if(autoFail(t,ab))return false;
     const adv=(c&&(t.cb.condAdv||[]).includes(c)?1:0)-(ab==="dex"&&has(t,"restrained")?1:0);
@@ -4284,7 +4297,8 @@ function rollInit(){
   TRK.list.forEach(u=>{if(!u.pc)u.init=D(20)+u.dex});
   sortInit();
 }
-function sortInit(){TRK.list.sort((a,b)=>(b.init??-99)-(a.init??-99));trkSave();renderTrk()}
+/* il turno resta a chi lo aveva: l'indice segue il combattente dopo il riordino */
+function sortInit(){const a=TRK.list[TRK.turn];TRK.list.sort((a,b)=>(b.init??-99)-(a.init??-99));if(a)TRK.turn=TRK.list.indexOf(a);trkSave();renderTrk()}
 function nextTurn(){
   if(!TRK.list.length)return;
   const alive=TRK.list.map((u,i)=>({u,i})).filter(x=>x.u.pc||x.u.hp>0);
@@ -4292,10 +4306,9 @@ function nextTurn(){
   const prevRound=TRK.round;
   if(TRK.turn<0){TRK.turn=alive[0].i;TRK.round=1}
   else{
-    const pos=alive.findIndex(x=>x.i===TRK.turn);
-    const nx=alive[(pos+1)%alive.length];
-    if(pos===alive.length-1||pos<0)TRK.round++;
-    TRK.turn=nx.i;
+    /* il prossimo vivo dopo la posizione attuale (anche se chi aveva il turno è appena caduto); altrimenti nuovo round */
+    const nx=alive.find(x=>x.i>TRK.turn);
+    if(nx)TRK.turn=nx.i;else{TRK.turn=alive[0].i;TRK.round++}
   }
   if(TRK.round!==prevRound)delete TRK.ended;
   if(TRK.round>prevRound){
@@ -4318,10 +4331,15 @@ function setThp(id,v){const u=TRK.list.find(x=>x.id===id);if(!u)return;snap();
 function dmg(id,v){
   const u=TRK.list.find(x=>x.id===id);if(!u||u.hp===null)return;
   snap();
-  if(v<0)takeDmg(u,-v);
+  const was=u.hp;let rest=0;
+  if(v<0)rest=takeDmg(u,-v);
   else u.hp=Math.min(u.hpMax==null?Infinity:u.hpMax,u.hp+v);
   if(u.hp>0){u.dsS=0;u.dsF=0}
-  if(v<0&&u.cond&&u.cond.includes("Conc."))dlog(`⚠ ${esc(u.name)}: TS Concentrazione CD ${Math.max(10,Math.floor(Math.abs(v)/2))}`);
+  /* PG già a 0 PF: ogni danno è un fallimento al TS contro morte (tutti e tre se il danno arriva ai PF massimi) */
+  if(u.pc&&was===0&&rest>0){u.dsF=Math.min(3,(u.dsF||0)+(u.hpMax&&rest>=u.hpMax?3:1));dlog(`💀 ${esc(u.name)} colpito a 0 PF: TS contro morte ${u.dsS||0}✓ ${u.dsF}✗`)}
+  if(v<0&&u.cond&&u.cond.includes("Conc.")){
+    if(u.hp>0)dlog(`⚠ ${esc(u.name)}: TS Concentrazione CD ${Math.max(10,Math.floor(Math.abs(v)/2))}`);
+    else{u.cond=u.cond.filter(c=>c!=="Conc.");dlog(`⚠ ${esc(u.name)} a 0 PF: la concentrazione si interrompe`)}}
   trkSave();renderTrk();
 }
 function setHp(id,v){const u=TRK.list.find(x=>x.id===id);if(u){snap();u.hp=Math.max(0,parseInt(v,10)||0);if(u.hp>0){u.dsS=0;u.dsF=0}trkSave();renderTrk()}}
@@ -4358,7 +4376,11 @@ function dsPips(u){
   const pip=(f,k,col)=>`<span style="display:inline-block;width:11px;height:11px;border:1px solid ${col};border-radius:50%;cursor:pointer;background:${(u[f]||0)>k?col:"transparent"};margin-right:2px" onclick="dsSet('${u.id}','${f}',${k})"></span>`;
   return`<span style="white-space:nowrap;font-size:.68rem;color:var(--muted)" title="Tiri salvezza contro morte: successi (verdi) e fallimenti (rossi)">☠ ${[0,1,2].map(k=>pip("dsS",k,"#5a8a5a")).join("")} ${[0,1,2].map(k=>pip("dsF",k,"#b54444")).join("")}</span>`;
 }
-function rmU(id){snap();TRK.list=TRK.list.filter(x=>x.id!==id);trkSave();renderTrk()}
+/* togliere un combattente non sposta il turno: se era il suo, passa al prossimo vivo */
+function rmU(id){const i=TRK.list.findIndex(x=>x.id===id);if(i<0)return;snap();TRK.list.splice(i,1);
+  if(TRK.turn>i)TRK.turn--;
+  else if(TRK.turn===i){const nx=TRK.list.findIndex((u,j)=>j>=i&&(u.pc||u.hp>0));TRK.turn=nx>=0?nx:TRK.list.length-1}
+  trkSave();renderTrk()}
 function clearTrk(){if(!TRK.list.length&&!(TRK.fx||[]).length)return;const prev=JSON.stringify(TRK);snap();TRK={list:[],turn:-1,round:0,fx:[]};trkSave();renderTrk();
   uiUndo("🗑 Tracker svuotato",()=>{TRK=JSON.parse(prev);trkSave();renderTrk()})}
 function renderTrk(){

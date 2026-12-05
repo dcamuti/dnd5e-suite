@@ -14,7 +14,7 @@ function gsIndex(){const arr=n=>{const a=dbGet(n,[]);return Array.isArray(a)?a:[
     out.push({grp,url:SUITE_ROOT+dir+"/index.html#"+hash,title,sub:sub||"",text:t.a.join(" · ")})};
   arr("chars").forEach(c=>{if(!c||!c.id)return;const s=c.st||{};add("Schede PG","characters","open="+c.id,s.name||c.name,[s.race,s.cls].filter(Boolean).join(" · "),[s.race,s.cls,c.data&&c.data.notes,c.data&&c.data.backstory])});
   arr("npcs").forEach(n=>{if(n&&n.id)add("NPC","npcs","open="+n.id,n.name,[n.race,n.occ].filter(Boolean).join(" · "),n)});
-  arr("encSaved").forEach(e=>{if(e&&e.id)add("Incontri","encounters","open="+e.id,e.name,"incontro salvato",(e.enc||[]).map(r=>r.n))});
+  arr("encSaved").forEach(e=>{if(e&&e.id)add("Incontri","encounters","open="+e.id,e.name,"incontro salvato",(e.enc||[]).map(r=>r&&r.n))});
   arr("encHb").forEach(m=>{if(m&&m.id)add("Incontri","encounters","sb="+encodeURIComponent(m.id),m.it||m.n,"mostro homebrew · GS "+(m.cr??"?"),m)});
   const D=dbGet("diary",{})||{},q=t=>"q="+encodeURIComponent(String(t||"").slice(0,60));
   (Array.isArray(D.sessions)?D.sessions:[]).forEach(s=>{if(s)add("Diario","journal",q(s.title),s.title||"Sessione",["sessione",s.date].filter(Boolean).join(" · "),s)});
@@ -25,7 +25,7 @@ function gsIndex(){const arr=n=>{const a=dbGet(n,[]);return Array.isArray(a)?a:[
   (Array.isArray(W.saved)?W.saved:[]).forEach(x=>{if(x&&x.id)add("Mondo","world","open="+x.id,x.title||x.name,x.date||"",x)});
   (Array.isArray(W.factions)?W.factions:[]).forEach(f=>{if(f&&f.id)add("Mondo","world","open="+f.id,f.name,"fazione",f)});
   arr("puzzles").forEach(p=>{if(p&&p.id)add("Enigmi","puzzles","open="+p.id,p.name,p.tipo,p)});
-  arr("maps").forEach(m=>{if(m&&m.id)add("Mappe","maps","open="+m.id,m.name,m.grid?m.grid.w+"×"+m.grid.h+" caselle":"",[m.notes,(m.objects||[]).map(o=>[o.label,o.alias,o.note]),(m.areas||[]).map(a=>a.label)])});
+  arr("maps").forEach(m=>{if(m&&m.id)add("Mappe","maps","open="+m.id,m.name,m.grid?m.grid.w+"×"+m.grid.h+" caselle":"",[m.notes,(m.objects||[]).map(o=>o&&[o.label,o.alias,o.note]),(m.areas||[]).map(a=>a&&a.label)])});
   out.forEach(r=>{r.nt=gsNorm(r.title);r.nx=gsNorm(r.sub+" · "+r.text)});return out}
 /* tutte le parole cercate devono comparire; prima gli elementi che le hanno nel titolo */
 function gsFind(idx,query){const words=gsNorm(query).split(/\s+/).filter(Boolean);if(!words.length)return[];

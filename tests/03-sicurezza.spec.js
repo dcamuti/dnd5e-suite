@@ -27,7 +27,8 @@ test("Diario: voci con HTML e registro esperienza con nomi con apostrofo", async
 
 test("import: da file, backup e link vengono tolti < e >, non le virgolette né &", async ({ page }) => {
   await open(page, "journal");
-  expect(await page.evaluate(() => cleanStr('D&D "x" <b>y</b>'))).toBe('D&D "x" by/b');
+  expect(await page.evaluate(() => cleanStr('D&D "x" <b>y</b>'))).toBe('D&D "x" b>y/b>');
+  expect(await page.evaluate(() => cleanStr("PF<10, <3, A->B"))).toBe("PF<10, <3, A->B");
   expect(await page.evaluate(() => JSON.parse(safeStoreVal("dnd5e_puzzles", JSON.stringify([{ id: "p", player: '<h3>ok</h3><img src=x onerror="a()"><a href="javascript:a()">l</a>' }])))[0].player)).toBe('<h3>ok</h3><img src="x"><a>l</a>');
 });
 

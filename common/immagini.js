@@ -32,4 +32,5 @@ async function mergeAssets(list){const map={};if(!Array.isArray(list)||!list.len
     await assetPut(rec);byId.set(id,rec);if(hash)byHash.set(hash,rec);map[x.id]=id}catch(e){}}
   return map}
 /* sostituisce gli ID delle immagini in un testo JSON (gli ID sono token univoci, es. tex_mvto…_k3f9q2ab) */
-function remapAssetIds(txt,map){let out=txt;Object.keys(map).forEach(o=>{if(map[o]!==o)out=out.split('"'+o+'"').join('"'+map[o]+'"')});return out}
+/* in un solo passaggio: con {a→b, b→c} un riferimento ad a diventa b, non c */
+function remapAssetIds(txt,map){const m=Object.keys(map).filter(o=>map[o]!==o);if(!m.length)return txt;return txt.replace(/"([\w-]+)"/g,(x,id)=>m.includes(id)?'"'+map[id]+'"':x)}

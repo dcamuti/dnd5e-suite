@@ -52,7 +52,8 @@ function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Objec
 /* tracker: solo le righe visibili; dei mostri solo se sono a terra; i PF dei PG se la mappa li mostra (il proprio sempre) */
 function tavTrk(r,pl){const t=dbGet("encTrk",null);if(!t||!Array.isArray(t.list))return{list:[],turn:-1,round:0,fx:[],on:false};
   const rows=t.list.filter(u=>u&&u.id&&visOf("trk",u)==="all"),act=t.list[t.turn];
-  const list=rows.map(u=>{const o={id:u.id,name:String(u.name||""),pc:!!u.pc,init:u.init??null,cond:Array.isArray(u.cond)?u.cond.map(String):[]};
+  /* nomi delle creature come sulla mappa: con «solo PG» o «nessuno» i telefoni vedono «Creatura» */
+  const list=rows.map(u=>{const o={id:u.id,name:u.pc||(pl.names||"all")==="all"?String(u.name||""):"Creatura",pc:!!u.pc,init:u.init??null,cond:Array.isArray(u.cond)?u.cond.map(String):[]};
     if(u.pc){o.charId=u.charId;if(pl.pcHp!==false||u.charId===r){o.hp=u.hp;o.hpMax=u.hpMax;o.thp=u.thp||0}}
     else o.hp=u.hp==null?null:u.hp<=0?0:1;return o});
   return{list,turn:act?rows.indexOf(act):-1,round:+t.round||0,fx:[],on:t.turn>=0}}

@@ -13,6 +13,7 @@ use base64::Engine;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::fs;
+use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
@@ -208,9 +209,7 @@ pub fn dati_scrivi(rel: String, text: String, force: bool, st: State<Dati>) -> R
     if let Some(d) = p.parent() {
         fs::create_dir_all(d).map_err(err)?;
     }
-    let tmp = p.with_extension("tmp");
-    fs::write(&tmp, text.as_bytes()).map_err(err)?;
-    fs::rename(&tmp, &p).map_err(err)?;
+    scrivi_sicuro(&p, text.as_bytes())?;
     let m = mtime(&p);
     noti.insert(rel, m);
     Ok(Scritto { ok: true, conflict: false, mtime: m })
@@ -235,7 +234,24 @@ pub fn dati_scrivi_bin(rel: String, b64: String, st: State<Dati>) -> Result<(), 
     if let Some(d) = p.parent() {
         fs::create_dir_all(d).map_err(err)?;
     }
-    fs::write(p, bytes).map_err(err)
+    scrivi_sicuro(&p, &bytes)
+}
+
+/* scrittura che non lascia mai un file a metà: file temporaneo scritto fino in fondo sul disco (sync_all), poi rinominato.
+   Un'immagine interrotta a metà resterebbe per sempre, perché chi sincronizza la salta se il nome c'è già. */
+fn scrivi_sicuro(p: &Path, dati: &[u8]) -> Result<(), String> {
+    let tmp = p.with_extension("tmp");
+    let fatto = (|| -> std::io::Result<()> {
+        let mut f = fs::File::create(&tmp)?;
+        f.write_all(dati)?;
+        f.sync_all()?;
+        drop(f);
+        fs::rename(&tmp, p)
+    })();
+    if fatto.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    fatto.map_err(err)
 }
 
 #[tauri::command]

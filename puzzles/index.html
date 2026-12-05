@@ -738,14 +738,15 @@ const PZ_ALLOW=true;
 const PZ_HTML_KEYS=["player","dm"];
 function cleanHtml(html){
   try{const doc=new DOMParser().parseFromString("<body>"+(html||"")+"</body>","text/html");
-    doc.body.querySelectorAll("script,iframe,object,embed,link,meta,base,form,frame,frameset,noscript,template,style").forEach(n=>n.remove());
+    /* anche le animazioni SVG e <use>: possono cambiare un href in javascript: dopo il filtro degli attributi; MathML non serve agli enigmi */
+    doc.body.querySelectorAll("script,iframe,object,embed,link,meta,base,form,frame,frameset,noscript,template,style,animate,set,animateMotion,animatemotion,animateTransform,animatetransform,use,math").forEach(n=>n.remove());
     doc.body.querySelectorAll("*").forEach(el=>[...el.attributes].forEach(a=>{
       const n=a.name.toLowerCase(),v=(a.value||"").replace(/[\s\u0000-\u001f]/g,"").toLowerCase();
       const urlAttr=["href","src","xlink:href","action","formaction","background","poster"].includes(n);
       if(n.startsWith("on")||n==="srcdoc"||(urlAttr&&(v.startsWith("javascript:")||v.startsWith("vbscript:")||(v.startsWith("data:")&&!v.startsWith("data:image/")))))el.removeAttribute(a.name)}));
     return doc.body.innerHTML}catch(e){return String(html||"").replace(/[<>]/g,"")}}
-/* testo importato (file, backup, link): si tolgono solo < e > (niente tag); virgolette e & restano come scritti */
-function cleanStr(v){return v.replace(/[<>]/g,"")}
+/* testo importato (file, backup, link): si toglie solo il < che aprirebbe un tag (seguito da lettera, / ! o ?); «HP<10», «<3» e > restano come scritti, come virgolette e & */
+function cleanStr(v){return v.replace(/<(?=[A-Za-z\/!?])/g,"")}
 function safeParse(txt,allowPzHtml){
   return JSON.parse(txt,(k,v)=>{
     if(typeof v!=="string")return v;
@@ -753,7 +754,8 @@ function safeParse(txt,allowPzHtml){
     if(k==="id")return v.replace(/[^\w-]/g,"");
     return cleanStr(v)})}
 /* valore di una chiave del backup: è JSON (tranne la lingua, che è testo semplice) */
-function safeStoreVal(k,v){try{return JSON.stringify(safeParse(v,k==="dnd5e_puzzles"))}catch(e){return String(v).replace(/[^\w-]/g,"")}}
+function safeStoreVal(k,v){if(STORE_RAW.some(n=>STORE[n]===k))return String(v).replace(/[^\w:.+-]/g,"").slice(0,64);/* testo semplice (lingua, data dell'ultimo backup): non è JSON */
+  try{return JSON.stringify(safeParse(v,k==="dnd5e_puzzles"))}catch(e){return String(v).replace(/[^\w-]/g,"")}}
 /* stringa come argomento JS dentro un attributo HTML tra virgolette, es. onclick="f(${jsa(nome)})": regge apostrofi, virgolette, & e < */
 function jsa(s){return JSON.stringify(String(s??"")).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
 /* ID univoci e stabili: tipo_tempo_casuale, es. npc_mvtd9yx6_k3f9q2ab. Tipi: pc npc enc trk fx ses dnpc plc hok xp pz wld fz hb dun */
@@ -854,7 +856,8 @@ let DIARY_Q=null;
 function diaryFind(D,kind,item,src){const key=kind==="hooks"?"text":"name",nm=x=>(x&&x[key]||"").trim().toLowerCase(),v=nm(item);
   if(src&&src.t&&src.id){const same=D[kind].filter(x=>x&&x.src&&x.src.t===src.t&&x.src.id===src.id);
     const byKey=same.find(x=>nm(x)===v);if(byKey)return byKey;
-    if(SRC_SELF.includes(src.t)&&same.length===1)return same[0];
+    /* un luogo o un aggancio del Mondo rinominato è sempre la stessa voce (i PNG del luogo no: possono essere più d'uno) */
+    if((SRC_SELF.includes(src.t)||(src.t==="wld"&&kind!=="npcs"))&&same.length===1)return same[0];
     return D[kind].find(x=>x&&!x.src&&nm(x)===v)||null}
   return D[kind].find(x=>nm(x)===v)||null}
 function diaryApply(D,kind,item,src,upd){
@@ -898,12 +901,12 @@ function setCur(o){if(PZ_EDIT)pzEdit(false,true);CUR=o;CUR_EL=null;
   queueMicrotask(()=>{if(CUR!==o)return;CUR_EL=[...document.querySelectorAll('[id$="Out"]')].find(e=>e.offsetParent&&e.innerHTML.trim())||null})}
 /* MODIFICA A MANO: il testo dell'enigma si riscrive dove appare (titolo, testo per i giocatori, soluzione e indizi del master),
    conservando cifrari, rune e griglie; «Fatto» lo ripulisce (niente script né attributi attivi) e lo tiene per «Salva». */
-const PZ_BAD=new Set(["SCRIPT","IFRAME","OBJECT","EMBED","LINK","META","STYLE","BASE","FORM","INPUT","BUTTON","TEXTAREA","SELECT","FOREIGNOBJECT","AUDIO","VIDEO","SOURCE"]);
+const PZ_BAD=new Set(["SCRIPT","IFRAME","OBJECT","EMBED","LINK","META","STYLE","BASE","FORM","INPUT","BUTTON","TEXTAREA","SELECT","FOREIGNOBJECT","AUDIO","VIDEO","SOURCE","ANIMATE","SET","ANIMATEMOTION","ANIMATETRANSFORM","USE","FRAME","FRAMESET","NOSCRIPT","TEMPLATE"]);
 function pzClean(html){const t=document.createElement("template");t.innerHTML=String(html||"");
   const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===8){c.remove();return}if(c.nodeType!==1)return;
     if(PZ_BAD.has(c.tagName.toUpperCase())){c.remove();return}
     [...c.attributes].forEach(a=>{const k=a.name.toLowerCase(),v=a.value;
-      if(k.startsWith("on")||k==="contenteditable"||k==="srcdoc"||((k==="href"||k==="src"||k==="xlink:href"||k==="action"||k==="formaction")&&/^\s*(javascript|data|vbscript):/i.test(v))||(k==="style"&&/url\(|expression|javascript:/i.test(v)))c.removeAttribute(a.name)});
+      if(k.startsWith("on")||k==="contenteditable"||k==="srcdoc"||((k==="href"||k==="src"||k==="xlink:href"||k==="action"||k==="formaction")&&/^(javascript|data|vbscript):/i.test(v.replace(/[\s\x00-\x1f]+/g,"")))||(k==="style"&&/url\(|expression|javascript:/i.test(v)))c.removeAttribute(a.name)});
     walk(c)})};walk(t.content);return t.innerHTML}
 function pzEdit(v,quiet){const el=CUR_EL;if(v&&(!CUR||!el)){toast("Genera prima un enigma");return}PZ_EDIT=!!v;
   document.querySelectorAll(".pz-edit-btn").forEach(b=>{b.textContent=PZ_EDIT?"✓ Fatto":"✏ Modifica";b.classList.toggle("on",PZ_EDIT);b.setAttribute("aria-pressed",PZ_EDIT)});
@@ -1362,7 +1365,8 @@ async function savePz(){
   const name=await uiPrompt("",CUR.edited&&CUR.titolo?CUR.titolo:CUR.tipo+" — "+(CUR.testo||"").slice(0,30),{title:"💾 Salva enigma",label:"Nome dell'enigma",yes:"Salva"});
   if(!name)return;
   const id=newId("pz");l.unshift({id,name,tipo:CUR.tipo,player:CUR.player,dm:CUR.dm,date:new Date().toISOString().slice(0,10)});
-  dbSet("puzzles",l.slice(0,60));CUR.id=id;CUR.titolo=name;toast("💾 Enigma salvato");
+  /* niente tetto silenzioso: se lo spazio finisce dbSet lo dice e l'archivio resta com'era */
+  if(!dbSet("puzzles",l))return;CUR.id=id;CUR.titolo=name;toast("💾 Enigma salvato");
 }
 function openSaved(){
   const l=pzAll();
@@ -1376,11 +1380,14 @@ function openSaved(){
 function closeSaved(){$("savedModal").style.display="none"}
 function loadPz(id){
   const p=pzAll().find(x=>x.id===id);if(!p)return;
-  setCur({id:p.id,tipo:p.tipo,titolo:p.name,player:pzClean(p.player),dm:pzClean(p.dm),testo:p.name});
+  const o={id:p.id,tipo:p.tipo,titolo:p.name,player:pzClean(p.player),dm:pzClean(p.dm),testo:p.name};setCur(o);
+  /* l'enigma aperto compare nel riquadro della scheda attiva: «Modifica» lavora su questo, non su un enigma generato prima */
+  const el=[...document.querySelectorAll('[id$="Out"]')].find(e=>e.offsetParent);if(el)el.innerHTML=o.player+o.dm;
   closeSaved();showPlayers();
 }
 function delPz(id){const prev=pzAll(),p=prev.find(x=>x.id===id);if(!p)return;dbSet("puzzles",prev.filter(x=>x.id!==id));openSaved();
-  uiUndo(`🗑 «${p.name}» eliminato`,()=>{dbSet("puzzles",prev);openSaved()})}
+  uiUndo(`🗑 «${p.name}» eliminato`,()=>{const cur=pzAll(),i=prev.indexOf(p);
+    if(!cur.some(x=>x.id===id)){cur.splice(Math.min(i<0?cur.length:i,cur.length),0,p);dbSet("puzzles",cur)}openSaved()})}
 function expPz(){
   const blob=new Blob([JSON.stringify({type:"dnd5e_puzzles",data:pzAll()},null,1)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="enigmi_dnd5e.json";a.click();
@@ -1390,7 +1397,12 @@ function impPz(inp){
   const rd=new FileReader();
   rd.onload=()=>{try{const d=safeParse(rd.result,PZ_ALLOW);
     if(d.type!=="dnd5e_puzzles"||!Array.isArray(d.data))throw 0;
-    dbSet("puzzles",d.data.concat(pzAll()).slice(0,60));openSaved();toast("⬆ Enigmi importati");
+    /* solo oggetti, id validi e niente doppioni: reimportare lo stesso file non duplica */
+    const cur=pzAll(),seen=new Set(cur.map(x=>x&&x.id)),add=[];
+    d.data.forEach(x=>{if(!x||typeof x!=="object"||Array.isArray(x))return;if(typeof x.id!=="string"||!/^[\w-]+$/.test(x.id))x.id=newId("pz");
+      if(seen.has(x.id))return;seen.add(x.id);add.push(x)});
+    if(!add.length){toast("Nessun enigma nuovo nel file");return}
+    if(dbSet("puzzles",add.concat(cur))){openSaved();toast(`⬆ Enigmi importati: ${add.length}`)}
   }catch(e){uiAlert("File non valido.")}};
   rd.readAsText(f);inp.value="";
 }
@@ -1399,6 +1411,7 @@ function pzToDiary(){
   const txt=`— 🔐 ${CUR.tipo}: ${CUR.titolo} —\n${(CUR.testo||"").slice(0,300)}`;
   const DIA=dbGet("diary",{sessions:[],npcs:[],places:[],hooks:[]});
   ["sessions","npcs","places","hooks"].forEach(k=>{if(!Array.isArray(DIA[k]))DIA[k]=[]});
+  if(DIA.sessions.length&&String(DIA.sessions[0].text||"").includes(txt)){toast("📖 Già annotato nel Diario");return}
   if(DIA.sessions.length)DIA.sessions[0].text=(DIA.sessions[0].text?DIA.sessions[0].text+"\n\n":"")+txt;
   else DIA.sessions.unshift({id:newId("ses"),date:new Date().toISOString().slice(0,10),title:"Sessione 1",text:txt});
   dbSet("diary",DIA);toast("📖 Annotato nel Diario di Campagna");
@@ -1449,10 +1462,12 @@ async function mergeAssets(list){const map={};if(!Array.isArray(list)||!list.len
     await assetPut(rec);byId.set(id,rec);if(hash)byHash.set(hash,rec);map[x.id]=id}catch(e){}}
   return map}
 /* sostituisce gli ID delle immagini in un testo JSON (gli ID sono token univoci, es. tex_mvto…_k3f9q2ab) */
-function remapAssetIds(txt,map){let out=txt;Object.keys(map).forEach(o=>{if(map[o]!==o)out=out.split('"'+o+'"').join('"'+map[o]+'"')});return out}
+/* in un solo passaggio: con {a→b, b→c} un riferimento ad a diventa b, non c */
+function remapAssetIds(txt,map){const m=Object.keys(map).filter(o=>map[o]!==o);if(!m.length)return txt;return txt.replace(/"([\w-]+)"/g,(x,id)=>m.includes(id)?'"'+map[id]+'"':x)}
 /* chiavi reali di tutti i dati della suite (dalla tabella STORE) */
 const SUITE_KEYS=Object.values(STORE);
 async function backupSuite(){
+  try{window.dispatchEvent(new Event("beforeunload"))}catch(e){}/* le pagine salvano le modifiche in sospeso (es. la mappa aperta), come prima di esportare una campagna */
   const data={type:"dnd5e_suite_backup",ver:4,schema:DB_SCHEMA,date:new Date().toISOString(),store:{}};
   let n=0;SUITE_KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null){data.store[k]=v;if(k!==STORE.camps)n++}}catch(e){}});
   /* le campagne non attive: una voce per campagna, con i valori grezzi delle sue chiavi */
@@ -1494,8 +1509,9 @@ function restoreSuite(file){
     /* immagini: aggiunte, mai cancellate; i riferimenti delle mappe seguono gli ID nella libreria */
     let imgMap={},imgFail=false;if(nImg){try{imgMap=await mergeAssets(d.assets)}catch(e){imgFail=true}}
     if(st[STORE.maps])st[STORE.maps]=remapAssetIds(st[STORE.maps],imgMap);
-    /* sostituzione completa: le chiavi della suite assenti nel backup vengono rimosse, così non restano dati misti */
-    let fail=0;
+    /* sostituzione completa: le chiavi della suite assenti nel backup vengono rimosse, così non restano dati misti.
+       Da qui la pagina non scrive più (DB_LOCK): un salvataggio in sospeso, anche quello alla ricarica, sovrascriverebbe il ripristino */
+    DB_LOCK=true;let fail=0;
     SUITE_KEYS.forEach(k=>{if(k===STORE.camps&&!reg)return;try{if(keys.includes(k))localStorage.setItem(k,safeStoreVal(k,st[k]));else localStorage.removeItem(k)}catch(e){fail++}});
     if(reg){const parks=d.camps&&typeof d.camps==="object"?d.camps:{},ck=CAMP_DATA.map(n=>STORE[n]);
       Object.keys(localStorage).filter(k=>k.indexOf(CAMP_PARK)===0).forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
@@ -1863,7 +1879,7 @@ function gsIndex(){const arr=n=>{const a=dbGet(n,[]);return Array.isArray(a)?a:[
     out.push({grp,url:SUITE_ROOT+dir+"/index.html#"+hash,title,sub:sub||"",text:t.a.join(" · ")})};
   arr("chars").forEach(c=>{if(!c||!c.id)return;const s=c.st||{};add("Schede PG","characters","open="+c.id,s.name||c.name,[s.race,s.cls].filter(Boolean).join(" · "),[s.race,s.cls,c.data&&c.data.notes,c.data&&c.data.backstory])});
   arr("npcs").forEach(n=>{if(n&&n.id)add("NPC","npcs","open="+n.id,n.name,[n.race,n.occ].filter(Boolean).join(" · "),n)});
-  arr("encSaved").forEach(e=>{if(e&&e.id)add("Incontri","encounters","open="+e.id,e.name,"incontro salvato",(e.enc||[]).map(r=>r.n))});
+  arr("encSaved").forEach(e=>{if(e&&e.id)add("Incontri","encounters","open="+e.id,e.name,"incontro salvato",(e.enc||[]).map(r=>r&&r.n))});
   arr("encHb").forEach(m=>{if(m&&m.id)add("Incontri","encounters","sb="+encodeURIComponent(m.id),m.it||m.n,"mostro homebrew · GS "+(m.cr??"?"),m)});
   const D=dbGet("diary",{})||{},q=t=>"q="+encodeURIComponent(String(t||"").slice(0,60));
   (Array.isArray(D.sessions)?D.sessions:[]).forEach(s=>{if(s)add("Diario","journal",q(s.title),s.title||"Sessione",["sessione",s.date].filter(Boolean).join(" · "),s)});
@@ -1874,7 +1890,7 @@ function gsIndex(){const arr=n=>{const a=dbGet(n,[]);return Array.isArray(a)?a:[
   (Array.isArray(W.saved)?W.saved:[]).forEach(x=>{if(x&&x.id)add("Mondo","world","open="+x.id,x.title||x.name,x.date||"",x)});
   (Array.isArray(W.factions)?W.factions:[]).forEach(f=>{if(f&&f.id)add("Mondo","world","open="+f.id,f.name,"fazione",f)});
   arr("puzzles").forEach(p=>{if(p&&p.id)add("Enigmi","puzzles","open="+p.id,p.name,p.tipo,p)});
-  arr("maps").forEach(m=>{if(m&&m.id)add("Mappe","maps","open="+m.id,m.name,m.grid?m.grid.w+"×"+m.grid.h+" caselle":"",[m.notes,(m.objects||[]).map(o=>[o.label,o.alias,o.note]),(m.areas||[]).map(a=>a.label)])});
+  arr("maps").forEach(m=>{if(m&&m.id)add("Mappe","maps","open="+m.id,m.name,m.grid?m.grid.w+"×"+m.grid.h+" caselle":"",[m.notes,(m.objects||[]).map(o=>o&&[o.label,o.alias,o.note]),(m.areas||[]).map(a=>a&&a.label)])});
   out.forEach(r=>{r.nt=gsNorm(r.title);r.nx=gsNorm(r.sub+" · "+r.text)});return out}
 /* tutte le parole cercate devono comparire; prima gli elementi che le hanno nel titolo */
 function gsFind(idx,query){const words=gsNorm(query).split(/\s+/).filter(Boolean);if(!words.length)return[];
@@ -1959,14 +1975,15 @@ async function appSync(force){if(!IN_APP||!APP_DIR)return true;if(APP_BUSY){APP_
     /* campagne eliminate: il loro file se ne va (resta nei backup) */
     for(const f of await appInvoke("dati_elenco",{rel:"campagne"}))if(/\.json$/.test(f.name)&&!files["campagne/"+f.name])await appInvoke("dati_elimina",{rel:"campagne/"+f.name});
     /* immagini: un file per immagine, scritto una volta; l'indice dice nomi e tipi */
-    let imgs=[];try{imgs=await assetAll()}catch(e){}
-    const have=new Set((await appInvoke("dati_elenco",{rel:"immagini"})).map(f=>f.name)),idx=[];
+    /* libreria non leggibile (IndexedDB bloccato): le immagini della cartella restano come sono, altrimenti verrebbero cancellate tutte */
+    let imgs=null;try{imgs=await assetAll()}catch(e){}
+    if(imgs){const have=new Set((await appInvoke("dati_elenco",{rel:"immagini"})).map(f=>f.name)),idx=[];
     for(const a of imgs){const fn=a.id+"."+appExt(a.mime);idx.push({id:a.id,file:fn,name:a.name,kind:a.kind,mime:a.mime,w:a.w,h:a.h,hash:a.hash||"",created:a.created||""});
       if(!have.has(fn)){const u=await blobToDataUrl(a.blob);await appInvoke("dati_scrivi_bin",{rel:"immagini/"+fn,b64:u.slice(u.indexOf(",")+1)})}}
     const keep=new Set(idx.map(x=>x.file).concat("indice.json"));
     for(const n of have)if(!keep.has(n)&&!/\.tmp$/.test(n))await appInvoke("dati_elimina",{rel:"immagini/"+n});
     const r=await appInvoke("dati_scrivi",{rel:"immagini/indice.json",text:JSON.stringify(idx,null,1),force:!!force});
-    if(r.conflict){APP_STOP=true;appConflict("immagini/indice.json",r.mtime);return false}last=Math.max(last,r.mtime);
+    if(r.conflict){APP_STOP=true;appConflict("immagini/indice.json",r.mtime);return false}last=Math.max(last,r.mtime)}
     try{localStorage.setItem(APP_SYNC_KEY,String(Math.max(last,Date.now())))}catch(e){}
     return true}
   catch(e){console.error("Antro del Master: salvataggio nella cartella dei dati non riuscito",e);uiNote("⚠ Salvataggio nella cartella dei dati non riuscito: "+String(e&&e.message||e).slice(0,120),8000);return false}
@@ -2211,7 +2228,8 @@ function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Objec
 /* tracker: solo le righe visibili; dei mostri solo se sono a terra; i PF dei PG se la mappa li mostra (il proprio sempre) */
 function tavTrk(r,pl){const t=dbGet("encTrk",null);if(!t||!Array.isArray(t.list))return{list:[],turn:-1,round:0,fx:[],on:false};
   const rows=t.list.filter(u=>u&&u.id&&visOf("trk",u)==="all"),act=t.list[t.turn];
-  const list=rows.map(u=>{const o={id:u.id,name:String(u.name||""),pc:!!u.pc,init:u.init??null,cond:Array.isArray(u.cond)?u.cond.map(String):[]};
+  /* nomi delle creature come sulla mappa: con «solo PG» o «nessuno» i telefoni vedono «Creatura» */
+  const list=rows.map(u=>{const o={id:u.id,name:u.pc||(pl.names||"all")==="all"?String(u.name||""):"Creatura",pc:!!u.pc,init:u.init??null,cond:Array.isArray(u.cond)?u.cond.map(String):[]};
     if(u.pc){o.charId=u.charId;if(pl.pcHp!==false||u.charId===r){o.hp=u.hp;o.hpMax=u.hpMax;o.thp=u.thp||0}}
     else o.hp=u.hp==null?null:u.hp<=0?0:1;return o});
   return{list,turn:act?rows.indexOf(act):-1,round:+t.round||0,fx:[],on:t.turn>=0}}

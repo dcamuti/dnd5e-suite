@@ -30,6 +30,8 @@ const PORTE: u16 = 10;
 /* richieste dai telefoni: al massimo 1 KB l'una, 200 in coda, 10 al secondo per collegamento */
 const RICH_LEN: usize = 1024;
 const RICH_MAX: usize = 200;
+/* collegamenti aperti con lo stesso codice (telefono e tablet dello stesso giocatore, ricollegamenti) */
+const COLL_MAX: usize = 4;
 const RICH_SEC: usize = 10;
 
 #[derive(Default)]
@@ -125,6 +127,9 @@ impl Shared {
         q.push_back((ruolo.to_string(), testo.to_string()));
         true
     }
+    fn collegati(&self, tok: &str) -> usize {
+        self.clients.lock().unwrap().iter().filter(|c| c.tok == tok).count()
+    }
     fn esce(&self, id: u64) {
         self.clients.lock().unwrap().retain(|c| c.id != id);
     }
@@ -176,6 +181,10 @@ async fn statico(State(sh): State<Arc<Shared>>, uri: Uri) -> Response {
     if path == "/" {
         return Redirect::temporary(&format!("/tavolo/{q}")).into_response();
     }
+    /* «//altro.sito/x» diventerebbe un rimando a un altro sito */
+    if path.starts_with("//") {
+        return StatusCode::NOT_FOUND.into_response();
+    }
     /* cartella senza la barra finale: i collegamenti relativi della pagina ne hanno bisogno */
     let last = path.rsplit('/').next().unwrap_or("");
     if !last.is_empty() && !last.contains('.') {
@@ -208,7 +217,11 @@ async fn ws(State(sh): State<Arc<Shared>>, Query(q): Query<HashMap<String, Strin
     let Some(ruolo) = sh.ruolo(&tok) else {
         return (StatusCode::FORBIDDEN, "Codice del tavolo non valido").into_response();
     };
-    up.on_upgrade(move |sock| dispositivo(sh, sock, tok, ruolo))
+    if sh.collegati(&tok) >= COLL_MAX {
+        return (StatusCode::TOO_MANY_REQUESTS, "Troppi collegamenti con questo codice").into_response();
+    }
+    /* dal telefono arrivano solo richieste piccole (RICH_LEN): un messaggio enorme non deve nemmeno essere letto */
+    up.max_message_size(4 * RICH_LEN).max_frame_size(4 * RICH_LEN).on_upgrade(move |sock| dispositivo(sh, sock, tok, ruolo))
 }
 
 /* un telefono collegato: riceve i messaggi del suo ruolo; dal telefono non arriva nulla che cambi i dati (sola lettura) */
