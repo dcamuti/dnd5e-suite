@@ -696,7 +696,8 @@ function diaryFind(D,kind,item,src){const key=kind==="hooks"?"text":"name",nm=x=
     return D[kind].find(x=>x&&!x.src&&nm(x)===v)||null}
   return D[kind].find(x=>nm(x)===v)||null}
 function diaryApply(D,kind,item,src,upd){
-  if(kind==="session"){if(D.sessions.length)D.sessions[0].text=(D.sessions[0].text?D.sessions[0].text+"\n\n":"")+item;
+  /* lo stesso testo già nella sessione (secondo clic su «Al diario»): non si ripete */
+  if(kind==="session"){if(D.sessions.length&&String(D.sessions[0].text||"").includes(item))return"skipped";if(D.sessions.length)D.sessions[0].text=(D.sessions[0].text?D.sessions[0].text+"\n\n":"")+item;
     else D.sessions.unshift({id:newId("ses"),date:new Date().toISOString().slice(0,10),title:"Sessione 1",text:item});return"added"}
   if(src&&src.t&&src.id)item=Object.assign({},item,{src:{t:src.t,id:src.id}});
   const ex=diaryFind(D,kind,item,src);
@@ -2122,7 +2123,9 @@ function newFaction(){const env=profGet().amb==="misto"?R(ENV_LIST.slice(1))[0]:
   const W=world();W.factions.unshift(f);worldSave(W);renderFactions();toast("⚔ Nuova fazione: "+f.name)}
 function fzSet(id,v){const W=world(),f=W.factions.find(x=>x.id===id);if(!f)return;f.prog=Math.max(0,Math.min(f.steps.length,v));worldSave(W);renderFactions()}
 function fzDel(id){const W=world(),prev=JSON.parse(JSON.stringify(W.factions)),f=prev.find(x=>x.id===id);if(!f)return;W.factions=W.factions.filter(x=>x.id!==id);worldSave(W);renderFactions();
-  uiUndo(`🗑 «${f.name}» eliminata`,()=>{const W2=world();W2.factions=prev;worldSave(W2);renderFactions()})}
+  /* l'annullamento rimette solo questa fazione, al suo posto: le fazioni create o cambiate nel frattempo restano */
+  uiUndo(`🗑 «${f.name}» eliminata`,()=>{const W2=world(),L=W2.factions=Array.isArray(W2.factions)?W2.factions:[],i=prev.indexOf(f);
+    if(!L.some(x=>x&&x.id===id))L.splice(Math.min(i<0?L.length:i,L.length),0,f);worldSave(W2);renderFactions()})}
 function fzRename(id,v){const W=world(),f=W.factions.find(x=>x.id===id);if(!f)return;f.name=v.trim()||f.name;worldSave(W)}
 function fzDiaryId(id){const f=world().factions.find(x=>x.id===id);if(f)fzDiary(f)}
 async function fzDiary(f){const r=await toDiary("hooks",{text:`${f.name} vuole ${f.goal} (capo: ${f.leader})`},{t:"fz",id:f.id});toast(r==="added"?"📖 Fazione tra gli agganci del diario":r==="updated"?"📖 Aggancio della fazione aggiornato":"📖 Diario invariato")}
@@ -2155,7 +2158,7 @@ function advanceFactions(){const W=world();if(!W.factions.length){toast("Crea pr
     <div class="toolbar"><button class="btn gold" onclick="fzReportToDiary()">📖 Resoconto nel diario</button></div></div>`;
   window._fzLines=lines.map(l=>l.t);window._fzNews=lines.filter(l=>l.news).map(l=>l.news)}
 async function fzReportToDiary(){if(!window._fzLines)return;diaryBegin();toDiary("session","— ⏳ Nel frattempo, le fazioni —\n"+window._fzLines.join("\n"));
-  (window._fzNews||[]).forEach(n=>toDiary("hooks",{text:"Voce: "+n}));await diaryEnd();toast("📖 Resoconto e voci nel diario")}
+  (window._fzNews||[]).forEach(n=>toDiary("hooks",{text:"Voce: "+n}));const r=await diaryEnd();toast(r.added||r.updated?"📖 Resoconto e voci nel diario":"📖 Già nel diario")}
 
 /* ================= SCHEDE / INIT ================= */
 function showTab(t){["set","inn","rov","tra","eve","fz"].forEach(x=>{$("view-"+x).style.display=x===t?"":"none";$("tab-"+x).classList.toggle("active",x===t)});if(t==="fz")renderFactions()}

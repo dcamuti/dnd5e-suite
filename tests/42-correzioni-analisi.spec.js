@@ -64,3 +64,38 @@ test("diario: i dati importati o vecchi vengono messi in forma; il testo con < e
   });
   expect(r).toEqual({ keys: "hooks,npcs,places,sessions,xp", sess: 1, npcs: true, log: true, s: "HP > 10, A->B, <3" });
 });
+
+test("mappe: con «Tieni la TV su questa mappa» le altre mappe aperte non arrivano alla vista giocatori", async ({ page }) => {
+  await open(page, "maps");
+  const r = await page.evaluate(async () => {
+    localStorage.clear(); const got = [], ch = new BroadcastChannel(PVCH.name), w = ms => new Promise(r => setTimeout(r, ms));
+    ch.onmessage = e => { if (e.data && e.data.t === "map") got.push(e.data.map.name); };
+    const A = blankMap("Mappa A", 10, 8); openMap(A); saveNow(); const B = blankMap("Mappa B", 10, 8);
+    openMap(A); setTvLock(true); await w(150); got.length = 0;
+    openMap(B); saveNow(); saveSoon(); await w(500);
+    const locked = got.slice(); ch.postMessage({ t: "hello" }); await w(200);
+    const hello = got.slice(-1)[0], info = $("tvLockInfo").textContent;
+    got.length = 0; setTvLock(true); setTvLock(false); await w(200);
+    ch.close(); return { locked, hello, info, after: got.slice(-1)[0] };
+  });
+  expect(r.locked).toEqual([]);
+  expect(r.hello).toBe("Mappa A");
+  expect(r.info).toContain("Mappa A");
+  expect(r.after).toBe("Mappa B");
+});
+
+test("diario: la seconda milestone chiede conferma, toglierla la annulla; lo stesso testo non si ripete nella sessione", async ({ page }) => {
+  await open(page, "journal");
+  const r = await page.evaluate(async () => {
+    localStorage.clear(); const out = {};
+    DIA.xp = { total: 0, log: [], mode: "milestone", pcs: { "n:bran": { name: "Bran", xp: 900 } } }; XPSEL.clear(); XPSEL.add("n:bran"); renderXp();
+    await giveMilestone(); out.first = DIA.xp.pcs["n:bran"].ms;               // 900 XP: livello 3, la milestone porta al 4
+    const c = window.uiConfirm; window.uiConfirm = async () => { out.asked = true; return false; };
+    await giveMilestone(); out.second = DIA.xp.pcs["n:bran"].ms; window.uiConfirm = c;
+    delXp(DIA.xp.log[0].id); out.undone = DIA.xp.pcs["n:bran"].ms ?? null;
+    const D = { sessions: [{ id: "s1", text: "" }], npcs: [], places: [], hooks: [] };
+    out.apply = [diaryApply(D, "session", "Viaggio: G1 sole"), diaryApply(D, "session", "Viaggio: G1 sole")];
+    return out;
+  });
+  expect(r).toEqual({ first: 4, asked: true, second: 4, undone: null, apply: ["added", "skipped"] });
+});

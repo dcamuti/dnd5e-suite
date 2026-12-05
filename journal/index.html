@@ -645,7 +645,8 @@ function diaryFind(D,kind,item,src){const key=kind==="hooks"?"text":"name",nm=x=
     return D[kind].find(x=>x&&!x.src&&nm(x)===v)||null}
   return D[kind].find(x=>nm(x)===v)||null}
 function diaryApply(D,kind,item,src,upd){
-  if(kind==="session"){if(D.sessions.length)D.sessions[0].text=(D.sessions[0].text?D.sessions[0].text+"\n\n":"")+item;
+  /* lo stesso testo già nella sessione (secondo clic su «Al diario»): non si ripete */
+  if(kind==="session"){if(D.sessions.length&&String(D.sessions[0].text||"").includes(item))return"skipped";if(D.sessions.length)D.sessions[0].text=(D.sessions[0].text?D.sessions[0].text+"\n\n":"")+item;
     else D.sessions.unshift({id:newId("ses"),date:new Date().toISOString().slice(0,10),title:"Sessione 1",text:item});return"added"}
   if(src&&src.t&&src.id)item=Object.assign({},item,{src:{t:src.t,id:src.id}});
   const ex=diaryFind(D,kind,item,src);
@@ -864,12 +865,18 @@ function addXp(){
   X.log.unshift({id:newId("xp"),date:new Date().toISOString().slice(0,10),amount:a,who,note});X.log=X.log.slice(0,50);
   save();renderXp();
 }
-function giveMilestone(){
+/* livello attuale: dalla scheda se c'è, altrimenti dagli XP registrati (non 1 fisso) */
+const msLevel=(r,p)=>(r&&r.lv)||xpLevel((p&&p.xp)||0);
+async function giveMilestone(){
   const who=selKeys();if(!who.length)return;const X=DIA.xp,rows=partyRows();
   const note=$("msNote").value.trim()||"Milestone";
-  who.forEach(k=>{const r=rows.find(x=>x.k===k);const lv=(r&&r.lv)||1;if(!X.pcs[k])X.pcs[k]={name:r?r.name:"?",xp:0};
-    X.pcs[k].ms=Math.min(20,Math.max(X.pcs[k].ms||0,lv)+1)});
-  X.log.unshift({id:newId("xp"),date:new Date().toISOString().slice(0,10),amount:0,ms:true,who,note});X.log=X.log.slice(0,50);
+  /* chi ha già una milestone da applicare salirebbe di due livelli: si chiede prima */
+  const pend=who.filter(k=>{const p=X.pcs[k];return p&&p.ms&&p.ms>msLevel(rows.find(x=>x.k===k),p)}).map(k=>(X.pcs[k].name||"PG"));
+  if(pend.length&&!await uiConfirm(`${pend.join(", ")} ${pend.length===1?"ha":"hanno"} già una milestone da applicare: con questa salirebbe${pend.length===1?"":"ro"} di due livelli.`,{title:"⬆ Un'altra milestone?",yes:"Sì, un altro livello",no:"Annulla"}))return;
+  const prev={},to={};
+  who.forEach(k=>{const r=rows.find(x=>x.k===k);if(!X.pcs[k])X.pcs[k]={name:r?r.name:"?",xp:0};const p=X.pcs[k],lv=msLevel(r,p);
+    prev[k]=p.ms||null;p.ms=Math.min(20,Math.max(p.ms||0,lv)+1);to[k]=p.ms});
+  X.log.unshift({id:newId("xp"),date:new Date().toISOString().slice(0,10),amount:0,ms:true,who,note,prev,to});X.log=X.log.slice(0,50);
   save();renderXp();
 }
 function xpAlign(k,lv){const p=DIA.xp.pcs[k];if(!p)return;p.xp=LVL_XP[lv-1];save();renderXp()}
@@ -880,9 +887,11 @@ function delXp(id){
   const before=JSON.stringify(X);
   if(!e.ms){if(Array.isArray(e.who))e.who.forEach(k=>{if(X.pcs[k])X.pcs[k].xp=Math.max(0,X.pcs[k].xp-e.amount)});
     else Object.values(X.pcs).forEach(p=>p.xp=Math.max(0,p.xp-e.amount))}
+  /* milestone: si torna al livello segnato prima, se nel frattempo non ne è stata data un'altra */
+  let undone=0;if(e.ms&&e.to&&e.prev)Object.keys(e.to).forEach(k=>{const p=X.pcs[k];if(!p||p.ms!==e.to[k])return;undone++;if(e.prev[k])p.ms=e.prev[k];else delete p.ms});
   X.log=X.log.filter(x=>x.id!==id);
   save();renderXp();
-  uiUndo(e.ms?"🗑 Voce tolta dal registro (la milestone già segnata resta)":`🗑 Voce tolta: ${e.amount} XP scalati`,()=>{DIA.xp=JSON.parse(before);save();renderXp()});
+  uiUndo(e.ms?(undone?"🗑 Milestone annullata":"🗑 Voce tolta dal registro (la milestone già segnata resta)"):`🗑 Voce tolta: ${e.amount} XP scalati`,()=>{DIA.xp=JSON.parse(before);save();renderXp()});
 }
 /* aggiorna se un altro tool (tracker, schede) modifica i dati nello stesso browser */
 window.addEventListener("storage",e=>{

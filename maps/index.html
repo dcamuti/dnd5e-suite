@@ -190,6 +190,7 @@ body.pv .vp-tl{display:none}
 .chk input{width:auto}
 body.pv{background:#000}
 body.pv-lan .vp{touch-action:none}
+.tvlock-info{display:block;color:var(--muted);font-size:.74rem;margin:-2px 0 6px}
 #pvFollow{position:fixed;right:12px;bottom:12px;z-index:30;box-shadow:0 2px 12px rgba(0,0,0,.6)}
 /* ordine d'iniziativa a lato della mappa, nella vista giocatori */
 .pvinit{display:none}
@@ -779,6 +780,8 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
       <h3>Cosa mostrare</h3>
       <label class="chk"><input type="checkbox" id="pcHp" onchange="setPcHp(this.checked)"> PF dei PG</label>
       <label class="chk" title="Durante un combattimento la vista giocatori mostra a lato l'ordine dei turni, con condizioni e sconfitti. I nomi dei mostri compaiono solo se i nomi sui token sono «Tutti»."><input type="checkbox" id="pvInit" onchange="setPvInit(this.checked)"> Ordine d'iniziativa, a lato della mappa</label>
+      <label class="chk" title="Per preparare un'altra mappa durante la serata: finché è spuntato, la vista giocatori resta su questa mappa anche se ne apri altre"><input type="checkbox" id="tvLock" onchange="setTvLock(this.checked)"> Tieni la TV su questa mappa</label>
+      <small id="tvLockInfo" class="tvlock-info" aria-live="polite"></small>
       <label class="f" for="pvNames">Nomi sui token</label>
       <select id="pvNames" onchange="setPvNames(this.value)"><option value="all">Tutti</option><option value="pc">Solo i PG</option><option value="none">Nessuno</option></select>
     </section>
@@ -1040,7 +1043,8 @@ function diaryFind(D,kind,item,src){const key=kind==="hooks"?"text":"name",nm=x=
     return D[kind].find(x=>x&&!x.src&&nm(x)===v)||null}
   return D[kind].find(x=>nm(x)===v)||null}
 function diaryApply(D,kind,item,src,upd){
-  if(kind==="session"){if(D.sessions.length)D.sessions[0].text=(D.sessions[0].text?D.sessions[0].text+"\n\n":"")+item;
+  /* lo stesso testo già nella sessione (secondo clic su «Al diario»): non si ripete */
+  if(kind==="session"){if(D.sessions.length&&String(D.sessions[0].text||"").includes(item))return"skipped";if(D.sessions.length)D.sessions[0].text=(D.sessions[0].text?D.sessions[0].text+"\n\n":"")+item;
     else D.sessions.unshift({id:newId("ses"),date:new Date().toISOString().slice(0,10),title:"Sessione 1",text:item});return"added"}
   if(src&&src.t&&src.id)item=Object.assign({},item,{src:{t:src.t,id:src.id}});
   const ex=diaryFind(D,kind,item,src);
@@ -3241,7 +3245,9 @@ function setPcHp(v){if(!M)return;M.players=M.players||{};M.players.pcHp=!!v;save
 function setPvInit(v){if(!M)return;M.players=M.players||{};M.players.init=!!v;saveSoon()}
 function setPvNames(v){if(!M||!["all","pc","none"].includes(v))return;M.players=M.players||{};M.players.names=v;saveSoon()}
 function renderFogUI(){if(!M||!$("fogOn"))return;$("fogOn").setAttribute("aria-checked",String(!!M.fog.on));$("fogOnLbl").textContent=M.fog.on?"Nebbia attiva":"Nebbia spenta";renderHint();
-  document.querySelectorAll(".fogtool").forEach(b=>b.disabled=!M.fog.on);if($("fogAuto")){$("fogAuto").checked=!!M.fog.auto;$("fogAuto").disabled=!M.fog.on}$("pcHp").checked=!M.players||M.players.pcHp!==false;$("pvNames").value=(M.players&&M.players.names)||"all";$("pvInit").checked=!M.players||M.players.init!==false}
+  document.querySelectorAll(".fogtool").forEach(b=>b.disabled=!M.fog.on);if($("fogAuto")){$("fogAuto").checked=!!M.fog.auto;$("fogAuto").disabled=!M.fog.on}$("pcHp").checked=!M.players||M.players.pcHp!==false;$("pvNames").value=(M.players&&M.players.names)||"all";$("pvInit").checked=!M.players||M.players.init!==false;
+  if($("tvLock")){const o=TV_LOCK&&TV_LOCK!==M.id?mapsAll().find(x=>x&&x.id===TV_LOCK):null;$("tvLock").checked=TV_LOCK===M.id;
+    $("tvLockInfo").textContent=o?`La TV è ferma su «${o.name}»: questa mappa non si vede.`:TV_LOCK===M.id?"Le altre mappe che apri non vanno sulla TV.":""}}
 
 /* ================= VISTA GIOCATORI =================
    seconda finestra in sola lettura (maps/index.html#view=<id>), aggiornata dal master con BroadcastChannel
@@ -3249,7 +3255,14 @@ function renderFogUI(){if(!M||!$("fogOn"))return;$("fogOn").setAttribute("aria-c
 let PVMODE=false,PVCH=null,PV_LOCK=null,PV_SEND_T=null,PV_LAN=false,PV_FOLLOW=true;
 try{PVCH=new BroadcastChannel("dnd5e-maps")}catch(e){PVCH=null}
 function pvPost(msg){if(PVCH)try{PVCH.postMessage(msg)}catch(e){}}
-function pvSend(){if(PVMODE||!M)return;clearTimeout(PV_SEND_T);PV_SEND_T=setTimeout(()=>pvPost({t:"map",map:M}),60)}
+/* TV ferma su una mappa: aprire o modificare un'altra mappa non la mostra ai giocatori (per prepararla in pace).
+   Vale per questa finestra del master; force: rimanda comunque la mappa della TV (vista appena aperta, blocco cambiato) */
+let TV_LOCK=null;try{TV_LOCK=sessionStorage.getItem("dnd5e_tvLock")||null}catch(e){}
+function pvSend(force){if(PVMODE||!M)return;let m=M;
+  if(TV_LOCK&&TV_LOCK!==M.id){m=mapsAll().find(x=>x&&x.id===TV_LOCK);if(!m){setTvLock(false);return}if(!force)return}
+  clearTimeout(PV_SEND_T);PV_SEND_T=setTimeout(()=>pvPost({t:"map",map:m}),60)}
+function setTvLock(on){TV_LOCK=on&&M?M.id:null;try{if(TV_LOCK)sessionStorage.setItem("dnd5e_tvLock",TV_LOCK);else sessionStorage.removeItem("dnd5e_tvLock")}catch(e){}
+  pvSend(true);renderFogUI()}
 /* aggiornamenti leggeri durante i gesti (al massimo ~25 al secondo); al rilascio arriva comunque la mappa completa */
 let PV_LIVE_T=0,PV_LIVE_Q=null;
 /* al massimo un invio ogni 40 ms; in attesa resta l'ultimo messaggio di ciascun tipo (e per elemento), così lo spostamento
@@ -3362,7 +3375,7 @@ function pvTouch(){document.body.classList.add("pv-lan");const vp=$("vp"),P=new 
 (function(){
   if(location.hash.indexOf("#view=")===0){const h=location.hash.slice(6).split("&"),id=decodeURIComponent(h[0]);PV_LAN=h.includes("lan=1");loadLibrary().then(()=>pvStart(id));return}
   if(IN_APP){const b=$("tavBtn");if(b)b.style.display=""}
-  if(PVCH)PVCH.onmessage=e=>{const d=e.data||{};if(d.t==="hello"){pvSend();if(SCR.mode!=="map")pvPost({t:"scr",scr:SCR})}if(d.t==="assets")refreshImages();
+  if(PVCH)PVCH.onmessage=e=>{const d=e.data||{};if(d.t==="hello"){pvSend(true);if(SCR.mode!=="map")pvPost({t:"scr",scr:SCR})}if(d.t==="assets")refreshImages();
     /* dagli Enigmi: «Invia alla vista giocatori» */
     if(d.t==="pzshow"&&d.player)scrSet({mode:"pz",titolo:String(d.titolo||""),tipo:String(d.tipo||""),player:String(d.player)})};
   const vp=$("vp");

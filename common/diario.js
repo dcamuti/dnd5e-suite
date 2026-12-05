@@ -9,7 +9,8 @@ function diaryFind(D,kind,item,src){const key=kind==="hooks"?"text":"name",nm=x=
     return D[kind].find(x=>x&&!x.src&&nm(x)===v)||null}
   return D[kind].find(x=>nm(x)===v)||null}
 function diaryApply(D,kind,item,src,upd){
-  if(kind==="session"){if(D.sessions.length)D.sessions[0].text=(D.sessions[0].text?D.sessions[0].text+"\n\n":"")+item;
+  /* lo stesso testo già nella sessione (secondo clic su «Al diario»): non si ripete */
+  if(kind==="session"){if(D.sessions.length&&String(D.sessions[0].text||"").includes(item))return"skipped";if(D.sessions.length)D.sessions[0].text=(D.sessions[0].text?D.sessions[0].text+"\n\n":"")+item;
     else D.sessions.unshift({id:newId("ses"),date:new Date().toISOString().slice(0,10),title:"Sessione 1",text:item});return"added"}
   if(src&&src.t&&src.id)item=Object.assign({},item,{src:{t:src.t,id:src.id}});
   const ex=diaryFind(D,kind,item,src);

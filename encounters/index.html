@@ -1101,7 +1101,8 @@ function diaryFind(D,kind,item,src){const key=kind==="hooks"?"text":"name",nm=x=
     return D[kind].find(x=>x&&!x.src&&nm(x)===v)||null}
   return D[kind].find(x=>nm(x)===v)||null}
 function diaryApply(D,kind,item,src,upd){
-  if(kind==="session"){if(D.sessions.length)D.sessions[0].text=(D.sessions[0].text?D.sessions[0].text+"\n\n":"")+item;
+  /* lo stesso testo già nella sessione (secondo clic su «Al diario»): non si ripete */
+  if(kind==="session"){if(D.sessions.length&&String(D.sessions[0].text||"").includes(item))return"skipped";if(D.sessions.length)D.sessions[0].text=(D.sessions[0].text?D.sessions[0].text+"\n\n":"")+item;
     else D.sessions.unshift({id:newId("ses"),date:new Date().toISOString().slice(0,10),title:"Sessione 1",text:item});return"added"}
   if(src&&src.t&&src.id)item=Object.assign({},item,{src:{t:src.t,id:src.id}});
   const ex=diaryFind(D,kind,item,src);
@@ -2124,7 +2125,9 @@ function loadEnc(id){
   closeEncSaved();showTab("gen");renderEnc();renderEncMeta();
 }
 function delEnc(id){const prev=encSaved(),e=prev.find(x=>x.id===id);if(!e)return;dbSet("encSaved",prev.filter(x=>x.id!==id));openEncSaved();
-  uiUndo(`🗑 «${e.name}» eliminato`,()=>{dbSet("encSaved",prev);openEncSaved()})}
+  /* l'annullamento rimette solo questo incontro, al suo posto: gli altri salvataggi fatti nel frattempo restano */
+  uiUndo(`🗑 «${e.name}» eliminato`,()=>{const cur=encSaved(),i=prev.indexOf(e);
+    if(!cur.some(x=>x.id===id)){cur.splice(Math.min(i<0?cur.length:i,cur.length),0,e);dbSet("encSaved",cur)}openEncSaved()})}
 function exportEnc(){
   if(!ENC.length)return;
   const data={party:partyLevels(),encounter:ENC.map(r=>({name:MONSTERS[r.i].n,nome:MONSTERS[r.i].it,cr:MONSTERS[r.i].cr,xp:XP[MONSTERS[r.i].cr],q:r.q}))};
