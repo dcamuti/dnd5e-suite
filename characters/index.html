@@ -87,6 +87,15 @@ label.fld span{display:block; font-size:.72rem; color:var(--muted); margin-botto
 .abil-box .amod{font-size:.85rem; color:var(--muted)}
 .abil-box .abonus{font-size:.72rem; color:var(--green); min-height:1em}
 .abil-box select,.abil-box .abil-man{width:100%; margin-top:6px}
+.gear-list{display:flex; flex-direction:column; gap:6px}
+.gear-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:7px 10px; border:1px solid var(--border); border-radius:10px; background:rgba(0,0,0,.18)}
+.gear-row.on{border-color:var(--gold)}
+.gear-nm{flex:1; min-width:200px}
+.gear-nm i{font-size:.75rem; color:var(--muted); margin-left:4px}
+.gear-sub{font-size:.78rem; color:var(--muted)}
+.gear-pl{display:flex; flex-direction:column; font-size:.7rem; color:var(--muted)}
+.gear-st{font-size:.78rem; color:var(--gold-l); min-width:84px}
+.sh-gearbtn{margin-top:6px}
 .abil-box .abil-man{text-align:center; box-sizing:border-box}
 .chipbar{display:flex; flex-wrap:wrap; gap:7px; margin:10px 0}
 .chip .chip-en{font-size:.7em; opacity:.7; margin-left:3px}
@@ -758,7 +767,7 @@ label.fld span{font:400 .95rem var(--font-text); color:#c4b394; text-transform:n
 :is(.panel,.side,.fld,.ui-ov) :is(select,input[type=text],input[type=number],input[type=search],input[type=date],input:not([type])):not(.ps-in){height:var(--ctl); box-sizing:border-box}
 /* <<< COMUNE: stile */
 /* sul telefono, nella pagina del tavolo: solo la scheda, senza comandi che la cambierebbero */
-body.lan .app-header,body.lan .suite-nav,body.lan .sheetbar,body.lan .footer-note,body.lan #homeView,body.lan #wizardView,body.lan .pm-head .pm-btn,body.lan .cond-tgl{display:none !important}
+body.lan .app-header,body.lan .suite-nav,body.lan .sheetbar,body.lan .footer-note,body.lan #homeView,body.lan #wizardView,body.lan .pm-head .pm-btn,body.lan .cond-tgl,body.lan .sh-gearbtn{display:none !important}
 body.lan .cond-chip:not(.on){display:none}body.lan .sh-conds{display:block}
 body.lan .pm-head{display:none !important}
 body.lan .cond-chip{pointer-events:none}
@@ -820,9 +829,11 @@ body.lan main{padding-top:6px}
     <div class="sheetbar">
       <div class="sb-mode" role="group" aria-label="Modalità della scheda"><button type="button" id="viewBtn" class="on" aria-pressed="true" onclick="if(PLAY)togglePlay()" title="La scheda da consultare e stampare">Scheda</button><button type="button" id="playBtn" aria-pressed="false" onclick="if(!PLAY)togglePlay()" title="Al tavolo: punti ferita, risorse e tiri di dado">Gioco</button></div>
       <span class="sb-sp"></span>
+      <button class="btn sb-sec" onclick="openGearModal()">🛡 Equipaggiamento</button>
       <button class="btn sb-sec" onclick="startWizard(true)">✏️ Modifica e sali di livello</button>
       <button class="btn gold" onclick="saveChar()">💾 Salva</button>
       <div class="hmenu sb-more"><button class="btn" onclick="hmToggle(this,event)" aria-haspopup="true" aria-expanded="false" title="Altre azioni" aria-label="Altre azioni"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></svg></button><div class="hmenu-list" role="menu">
+        <button class="mi-it sb-only-m" role="menuitem" onclick="openGearModal()">🛡 Equipaggiamento</button>
         <button class="mi-it sb-only-m" role="menuitem" onclick="startWizard(true)">✏️ Modifica e sali di livello</button>
         <button class="mi-it" role="menuitem" onclick="generateRandom()">🎲 Rigenera casuale</button>
         <button class="mi-it" role="menuitem" onclick="exportChar()">⬇ Esporta JSON</button>
@@ -852,6 +863,13 @@ body.lan main{padding-top:6px}
         <button class="btn small primary" onclick="closeSrcModal()">✓ Conferma</button>
       </div>
     </div>
+  </div>
+</div>
+<div id="gearModal" onclick="if(event.target===this)closeGearModal()" style="display:none;position:fixed;inset:0;background:rgba(10,7,4,.75);backdrop-filter:blur(3px);z-index:50;align-items:center;justify-content:center;padding:20px">
+  <div class="modal-box" style="max-width:820px" role="dialog" aria-label="Equipaggiamento">
+    <h2>🛡 Equipaggiamento</h2>
+    <div id="gearBody"></div>
+    <div class="modal-foot"><span class="hint" style="margin:0">Le modifiche si vedono subito nella scheda: ricorda di salvare il personaggio.</span><button class="btn small primary" onclick="closeGearModal()">Chiudi</button></div>
   </div>
 </div>
 <div id="hbModal" onclick="if(event.target===this)closeHbModal()" style="display:none;position:fixed;inset:0;background:rgba(10,7,4,.75);backdrop-filter:blur(3px);z-index:50;align-items:center;justify-content:center;padding:20px">
@@ -888,7 +906,7 @@ body.lan main{padding-top:6px}
       </div>
       <label class="fld" style="width:100%"><span>Note aggiuntive (opz.)</span><input type="text" style="width:100%" id="hbwNote" placeholder="Es. magica +1; chi viene colpito deve superare un TS su Costituzione CD 13"></label>
       <div class="hint" style="margin:2px 0 8px">L'arma entra nell'elenco equipaggiabile del passo <b>Dettagli</b> e negli attacchi della scheda, con bonus e danni calcolati come per le armi ufficiali (Destrezza se accurata o a distanza).</div>
-      <button class="btn small gold" onclick="hbAddWeapon()">Aggiungi arma</button>
+      <button class="btn small gold" id="hbwBtn" onclick="hbAddWeapon()">Aggiungi arma</button> <button class="btn small" id="hbwStop" style="display:none" onclick="hbEditEnd()">Annulla modifica</button>
     </details>
     <details><summary>➕ Nuova armatura</summary>
       <label class="fld"><span>Nome (unico)</span><input type="text" id="hbaName" placeholder="Es. Corazza di Scaglie di Drago"></label>
@@ -902,14 +920,14 @@ body.lan main{padding-top:6px}
       <label class="fld"><span>Forza richiesta (0 = nessuna)</span><input type="number" id="hbaStr" value="0" style="width:70px"></label>
       <label class="fld" style="align-self:center"><span>&nbsp;</span><label style="font-size:.8rem"><input type="checkbox" id="hbaStealth"> svantaggio a Furtività</label></label>
       <label class="fld" style="width:100%"><span>Note (opz.)</span><input type="text" style="width:100%" id="hbaNote" placeholder="Es. resistenza ai danni da fuoco; magica +1"></label>
-      <button class="btn small gold" onclick="hbAddArmor()">Aggiungi armatura</button>
+      <button class="btn small gold" id="hbaBtn" onclick="hbAddArmor()">Aggiungi armatura</button> <button class="btn small" id="hbaStop" style="display:none" onclick="hbEditEnd()">Annulla modifica</button>
     </details>
     <details><summary>➕ Nuovo scudo</summary>
       <label class="fld"><span>Nome (unico)</span><input type="text" id="hbshName" placeholder="Es. Egida del Guardiano"></label>
       <label class="fld"><span>Nome IT (opz.)</span><input type="text" id="hbshIt"></label>
       <label class="fld"><span>Bonus CA</span><input type="number" id="hbshBonus" value="2" style="width:70px"></label>
       <label class="fld" style="width:100%"><span>Note (opz.)</span><input type="text" style="width:100%" id="hbshNote" placeholder="Es. +1 ai TS contro incantesimi; una volta al giorno impone svantaggio a un attacco"></label>
-      <button class="btn small gold" onclick="hbAddShield()">Aggiungi scudo</button>
+      <button class="btn small gold" id="hbshBtn" onclick="hbAddShield()">Aggiungi scudo</button> <button class="btn small" id="hbshStop" style="display:none" onclick="hbEditEnd()">Annulla modifica</button>
     </details>
     <details><summary>➕ Nuovo incantesimo</summary>
       <label class="fld"><span>Nome (EN o unico)</span><input type="text" id="hbsName"></label>
@@ -935,6 +953,7 @@ body.lan main{padding-top:6px}
       <button class="btn small gold" onclick="hbAddBg()">Aggiungi background</button>
     </details>
     <h3 style="color:var(--gold-l);font-size:.95rem;margin:12px 0 6px">Contenuti esistenti</h3>
+    <div class="hint" style="margin:-2px 0 6px">✎ modifica un'arma, un'armatura o uno scudo: le schede che lo usano si aggiornano da sole.</div>
     <div id="hbList"></div>
     <div class="modal-foot">
       <div>
@@ -2882,7 +2901,7 @@ hbClean();
 /* scudi: [nome, nome IT, bonus CA, note, fonte] */
 const SHIELDS=[["Shield","Scudo",2,"",""]];
 function shieldOf(v){if(!v)return null;return SHIELDS.find(s=>s[0]===v)||(v===true?SHIELDS[0]:null)}
-function shieldBonus(){const s=shieldOf(gear().shield);return s?s[2]:0}
+function shieldBonus(){const s=shieldOf(gear().shield);return s?s[2]+gearPlus("s",s[0]):0}
 function applyHB(){
   for(let i=RACES.length-1;i>=0;i--)if(RACES[i].hb)RACES.splice(i,1);
   for(let i=SPELLS.length-1;i>=0;i--)if(SPELLS[i][4]==="HB")SPELLS.splice(i,1);
@@ -2911,7 +2930,7 @@ function openHbModal(){
   renderHbList();
   document.getElementById("hbModal").style.display="flex";
 }
-function closeHbModal(){document.getElementById("hbModal").style.display="none";sanitizeChar();refreshView()}
+function closeHbModal(){if(HB_EDIT)hbEditEnd();document.getElementById("hbModal").style.display="none";sanitizeChar();refreshView()}
 function hbAddRace(){
   const n=document.getElementById("hbrName").value.trim();if(!n)return uiAlert("Inserisci il nome della razza.");
   if(RACES.some(r=>r.n===n))return uiAlert("Esiste già una razza con questo nome.");
@@ -2942,9 +2961,9 @@ function hbwUI(){
 }
 function hbAddWeapon(){
   const g=id=>document.getElementById(id);
-  const n=g("hbwName").value.trim();
+  const ed=hbEditing("weapons"),n=ed?ed.n:g("hbwName").value.trim();
   if(!n)return uiAlert("Inserisci il nome dell'arma.");
-  if(WEAPONS.some(w=>w[0]===n||w[1]===n))return uiAlert("Esiste già un'arma con questo nome.");
+  if(!ed&&WEAPONS.some(w=>w[0]===n||w[1]===n))return uiAlert("Esiste già un'arma con questo nome.");
   const rng=g("hbwRng").value==="r";
   const range=g("hbwRange").value.trim();
   if(rng&&!range)return uiAlert("Per un'arma a distanza indica la gittata (es. 24/96).");
@@ -2962,13 +2981,12 @@ function hbAddWeapon(){
   if(bonus)props.push(bonus.replace(/^\+?/,"+"));
   const note=g("hbwNote").value.trim();
   if(note)props.push(note);
-  HB.weapons.push({n,it:g("hbwIt").value.trim()||n,
+  hbPut("weapons",ed,{n,it:g("hbwIt").value.trim()||n,
     dmg:g("hbwDie").value+" "+g("hbwType").value,
     rng,fin:g("hbwFin").checked||rng,props:props.join(", ")});
-  ["hbwName","hbwIt","hbwRange","hbwBonus","hbwNote"].forEach(id=>g(id).value="");
-  ["hbwFin","hbwLight","hbwHeavy","hbwTwo","hbwReach","hbwLoad","hbwVers"].forEach(id=>g(id).checked=false);
+  hbWeaponReset();
   hbSave();
-  uiNote("⚔ Arma aggiunta: la trovi tra le armi equipaggiabili nel passo «Dettagli».",3400);
+  uiNote(ed?"⚔ Arma modificata: le schede che la usano sono aggiornate.":"⚔ Arma aggiunta: la trovi tra le armi equipaggiabili nel passo «Dettagli».",3400);
 }
 function hbaUI(){
   const row=document.getElementById("hbaMaxRow");
@@ -2976,30 +2994,29 @@ function hbaUI(){
 }
 function hbAddArmor(){
   const g=id=>document.getElementById(id);
-  const n=g("hbaName").value.trim();
+  const ed=hbEditing("armors"),n=ed?ed.n:g("hbaName").value.trim();
   if(!n)return uiAlert("Inserisci il nome dell'armatura.");
-  if(ARMORS.some(a=>a[0]===n||a[1]===n))return uiAlert("Esiste già un'armatura con questo nome.");
+  if(!ed&&ARMORS.some(a=>a[0]===n||a[1]===n))return uiAlert("Esiste già un'armatura con questo nome.");
   const ac=parseInt(g("hbaAc").value,10);
   if(isNaN(ac)||ac<8||ac>20)return uiAlert("La CA base deve essere un numero tra 8 e 20.");
-  HB.armors.push({n,it:g("hbaIt").value.trim()||n,cat:g("hbaCat").value,ac,
+  hbPut("armors",ed,{n,it:g("hbaIt").value.trim()||n,cat:g("hbaCat").value,ac,
     maxDex:parseInt(g("hbaMax").value,10)||2,str:parseInt(g("hbaStr").value,10)||0,
     stealth:g("hbaStealth").checked,note:g("hbaNote").value.trim()});
-  ["hbaName","hbaIt","hbaNote"].forEach(id=>g(id).value="");
-  g("hbaStealth").checked=false;
+  hbArmorReset();
   hbSave();
-  uiNote("🛡 Armatura aggiunta: la trovi nell'elenco del passo «Dettagli».",3400);
+  uiNote(ed?"🛡 Armatura modificata: le schede che la usano sono aggiornate.":"🛡 Armatura aggiunta: la trovi nell'elenco del passo «Dettagli».",3400);
 }
 function hbAddShield(){
   const g=id=>document.getElementById(id);
-  const n=g("hbshName").value.trim();
+  const ed=hbEditing("shields"),n=ed?ed.n:g("hbshName").value.trim();
   if(!n)return uiAlert("Inserisci il nome dello scudo.");
-  if(SHIELDS.some(s=>s[0]===n||s[1]===n))return uiAlert("Esiste già uno scudo con questo nome.");
+  if(!ed&&SHIELDS.some(s=>s[0]===n||s[1]===n))return uiAlert("Esiste già uno scudo con questo nome.");
   const b=parseInt(g("hbshBonus").value,10);
   if(isNaN(b)||b<0||b>6)return uiAlert("Il bonus alla CA deve essere un numero tra 0 e 6.");
-  HB.shields.push({n,it:g("hbshIt").value.trim()||n,bonus:b,note:g("hbshNote").value.trim()});
-  ["hbshName","hbshIt","hbshNote"].forEach(id=>g(id).value="");
+  hbPut("shields",ed,{n,it:g("hbshIt").value.trim()||n,bonus:b,note:g("hbshNote").value.trim()});
+  hbShieldReset();
   hbSave();
-  uiNote("🛡 Scudo aggiunto: lo trovi nel selettore del passo «Dettagli».",3400);
+  uiNote(ed?"🛡 Scudo modificato: le schede che lo usano sono aggiornate.":"🛡 Scudo aggiunto: lo trovi nel selettore del passo «Dettagli».",3400);
 }
 function hbAddBg(){
   const n=document.getElementById("hbbName").value.trim();if(!n)return uiAlert("Inserisci il nome del background.");
@@ -3010,11 +3027,72 @@ function hbAddBg(){
   document.getElementById("hbbName").value="";hbSave();
 }
 function hbDel(type,name){
+  if(HB_EDIT&&HB_EDIT.type===type&&HB_EDIT.n===name)hbEditEnd();
   HB[type]=HB[type].filter(x=>x.n!==name);hbSave();
 }
+/* ---- modifica di armi, armature e scudi homebrew ----
+   Il nome (n) è la chiave con cui le schede ricordano l'oggetto: durante la modifica resta fisso;
+   il nome mostrato si cambia con «Nome IT». */
+let HB_EDIT=null;
+const HB_FORM={weapons:{name:"hbwName",btn:"hbwBtn",stop:"hbwStop",add:"Aggiungi arma"},
+  armors:{name:"hbaName",btn:"hbaBtn",stop:"hbaStop",add:"Aggiungi armatura"},
+  shields:{name:"hbshName",btn:"hbshBtn",stop:"hbshStop",add:"Aggiungi scudo"}};
+function hbEditing(type){return HB_EDIT&&HB_EDIT.type===type&&HB[type].some(x=>x.n===HB_EDIT.n)?HB_EDIT:null}
+/* in modifica la voce resta al suo posto; altrimenti si aggiunge in fondo */
+function hbPut(type,ed,item){const i=ed?HB[type].findIndex(x=>x.n===ed.n):-1;
+  if(i>=0)HB[type][i]=item;else HB[type].push(item);
+  if(ed)hbEditEnd(true)}
+function hbWeaponReset(){const g=id=>document.getElementById(id);
+  ["hbwName","hbwIt","hbwRange","hbwBonus","hbwNote"].forEach(id=>g(id).value="");
+  ["hbwFin","hbwLight","hbwHeavy","hbwTwo","hbwReach","hbwLoad","hbwVers"].forEach(id=>g(id).checked=false);
+  g("hbwDie").value="1d8";g("hbwType").value="tagl.";g("hbwRng").value="m";g("hbwCat").value="da guerra";g("hbwVersDie").value="1d8";hbwUI()}
+function hbArmorReset(){const g=id=>document.getElementById(id);
+  ["hbaName","hbaIt","hbaNote"].forEach(id=>g(id).value="");g("hbaStealth").checked=false;
+  g("hbaCat").value="med";g("hbaAc").value="14";g("hbaMax").value="2";g("hbaStr").value="0";hbaUI()}
+function hbShieldReset(){const g=id=>document.getElementById(id);
+  ["hbshName","hbshIt","hbshNote"].forEach(id=>g(id).value="");g("hbshBonus").value="2"}
+/* i campi del modulo di un'arma salvata: danni e proprietà si rileggono dal testo (come li scrive hbAddWeapon) */
+function hbWeaponFields(x){const dm=String(x.dmg||"").trim().split(/\s+/),o={die:dm[0]||"1d8",type:dm.slice(1).join(" ")||"tagl.",rng:!!x.rng,
+    fin:false,light:false,heavy:false,two:false,reach:false,load:false,vers:false,versDie:"1d8",range:"",cat:"da guerra",bonus:"",note:[]};
+  String(x.props||"").split(/,\s*/).map(t=>t.trim()).filter(Boolean).forEach(t=>{let m;
+    if(t==="accurata")o.fin=true;else if(t==="leggera")o.light=true;else if(t==="pesante")o.heavy=true;
+    else if(t==="due mani")o.two=true;else if(t==="portata")o.reach=true;else if(t==="ricarica")o.load=true;
+    else if((m=/^versatile (\d+d\d+)$/.exec(t))){o.vers=true;o.versDie=m[1]}
+    else if((m=/^(?:gittata|lancio) (.+)$/.exec(t)))o.range=m[1];
+    else if(t==="semplice"||t==="da guerra")o.cat=t;
+    else if(/^\+/.test(t)&&!o.bonus)o.bonus=t;
+    else o.note.push(t)});
+  if(x.fin&&!x.rng)o.fin=true;
+  o.note=o.note.join(", ");return o}
+function hbEdit(type,name){const x=HB[type].find(y=>y.n===name);if(!x)return;
+  const g=id=>document.getElementById(id),F=HB_FORM[type];
+  if(HB_EDIT)hbEditEnd();
+  if(type==="weapons"){const w=hbWeaponFields(x);hbWeaponReset();
+    g("hbwIt").value=x.it&&x.it!==x.n?x.it:"";
+    if([...g("hbwDie").options].some(o=>o.value===w.die))g("hbwDie").value=w.die;
+    if([...g("hbwType").options].some(o=>o.value===w.type))g("hbwType").value=w.type;
+    g("hbwRng").value=w.rng?"r":"m";g("hbwCat").value=w.cat;g("hbwRange").value=w.range;g("hbwBonus").value=w.bonus;g("hbwNote").value=w.note;
+    g("hbwFin").checked=w.fin;g("hbwLight").checked=w.light;g("hbwHeavy").checked=w.heavy;g("hbwTwo").checked=w.two;g("hbwReach").checked=w.reach;g("hbwLoad").checked=w.load;
+    g("hbwVers").checked=w.vers;g("hbwVersDie").value=w.versDie;hbwUI()}
+  else if(type==="armors"){hbArmorReset();
+    g("hbaIt").value=x.it&&x.it!==x.n?x.it:"";g("hbaCat").value=["light","med","heavy"].includes(x.cat)?x.cat:"med";g("hbaAc").value=+x.ac||10;
+    g("hbaMax").value=+x.maxDex||2;g("hbaStr").value=+x.str||0;g("hbaStealth").checked=!!x.stealth;g("hbaNote").value=x.note||"";hbaUI()}
+  else{hbShieldReset();g("hbshIt").value=x.it&&x.it!==x.n?x.it:"";g("hbshBonus").value=Number.isFinite(+x.bonus)?+x.bonus:2;g("hbshNote").value=x.note||""}
+  HB_EDIT={type,n:x.n};
+  const nm=g(F.name);nm.value=x.n;nm.readOnly=true;nm.title="Il nome identifica l'oggetto nelle schede e non si cambia: per come appare usa «Nome IT»";
+  g(F.btn).textContent="💾 Salva modifiche";g(F.stop).style.display="";
+  const d=nm.closest("details");if(d){d.open=true;d.scrollIntoView({block:"nearest"})}
+  renderHbList()}
+/* chiude la modifica; con kept i campi sono già stati svuotati da chi ha salvato */
+function hbEditEnd(kept){if(!HB_EDIT)return;const F=HB_FORM[HB_EDIT.type],type=HB_EDIT.type;HB_EDIT=null;
+  const g=id=>document.getElementById(id),nm=g(F.name);nm.readOnly=false;nm.title="";
+  g(F.btn).textContent=F.add;g(F.stop).style.display="none";
+  if(!kept){if(type==="weapons")hbWeaponReset();else if(type==="armors")hbArmorReset();else hbShieldReset()}
+  renderHbList()}
 function renderHbList(){
   const el=document.getElementById("hbList");if(!el)return;
-  const row=(label,type,items,info)=>items.length?`<div style="margin-bottom:6px"><b style="color:var(--gold);font-size:.8rem">${label}:</b> ${items.map(x=>`<span class="tag" title="${(info(x)||"").replace(/"/g,"&quot;")}">${htmlEsc(x.n)} <a style="cursor:pointer;color:#e07a7a" onclick="hbDel('${type}',${jsa(x.n)})">✕</a></span>`).join(" ")}</div>`:"";
+  const editable=["weapons","armors","shields"];
+  const row=(label,type,items,info)=>items.length?`<div style="margin-bottom:6px"><b style="color:var(--gold);font-size:.8rem">${label}:</b> ${items.map(x=>`<span class="tag${HB_EDIT&&HB_EDIT.type===type&&HB_EDIT.n===x.n?" sel":""}" title="${(info(x)||"").replace(/"/g,"&quot;")}">${htmlEsc(x.n)} ${editable.includes(type)?`<a style="cursor:pointer;color:var(--gold-l)" role="button" aria-label="Modifica ${htmlEsc(x.n)}" title="Modifica" onclick="hbEdit('${type}',${jsa(x.n)})">✎</a> `:""}<a style="cursor:pointer;color:#e07a7a" role="button" aria-label="Elimina ${htmlEsc(x.n)}" onclick="hbDel('${type}',${jsa(x.n)})">✕</a></span>`).join(" ")}</div>`:"";
   el.innerHTML=(row("Razze","races",HB.races,x=>(x.traits||[]).join("; "))+
     row("Armi","weapons",HB.weapons,x=>x.dmg+(x.props?" · "+x.props:""))+
     row("Armature","armors",HB.armors,x=>"CA "+x.ac+" ("+x.cat+")"+(x.note?" · "+x.note:""))+
@@ -3191,13 +3269,13 @@ function combatProfile(data){const saved=C;C=data;
     const ex=extraAttacks(),wpns=[];
     gear().weapons.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;
       const ab=wpnAbil(w,f),m=mod(f[ab]);
-      wpns.push({key:w[0],name:LANG==="it"?w[1]:w[0],d:cbDice(w[2]),t:dmgTypeOf(String(w[2]).replace(/^[\d\sd+]+/i,"")),m,ab,range:w[3]==="r"?"ranged":"melee",
+      wpns.push({key:w[0],name:gearName("w",w),plus:gearPlus("w",w[0]),d:cbDice(w[2]),t:dmgTypeOf(String(w[2]).replace(/^[\d\sd+]+/i,"")),m,ab,range:w[3]==="r"?"ranged":"melee",
         fin:!!w[4],twoH:/due mani/.test(w[5]||""),vers:/versatile/.test(w[5]||"")})});
     if(!wpns.length)entries().forEach(e=>(clsOf(e.n).atk||[]).forEach(([nm,dmg,ab])=>{const m=mod(f[ab]),w=WEAPONS.find(x=>x[0]===nm);
       wpns.push({key:nm,name:w&&LANG==="it"?w[1]:nm,d:cbDice(dmg),t:dmgTypeOf(String(dmg).replace(/^[\d\sd+]+/i,"")),m,range:w&&w[3]==="r"?"ranged":"melee"})}));
     wpns.forEach(w=>{if(!w.d)return;
-      cb.actions.push({id:"w:"+w.key,name:w.name,from:"weapon",cost:"action",kind:"attack",range:w.range,toHit:w.m+pb+ovW,
-        dmg:[{d:w.d,b:w.m+ovW,t:w.t}],repeat:ex,abil:w.ab||"str",fin:!!w.fin,twoH:!!w.twoH,vers:!!w.vers,wkey:w.key})});
+      cb.actions.push({id:"w:"+w.key,name:w.name,from:"weapon",cost:"action",kind:"attack",range:w.range,toHit:w.m+pb+ovW+(w.plus||0),
+        dmg:[{d:w.d,b:w.m+ovW+(w.plus||0),t:w.t}],repeat:ex,abil:w.ab||"str",fin:!!w.fin,twoH:!!w.twoH,vers:!!w.vers,wkey:w.key})});
     /* incantesimi conosciuti/preparati, per classe */
     const known=new Set(),tier=lv>=17?4:lv>=11?3:lv>=5?2:1;
     /* per classe: incantesimi scelti, sempre preparati (dominio, giuramento, sottoclasse…) e trucchetti del Patto del Tomo */
@@ -3437,6 +3515,16 @@ function sanitizeChar(){
     if(!a||(a[7]==="HB"&&!ENABLED.has("HB")))C.gear.armor="None"}
   if(C.gear&&C.gear.shield){const s=shieldOf(C.gear.shield);
     if(!s||(s[4]==="HB"&&!ENABLED.has("HB")))C.gear.shield=false}
+  /* zaino e potenziamenti: solo oggetti esistenti (e homebrew attivi), potenziamenti interi da 1 a 3 */
+  if(C.gear&&C.gear.own!==undefined){const o=C.gear.own&&typeof C.gear.own==="object"?C.gear.own:{};
+    const ok={armors:n=>{const a=ARMORS.find(x=>x[0]===n);return a&&a[0]!=="None"&&(a[7]!=="HB"||ENABLED.has("HB"))},
+      shields:n=>{const x=SHIELDS.find(y=>y[0]===n);return x&&(x[4]!=="HB"||ENABLED.has("HB"))},
+      weapons:n=>{const w=WEAPONS.find(x=>x[0]===n);return w&&(w[6]!=="HB"||ENABLED.has("HB"))}};
+    C.gear.own={};for(const k in ok)C.gear.own[k]=[...new Set((Array.isArray(o[k])?o[k]:[]).filter(n=>typeof n==="string"&&ok[k](n)))]}
+  if(C.gear&&C.gear.plus!==undefined){const pl=C.gear.plus&&typeof C.gear.plus==="object"?C.gear.plus:{},out={};
+    const have=new Set(gearItems().map(i=>i.k+":"+i.n));
+    for(const k in pl){const v=parseInt(pl[k],10);if(have.has(k)&&v>=1)out[k]=Math.min(GEAR_MAX_PLUS,v)}
+    C.gear.plus=out}
   /* all'indietro: togliere una classe non deve far saltare la successiva */
   for(let i=(C.multi||[]).length-1;i>=0;i--){const m=C.multi[i];
     if(m&&m.n){const mc=clsOf(m.n);
@@ -4066,13 +4154,7 @@ function stDetails(){
   <label class="fld"><span>Nome del giocatore</span><input type="text" value="${htmlEsc(C.player)}" oninput="C.player=this.value"></label>
   </div>
   <h3 style="color:var(--gold-l)">Equipaggiamento</h3>
-  <div class="flexrow" style="margin-top:8px">
-  <label class="fld"><span>Armatura</span><select onchange="gear().armor=this.value;renderStep()">${ARMORS.filter(a=>a[7]!=="HB"||ENABLED.has("HB")).map(a=>`<option value="${htmlEsc(a[0])}" ${gear().armor===a[0]?"selected":""}>${htmlEsc(LANG==="it"?a[1]:a[0])}${a[7]==="HB"?" ✦":""} — CA ${a[3]}${a[2]==="light"||a[2]==="none"?"+Des":a[2]==="med"?"+Des (max "+a[4]+")":""}${a[6]?" · svant. Furtività":""}${a[5]?" · For "+a[5]:""}</option>`).join("")}</select></label>
-  <label class="fld"><span>Scudo</span><select onchange="gear().shield=this.value||false;renderStep()"><option value="" ${!gear().shield?"selected":""}>Nessuno</option>${SHIELDS.filter(s=>s[4]!=="HB"||ENABLED.has("HB")).map(s=>`<option value="${htmlEsc(s[0])}" ${(gear().shield===s[0]||(gear().shield===true&&s[0]==="Shield"))?"selected":""}>${htmlEsc(LANG==="it"?s[1]:s[0])}${s[4]==="HB"?" ✦":""} (+${s[2]} CA)</option>`).join("")}</select></label>
-  <div style="align-self:center;font-size:.9rem;color:var(--gold-l)">CA risultante: <b style="font-size:1.2rem">${acOf(finalScores())}</b></div>
-  </div>
-  <div class="hint" style="margin-bottom:2px">Armi equipaggiate (max 4) — passa il mouse per danno e proprietà:</div>
-  <div class="chipbar">${WEAPONS.filter(w=>w[6]!=="HB"||ENABLED.has("HB")).map(w=>`<span class="chip ${gear().weapons.includes(w[0])?"sel":""}" title="${htmlEsc(w[2])} · ${htmlEsc(w[5]||"")}" onclick="toggleWeapon(${jsa(w[0])})">${htmlEsc(LANG==="it"?w[1]:w[0])}${w[6]==="HB"?" ✦":""}</span>`).join("")}</div>
+  ${gearEditorHtml()}
   <label class="fld" style="width:100%"><span>Inventario / altro equipaggiamento</span><input type="text" style="width:100%" value="${htmlEsc(gear().inv)}" oninput="gear().inv=this.value" placeholder="Es. zaino da esploratore, corda, 15 mo…"></label>
   <button class="btn small gold" onclick="C.trait=rnd(TRAIT_POOL);C.ideal=rnd(IDEAL_POOL);C.bond=rnd(BOND_POOL);C.flaw=rnd(FLAW_POOL);renderStep()">🎲 Tratti casuali</button>
   <div class="flexrow" style="margin-top:10px">
@@ -4375,6 +4457,99 @@ function gear(){
   if(!Array.isArray(C.gear.weapons))C.gear.weapons=[];
   return C.gear}
 function armorObj(){return ARMORS.find(a=>a[0]===gear().armor)||ARMORS[0]}
+/* ---- equipaggiamento: oggetti equipaggiati, oggetti riposti e potenziamenti ----
+   gear().armor / .shield / .weapons sono gli oggetti equipaggiati (al massimo 4 armi);
+   gear().own = {armors,shields,weapons}: oggetti posseduti ma riposti (zaino);
+   gear().plus = {"w:Longsword":1, "a:Chain Mail":2, "s:Shield":1}: potenziamento magico da +1 a +3,
+   che si aggiunge da solo al colpire e ai danni delle armi e alla CA di armature e scudi. */
+const GEAR_MAX_PLUS=3,GEAR_MAX_WPN=4;
+const GEAR_K={a:{own:"armors",lbl:"Armatura",on:"Indossata",eq:"Indossa"},s:{own:"shields",lbl:"Scudo",on:"Imbracciato",eq:"Imbraccia"},w:{own:"weapons",lbl:"Arma",on:"Equipaggiata",eq:"Equipaggia"}};
+function gearOwn(k){const o=gear().own;return o&&Array.isArray(o[GEAR_K[k].own])?o[GEAR_K[k].own]:[]}
+/* le liste da modificare: si creano solo quando servono */
+function gearMut(){const g=gear();if(!g.own||typeof g.own!=="object")g.own={};
+  ["armors","shields","weapons"].forEach(k=>{if(!Array.isArray(g.own[k]))g.own[k]=[]});
+  if(!g.plus||typeof g.plus!=="object")g.plus={};
+  if(g.shield===true)g.shield="Shield";
+  if(!g.armor)g.armor="None";
+  return g}
+function gearPlus(k,n){const pl=gear().plus,v=pl&&typeof pl==="object"?pl[k+":"+n]:0;
+  return Number.isInteger(v)?Math.max(0,Math.min(GEAR_MAX_PLUS,v)):0}
+const plusTxt=p=>p?" +"+p:"";
+function gearObj(k,n){return k==="a"?ARMORS.find(x=>x[0]===n):k==="s"?shieldOf(n):WEAPONS.find(x=>x[0]===n)}
+/* nome da mostrare, con il potenziamento («Spada Lunga +1») */
+function gearName(k,o){if(!o)return"";return(LANG==="it"?o[1]:o[0])+plusTxt(gearPlus(k,o[0]))}
+function gearShieldName(){const g=gear();return g.shield===true?"Shield":g.shield||""}
+/* tutti gli oggetti, prima gli equipaggiati: [{k,n,on}] */
+function gearItems(){const g=gear(),out=[];
+  if(g.armor&&g.armor!=="None")out.push({k:"a",n:g.armor,on:true});
+  if(g.shield)out.push({k:"s",n:gearShieldName(),on:true});
+  g.weapons.forEach(n=>out.push({k:"w",n,on:true}));
+  ["a","s","w"].forEach(k=>gearOwn(k).forEach(n=>out.push({k,n,on:false})));
+  return out}
+/* colpire e danni di un'arma: caratteristica migliore, stili Arcieria (+2 a distanza) e Duellare (+2 ai danni in mischia a una mano), potenziamento */
+function wpnAttack(w,f,pb){const ab=wpnAbil(w,f),m=mod(f[ab]),sty=chosenStyles(),p=gearPlus("w",w[0]);
+  const hb=sty.includes("Archery")&&w[3]==="r"?2:0,db=sty.includes("Dueling")&&w[3]!=="r"&&!/due mani/.test(w[5]||"")?2:0;
+  return{ab,m,plus:p,th:m+pb+hb+p,dm:m+db+p}}
+function gearAdd(k,n){const o=gearObj(k,n);if(!o)return;
+  if(gearItems().some(i=>i.k===k&&i.n===o[0]))return uiNote("È già nell'equipaggiamento.",2600);
+  const g=gearMut();
+  if(k==="a"){if(g.armor==="None")g.armor=o[0];else g.own.armors.push(o[0])}
+  else if(k==="s"){if(!g.shield)g.shield=o[0];else g.own.shields.push(o[0])}
+  else{if(g.weapons.length<GEAR_MAX_WPN)g.weapons.push(o[0]);else{g.own.weapons.push(o[0]);uiNote(`Già ${GEAR_MAX_WPN} armi equipaggiate: la nuova arma va nello zaino.`,3400)}}
+  gearChanged()}
+function gearAddFrom(btn){const sel=btn.parentNode.querySelector("select"),v=sel&&sel.value;if(!v)return;gearAdd(v.slice(0,1),v.slice(2))}
+function gearEquip(k,n){const g=gearMut(),own=g.own[GEAR_K[k].own],i=own.indexOf(n);if(i<0)return;
+  if(k==="w"&&g.weapons.length>=GEAR_MAX_WPN)return uiNote(`Puoi equipaggiare al massimo ${GEAR_MAX_WPN} armi: riponine prima una.`,3400);
+  own.splice(i,1);
+  if(k==="a"){if(g.armor&&g.armor!=="None")own.push(g.armor);g.armor=n}
+  else if(k==="s"){if(g.shield)own.push(g.shield);g.shield=n}
+  else g.weapons.push(n);
+  gearChanged()}
+function gearUnequip(k,n){const g=gearMut(),own=g.own[GEAR_K[k].own];
+  if(k==="a"&&g.armor===n){g.armor="None";own.push(n)}
+  else if(k==="s"&&g.shield===n){g.shield=false;own.push(n)}
+  else if(k==="w"){const i=g.weapons.indexOf(n);if(i<0)return;g.weapons.splice(i,1);own.push(n)}
+  gearChanged()}
+function gearRemove(k,n){const ref=C,before=JSON.stringify(gear()),g=gearMut();
+  if(k==="a"&&g.armor===n)g.armor="None";
+  if(k==="s"&&g.shield===n)g.shield=false;
+  if(k==="w")g.weapons=g.weapons.filter(x=>x!==n);
+  g.own[GEAR_K[k].own]=g.own[GEAR_K[k].own].filter(x=>x!==n);
+  delete g.plus[k+":"+n];gearChanged();
+  const o=gearObj(k,n);
+  uiUndo(`«${o?(LANG==="it"?o[1]:o[0]):n}» tolto dall'equipaggiamento`,()=>{if(C!==ref)return;C.gear=JSON.parse(before);gearChanged()})}
+function gearSetPlus(k,n,v){const p=Math.max(0,Math.min(GEAR_MAX_PLUS,parseInt(v,10)||0)),g=gearMut();
+  if(p)g.plus[k+":"+n]=p;else delete g.plus[k+":"+n];gearChanged()}
+/* dopo ogni modifica: si ridisegna la creazione guidata o la scheda (salvando la bozza) e il pannello se è aperto */
+function gearChanged(){
+  if($("wizardView").style.display==="block")renderStep();
+  else{autosave();if($("sheetWrap").style.display==="block"&&C&&C.race&&C.cls)buildSheet()}
+  if($("gearModal").style.display==="flex")$("gearBody").innerHTML=gearEditorHtml()}
+function openGearModal(){if(!C||!C.race||!C.cls)return;$("gearBody").innerHTML=gearEditorHtml();$("gearModal").style.display="flex"}
+function closeGearModal(){$("gearModal").style.display="none"}
+/* l'elenco dell'equipaggiamento con potenziamento, equipaggia/riponi e aggiunta: nella creazione guidata e nel pannello della scheda */
+function gearEditorHtml(){const f=finalScores(),pb=prof(totLevel()),items=gearItems();
+  const okA=a=>a[0]!=="None"&&(a[7]!=="HB"||ENABLED.has("HB")),okS=x=>x[4]!=="HB"||ENABLED.has("HB"),okW=w=>w[6]!=="HB"||ENABLED.has("HB");
+  const desc=(k,o,p)=>{
+    if(k==="a")return`CA ${o[3]+p}${o[2]==="light"?" + Des":o[2]==="med"?" + Des (max "+o[4]+")":""}${o[6]?" · svant. Furtività":""}${o[5]?" · For "+o[5]:""}`;
+    if(k==="s")return`+${o[2]+p} CA`;
+    const at=wpnAttack(o,f,pb);return`${fm(at.th)} al colpire · ${String(o[2]).replace(/^(\d+d\d+)/,x=>x+(at.dm?fm(at.dm):""))}${o[5]?" · "+o[5]:""}`};
+  const row=it=>{const o=gearObj(it.k,it.n);if(!o)return"";const p=gearPlus(it.k,o[0]),K=GEAR_K[it.k],nm=LANG==="it"?o[1]:o[0],hb=(it.k==="a"?o[7]:it.k==="s"?o[4]:o[6])==="HB";
+    const a=`'${it.k}',${jsa(o[0])}`;
+    return`<div class="gear-row${it.on?" on":""}"><div class="gear-nm"><b>${nm}${plusTxt(p)}</b>${hb?" ✦":""} <i>${K.lbl}</i><div class="gear-sub">${desc(it.k,o,p)}</div></div>
+      <label class="gear-pl"><span>Potenziamento</span><select aria-label="Potenziamento di ${nm}" onchange="gearSetPlus(${a},this.value)">${[0,1,2,3].map(v=>`<option value="${v}" ${v===p?"selected":""}>${v?"+"+v:"nessuno"}</option>`).join("")}</select></label>
+      <span class="gear-st">${it.on?K.on:"Nello zaino"}</span>
+      ${it.on?`<button class="btn small" onclick="gearUnequip(${a})">Riponi</button>`:`<button class="btn small gold" onclick="gearEquip(${a})">${K.eq}</button>`}
+      <button class="xbtn" onclick="gearRemove(${a})" aria-label="Togli ${nm} dall'equipaggiamento" title="Togli dall'equipaggiamento">✕</button></div>`};
+  const opt=(k,o,extra)=>`<option value="${k}|${htmlEsc(o[0])}">${LANG==="it"?o[1]:o[0]}${extra}</option>`;
+  return`<div class="hint" style="margin-bottom:6px">Il potenziamento si applica da solo: un'arma +1 dà +1 al colpire e ai danni, un'armatura o uno scudo +1 danno +1 alla CA. Armi equipaggiate: al massimo ${GEAR_MAX_WPN}; le altre restano nello zaino.</div>
+  <div class="gear-list">${items.map(row).join("")||`<div class="hint">Nessun oggetto.</div>`}</div>
+  <div class="flexrow" style="margin-top:8px;align-items:flex-end"><label class="fld"><span>Aggiungi un oggetto</span><select aria-label="Oggetto da aggiungere"><option value="">—</option>
+    <optgroup label="Armi">${WEAPONS.filter(okW).map(w=>opt("w",w,`${w[6]==="HB"?" ✦":""} — ${w[2]}`)).join("")}</optgroup>
+    <optgroup label="Armature">${ARMORS.filter(okA).map(x=>opt("a",x,`${x[7]==="HB"?" ✦":""} — CA ${x[3]}`)).join("")}</optgroup>
+    <optgroup label="Scudi">${SHIELDS.filter(okS).map(x=>opt("s",x,`${x[4]==="HB"?" ✦":""} (+${x[2]} CA)`)).join("")}</optgroup></select></label>
+    <button class="btn small gold" onclick="gearAddFrom(this)">➕ Aggiungi</button>
+    <div style="align-self:center;font-size:.9rem;color:var(--gold-l);margin-left:auto">CA risultante: <b style="font-size:1.2rem">${acOf(f)}</b></div></div>`}
 /* Armatura Naturale razziale: legge il tratto "Natural Armor (CA 13+Dex)" / "(12+Con)" (anche homebrew) */
 function naturalArmor(f){const r=raceObj(),s=subObj();
   const tr=[...((r&&r.traits)||[]),...((s&&s.traits)||[])];
@@ -4407,6 +4582,8 @@ function acOf(f){const a=armorObj(),dx=mod(f.dex);let ac;
   else if(a[2]==="light")ac=a[3]+dx;
   else if(a[2]==="med")ac=a[3]+Math.min(dx,a[4]);
   else ac=a[3];
+  /* armatura magica +1…+3 */
+  if(a[2]!=="none")ac+=gearPlus("a",a[0]);
   ac+=shieldBonus();
   /* Stile di Combattimento Difesa: +1 con un'armatura */
   if(a[2]!=="none"&&chosenStyles().includes("Defense"))ac+=1;
@@ -4415,7 +4592,7 @@ function acOf(f){const a=armorObj(),dx=mod(f.dex);let ac;
   return ac}
 function acNote(){const g=gear(),a=armorObj(),f=finalScores();
   const sh=shieldOf(g.shield);
-  let n=(LANG==="it"?a[1]:a[0])+(sh?" + "+(LANG==="it"?sh[1]:sh[0])+(sh[2]!==2?" (+"+sh[2]+")":""):"");
+  let n=gearName("a",a)+(sh?" + "+gearName("s",sh)+(sh[2]!==2?" (+"+sh[2]+")":""):"");
   if(a[7]==="HB"&&a[8])n+=" · "+a[8];
   if(sh&&sh[4]==="HB"&&sh[3])n+=" · "+sh[3];
   if(a[2]==="none"){const bu=bestUnarmored(f);if(bu.lbl)n+=" · "+bu.lbl;
@@ -4498,9 +4675,8 @@ function printSheetBuild(o){o=o||{};
       <div class="ps-box"><div class="ps-ds">Successi ${PL?pips(3,P.dsS,"pipSet('dsS',%K)",1):circles(3)}</div><div class="ps-ds">Fallimenti ${PL?pips(3,P.dsF,"pipSet('dsF',%K)",1):circles(3)}</div>${lab("TS contro morte")}</div></div>`;
   /* attacchi: armi equipaggiate e trucchetti d'attacco */
   const atk=[],gw=gear().weapons;
-  gw.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;const ab=wpnAbil(w,f);
-    const sty=chosenStyles(),hb=sty.includes("Archery")&&w[3]==="r"?2:0,db=sty.includes("Dueling")&&w[3]!=="r"&&!/due mani/.test(w[5]||"")?2:0;
-    const m=mod(f[ab]),wn2=LANG==="it"?w[1]:w[0];atk.push([E(wn2),fm(m+pb+hb),w[2].replace(/^(\d+d\d+)/,x=>x+(m+db?fm(m+db):"")),{l:wn2,th:m+pb+hb,d:w[2],md:m+db}])});
+  gw.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;
+    const at=wpnAttack(w,f,pb),wn2=gearName("w",w);atk.push([E(wn2),fm(at.th),w[2].replace(/^(\d+d\d+)/,x=>x+(at.dm?fm(at.dm):"")),{l:wn2,th:at.th,d:w[2],md:at.dm}])});
   if(!gw.length)entries().forEach(e=>clsOf(e.n).atk.forEach(([n,dmg,ab])=>{const m=mod(f[ab]);atk.push([n,fm(m+pb),`${dmg} ${fm(m)}`,{l:n,th:m+pb,d:dmg,md:m}])}));
   const cbp=combatProfileAll(),dmgTxt=a=>(a.repeat>1?a.repeat+"× ":"")+a.dmg.map(p=>`${p.d||""}${p.b?(p.d?fm(p.b):p.b):""} ${DMG_IT[p.t]||p.t||""}`.trim()).join(" + ");
   if(!cbp.error)cbp.actions.filter(a=>a.from==="spell"&&!a.uses&&a.cost==="action"&&(a.kind==="attack"||a.kind==="save")&&a.dmg.length)
@@ -4509,7 +4685,9 @@ function printSheetBuild(o){o=o||{};
   h+=`<div class="ps-box ps-grow"><table class="ps-atk"><tr><th>Nome</th><th>Bonus att.</th><th>Danni/tipo</th></tr>${atk.map(x=>{const q=PL&&x[3];return`<tr><td${q&&q.th!=null?ro("Attacco: "+q.l,q.th):""}>${x[0]}</td><td${q&&q.th!=null?ro("Attacco: "+q.l,q.th):""}>${x[1]}</td><td${q&&q.d?` data-r onclick="rollDmg(${jsa(q.l)},${jsa(q.d)},${q.md})"`:""}>${x[2]}</td></tr>`}).join("")}</table>${lab("Attacchi &amp; incantesimi")}</div>`;
   /* equipaggiamento con le monete */
   const g=gear(),sh=shieldOf(g.shield),ao=armorObj();
-  const eq=[(LANG==="it"?ao[1]:ao[0])+(sh?", "+(LANG==="it"?sh[1]:sh[0]):""),...g.weapons.map(wn=>{const w=WEAPONS.find(x=>x[0]===wn);return w?(LANG==="it"?w[1]:w[0]):wn})].filter(x=>x&&!/^(Nessuna|None)/i.test(x)).map(E);
+  const eq=[gearName("a",ao)+(sh?", "+gearName("s",sh):""),...g.weapons.map(wn=>{const w=WEAPONS.find(x=>x[0]===wn);return w?gearName("w",w):wn})].filter(x=>x&&!/^(Nessuna|None)/i.test(x)).map(E);
+  const zaino=gearItems().filter(i=>!i.on).map(i=>gearName(i.k,gearObj(i.k,i.n))).filter(Boolean).map(E);
+  if(zaino.length)eq.push("nello zaino: "+zaino.join(", "));
   h+=`<div class="ps-box ps-grow ps-eq"><div class="ps-coins">${["MR","MA","ME","MO","MP"].map(m=>`<div><span>${m}</span><i>${din(m.toLowerCase(),"Monete "+m)}</i></div>`).join("")}</div><div class="ps-txt"><p>${eq.join(", ")}</p>${g.inv?`<p>${E(g.inv)}</p>`:""}</div>${lab("Equipaggiamento")}</div></div>`;
   /* colonna destra: personalità, privilegi e tratti (solo i nomi: le descrizioni sono a pagina 2) */
   h+=`<div class="ps-col">${[["trait","Tratti caratteriali"],["ideal","Ideali"],["bond","Legami"],["flaw","Difetti"]].map(([k,l])=>`<div class="ps-box ps-pers"><div class="ps-txt">${E(C[k])}</div>${lab(l)}</div>`).join("")}`;
@@ -4635,14 +4813,12 @@ function buildSheet(){
   h+=`<div class="sh-box" data-tab="cmb"><h3>Attacchi</h3>`;
   const gw=gear().weapons;
   if(gw.length)gw.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;
-    const ab=wpnAbil(w,f);
-    /* stili Arcieria (+2 a distanza) e Duellare (+2 ai danni in mischia a una mano) */
-    const sty=chosenStyles(),hb=sty.includes("Archery")&&w[3]==="r"?2:0,db=sty.includes("Dueling")&&w[3]!=="r"&&!/due mani/.test(w[5]||"")?2:0;
-    const m=mod(f[ab]),th=m+pb+hb,dm=m+db;const wnm=LANG==="it"?w[1]:w[0];
-    h+=`<div class="sh-line"><span class="${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll(${jsa("Attacco: "+wnm)},${th})"`:""}>${htmlEsc(LANG==="it"?w[1]:w[0])}${PLAY?" 🎲":""}${w[5]?` <i style="color:#999;font-size:.74rem">(${htmlEsc(w[5])})</i>`:""}</span><b class="${PLAY?"rollable":""}" ${PLAY?`onclick="rollDmg(${jsa(wnm)},${jsa(w[2])},${dm})"`:""}>${fm(th)} · ${w[2]} ${fm(dm)}${PLAY?" 🎲":""}</b></div>`});
+    /* stili Arcieria e Duellare, potenziamento dell'arma */
+    const at=wpnAttack(w,f,pb),th=at.th,dm=at.dm;const wnm=gearName("w",w);
+    h+=`<div class="sh-line"><span class="${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll(${jsa("Attacco: "+wnm)},${th})"`:""}>${htmlEsc(wnm)}${PLAY?" 🎲":""}${w[5]?` <i style="color:#999;font-size:.74rem">(${htmlEsc(w[5])})</i>`:""}</span><b class="${PLAY?"rollable":""}" ${PLAY?`onclick="rollDmg(${jsa(wnm)},${jsa(w[2])},${dm})"`:""}>${fm(th)} · ${w[2]} ${fm(dm)}${PLAY?" 🎲":""}</b></div>`});
   else entries().forEach(e=>{clsOf(e.n).atk.forEach(([n,dmg,ab])=>{
     const m=mod(f[ab]);h+=`<div class="sh-line"><span>${n}</span><b>${fm(m+pb)} · ${dmg} ${fm(m)}</b></div>`})});
-  h+=`</div>`;
+  h+=`<button class="btn small sh-gearbtn" onclick="openGearModal()">🛡 Gestisci equipaggiamento</button></div>`;
   h+=classResBox();
   h+=combatBox();
   h+=`</div><div>`;
@@ -4662,8 +4838,9 @@ function buildSheet(){
     h+=`</div>`}
   h+=`<div class="sh-box" data-tab="prv"><h3>Privilegi di classe</h3><ul class="sh-list">${featureList().map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
   h+=`<div class="sh-box" data-tab="prv"><h3>Competenze ed equipaggiamento</h3><div class="sh-trait"><b>Competenza armature:</b> ${c.armor}</div><div class="sh-trait"><b>Competenza armi:</b> ${c.weapons}</div>${bg?`<div class="sh-trait sh-xtra"><b>Background (${bg.src}):</b> ${bg.x}</div>`:""}
-  <div class="sh-trait"><b>Armatura indossata:</b> ${LANG==="it"?armorObj()[1]:armorObj()[0]}${shieldOf(gear().shield)?" + "+(LANG==="it"?shieldOf(gear().shield)[1]:shieldOf(gear().shield)[0]):""}</div>
-  <div class="sh-trait"><b>Armi:</b> ${gear().weapons.map(wn=>{const w=WEAPONS.find(x=>x[0]===wn);return w?(LANG==="it"?w[1]:w[0]):wn}).join(", ")||"—"}</div>
+  <div class="sh-trait"><b>Armatura indossata:</b> ${gearName("a",armorObj())}${shieldOf(gear().shield)?" + "+gearName("s",shieldOf(gear().shield)):""}</div>
+  <div class="sh-trait"><b>Armi:</b> ${gear().weapons.map(wn=>{const w=WEAPONS.find(x=>x[0]===wn);return w?gearName("w",w):htmlEsc(wn)}).join(", ")||"—"}</div>
+  ${gearItems().some(i=>!i.on)?`<div class="sh-trait"><b>Nello zaino:</b> ${gearItems().filter(i=>!i.on).map(i=>gearName(i.k,gearObj(i.k,i.n))).filter(Boolean).join(", ")}</div>`:""}
   ${gear().inv?`<div class="sh-trait"><b>Inventario:</b> ${htmlEsc(gear().inv)}</div>`:""}
   <div class="sh-trait sh-xtra"><b>Dotazione di classe suggerita:</b> ${eqN(c.equip)}</div>${isMulti()?`<div class="sh-trait sh-xtra"><b>Multiclasse:</b> TS e abilità dalla classe primaria (${cN(C.cls)}); dalla classe aggiuntiva si ottengono solo le competenze previste dal PHB (cap. 6, "Multiclassing").</div>`:""}</div>`;
   h+=`<div class="sh-box sh-pers" data-tab="prv"><h3>Personalità</h3>
