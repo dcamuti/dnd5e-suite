@@ -93,7 +93,7 @@ Il pulsante **Cerca** nella barra dei tool (da tastiera `/` oppure Ctrl+K) cerca
 
 ## Schede PG: contenuti e regole
 
-- Caratteristiche: oltre a Standard Array, Point Buy e 4d6 c'è l'«Inserimento manuale», per scrivere i valori di base (da 1 a 20, prima dei bonus razziali) tirati al tavolo o decisi dal master; passando al metodo manuale restano i valori già assegnati.
+- Caratteristiche: oltre a Standard Array, Point Buy e 4d6 c'è l'«Inserimento manuale» (dalla 2.4.3), per scrivere i valori di base (da 1 a 20, prima dei bonus razziali) tirati al tavolo o decisi dal master; passando al metodo manuale restano i valori già assegnati.
 - Nomi: nelle scelte (talenti, suppliche, doni del patto, opzioni di classe) compare il nome ufficiale italiano con accanto quello inglese, così si ritrova con entrambi.
 - Fonti: l'elenco delle fonti decide quali contenuti sono disponibili. Attivare Tasha (TCE) attiva anche le sue liste ampliate di incantesimi (`TCE_EXP`), che valgono solo per la classe vera e non per Cavaliere Mistico o Mistificatore Arcano.
 - Talenti razziali (`FEAT_RACE`): si possono scegliere solo con la razza o la sottorazza richiesta; se la razza cambia, il talento viene tolto.
