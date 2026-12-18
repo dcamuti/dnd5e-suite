@@ -93,6 +93,7 @@ Il pulsante **Cerca** nella barra dei tool (da tastiera `/` oppure Ctrl+K) cerca
 
 ## Schede PG: contenuti e regole
 
+- Caratteristiche: oltre a Standard Array, Point Buy e 4d6 c'è l'«Inserimento manuale», per scrivere i valori di base (da 1 a 20, prima dei bonus razziali) tirati al tavolo o decisi dal master; passando al metodo manuale restano i valori già assegnati.
 - Nomi: nelle scelte (talenti, suppliche, doni del patto, opzioni di classe) compare il nome ufficiale italiano con accanto quello inglese, così si ritrova con entrambi.
 - Fonti: l'elenco delle fonti decide quali contenuti sono disponibili. Attivare Tasha (TCE) attiva anche le sue liste ampliate di incantesimi (`TCE_EXP`), che valgono solo per la classe vera e non per Cavaliere Mistico o Mistificatore Arcano.
 - Talenti razziali (`FEAT_RACE`): si possono scegliere solo con la razza o la sottorazza richiesta; se la razza cambia, il talento viene tolto.
@@ -217,6 +218,7 @@ npm run build                       # copia common/ nei 7 tool dopo una modifica
 | `tests/39-sessione-tiri` | tiri del master sulla TV con l'interruttore degli Incontri; sessione dal Diario: annotazioni da altre pagine, riepilogo da rivedere, salvataggio nella voce, nulla annotato fuori sessione |
 | `tests/40-modifica` | modifica di NPC (conferma sul 🎲, «Rigenera tutto», aggiornamento del Diario, niente codice nei campi), Mondo (aggiorna senza duplicare, note del master), incontri riaperti (nome, note, aggiornamento) ed enigmi (testo ripulito, salvataggio che aggiorna) |
 | `tests/41-prossima-sessione` | prossima sessione: scene (testo senza codice), collegamenti con il filtro, scaletta nella barra solo in sessione, spunta e apertura da un'altra pagina, riepilogo con le voci fatte e rimaste; elementi spariti, voci non valide scartate, arrivo con `#prossima` |
+| `tests/43-caratteristiche-manuali` | caratteristiche scritte a mano nella creazione guidata: bonus razziali applicati, valori fuori da 1-20 o vuoti rifiutati |
 
 Ogni test fallisce anche se la pagina genera un errore JavaScript o apre una finestra nativa del browser.
 
