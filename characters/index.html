@@ -95,6 +95,8 @@ label.fld span{display:block; font-size:.72rem; color:var(--muted); margin-botto
 .gear-sub{font-size:.78rem; color:var(--muted)}
 .gear-pl{display:flex; flex-direction:column; font-size:.7rem; color:var(--muted)}
 .gear-st{font-size:.78rem; color:var(--gold-l); min-width:84px}
+.gear-row .gear-x{padding-left:10px; padding-right:10px}
+@media(max-width:640px){.gear-row{gap:8px} .gear-nm{flex-basis:100%} .gear-st{flex:1; min-width:0}}
 .sh-gearbtn{margin-top:6px}
 .abil-box .abil-man{text-align:center; box-sizing:border-box}
 .chipbar{display:flex; flex-wrap:wrap; gap:7px; margin:10px 0}
@@ -2900,8 +2902,8 @@ function hbClean(){["races","spells","feats","bgs","weapons","armors","shields"]
 hbClean();
 /* scudi: [nome, nome IT, bonus CA, note, fonte] */
 const SHIELDS=[["Shield","Scudo",2,"",""]];
-function shieldOf(v){if(!v)return null;return SHIELDS.find(s=>s[0]===v)||(v===true?SHIELDS[0]:null)}
-function shieldBonus(){const s=shieldOf(gear().shield);return s?s[2]+gearPlus("s",s[0]):0}
+function shieldOf(v){if(!v)return null;return v===true?SHIELDS[0]:gearFind(SHIELDS,v)||null}
+function shieldBonus(){const s=shieldOf(gear().shield);return s?s[2]+gearPlus("s",gearShieldName()):0}
 function applyHB(){
   for(let i=RACES.length-1;i>=0;i--)if(RACES[i].hb)RACES.splice(i,1);
   for(let i=SPELLS.length-1;i>=0;i--)if(SPELLS[i][4]==="HB")SPELLS.splice(i,1);
@@ -3269,7 +3271,7 @@ function combatProfile(data){const saved=C;C=data;
     attackList(f,pb).forEach(at=>{const w=at.w,d=cbDice(at.dmg),t=dmgTypeOf(String(at.dmg).replace(/^[\d\sd+]+/i,""));if(!d)return;
       /* un'arma potenziata è magica: supera le resistenze alle armi non magiche */
       cb.actions.push(Object.assign({id:"w:"+at.key,name:at.name,from:"weapon",cost:"action",kind:"attack",range:w&&w[3]==="r"?"ranged":"melee",toHit:at.th+ovW,
-        dmg:[{d,b:at.dm+ovW,t}],repeat:ex,abil:at.ab,fin:!!(w&&w[4]&&at.key!=="Unarmed Strike"),twoH:/due mani/.test(w&&w[5]||""),vers:/versatile/.test(w&&w[5]||""),wkey:at.key},at.plus?{magic:true}:{}))});
+        dmg:[{d,b:at.dm+ovW,t}],repeat:ex,abil:at.ab,fin:!!(w&&w[4]&&w[0]!=="Unarmed Strike"),twoH:/due mani/.test(w&&w[5]||""),vers:/versatile/.test(w&&w[5]||""),wkey:w?w[0]:at.key},at.plus?{magic:true}:{}))});
     /* incantesimi conosciuti/preparati, per classe */
     const known=new Set(),tier=lv>=17?4:lv>=11?3:lv>=5?2:1;
     /* per classe: incantesimi scelti, sempre preparati (dominio, giuramento, sottoclasse…) e trucchetti del Patto del Tomo */
@@ -3391,7 +3393,7 @@ async function cbAdd(){
 /* ripulisce C.combat (dati importati o vecchi): solo campi e valori attesi */
 function cbClean(o){if(!o||typeof o!=="object"||Array.isArray(o))return undefined;
   const num=(v,a,b)=>{const n=+v;return Number.isFinite(n)?Math.max(a,Math.min(b,Math.round(n))):0};
-  const id=v=>String(v||"").replace(/[^\w:'\- .,()àèéìòù]/gi,"").slice(0,60);
+  const id=v=>String(v||"").replace(/[^\w:'\- .,()#àèéìòù]/gi,"").slice(0,60);
   const out={ac:num(o.ac,-10,10),wpn:num(o.wpn,-10,10),spell:num(o.spell,-10,10),
     off:(Array.isArray(o.off)?o.off:[]).map(id).filter(Boolean).slice(0,200),add:[]};
   (Array.isArray(o.add)?o.add:[]).slice(0,30).forEach(a=>{if(!a||typeof a!=="object")return;
@@ -3425,12 +3427,12 @@ function sheetStats(){
   return{f,lv,pb,saves,skills,check,passive:sk=>10+skills[sk].v+(has("Observant")&&(sk==="Perception"||sk==="Investigation")?5:0),
     init:check.dex+(has("Alert")?5:0),ac:acOf(f),hp:hpOf(f),spd:speedOf()+(has("Mobile")?10:0),spell:cbSpellInfo(f,pb)}}
 /* attacchi con le armi equipaggiate o, se non ce ne sono, con quelle tipiche della classe:
-   w = voce di WEAPONS (manca per il colpo senz'armi), dmg = dadi e tipo come testo, th = per colpire, dm = bonus ai danni */
+   key = riferimento dell'oggetto (vedi gearObj), w = voce di WEAPONS (manca per il colpo senz'armi), dmg = dadi e tipo come testo, th = per colpire, dm = bonus ai danni */
 function attackList(f,pb){
   const ws=gear().weapons;
-  if(ws.length)return ws.map(n=>WEAPONS.find(x=>x[0]===n)).filter(Boolean).map(w=>Object.assign({key:w[0],name:gearName("w",w),w,dmg:w[2]},wpnAttack(w,f,pb)));
+  if(ws.length)return ws.map(n=>[n,gearObj("w",n)]).filter(x=>x[1]).map(([n,w])=>Object.assign({key:n,name:gearName("w",n),w,dmg:w[2]},wpnAttack(w,f,pb,n)));
   return entries().flatMap(e=>(clsOf(e.n).atk||[]).map(([n,dmg,ab])=>{const w=WEAPONS.find(x=>x[0]===n),m=mod(f[ab]);
-    return Object.assign({key:n,name:w&&LANG==="it"?w[1]:n,w,dmg},w?wpnAttack(w,f,pb,ab):{ab,m,plus:0,th:m+pb,dm:m})}))}
+    return Object.assign({key:n,name:w&&LANG==="it"?w[1]:n,w,dmg},w?wpnAttack(w,f,pb,n,ab):{ab,m,plus:0,th:m+pb,dm:m})}))}
 function partyStats(data){const saved=C;C=data;
   try{
     const S=sheetStats(),ce=casterEntries()[0];
@@ -3531,17 +3533,18 @@ function sanitizeChar(){
   const bg=bgObj();
   if(C.bg&&(!bg||!okSrc(bg.src))){C.bg=null;C.bgPick=[]}
   if(C.gear&&Array.isArray(C.gear.weapons))
-    C.gear.weapons=C.gear.weapons.filter(wn=>{const w=WEAPONS.find(x=>x[0]===wn);return w&&(w[6]!=="HB"||ENABLED.has("HB"))});
-  if(C.gear&&C.gear.armor){const a=ARMORS.find(x=>x[0]===C.gear.armor);
+    C.gear.weapons=C.gear.weapons.filter(wn=>{const w=gearObj("w",wn);return w&&(w[6]!=="HB"||ENABLED.has("HB"))});
+  if(C.gear&&C.gear.armor){const a=gearObj("a",C.gear.armor);
     if(!a||(a[7]==="HB"&&!ENABLED.has("HB")))C.gear.armor="None"}
   if(C.gear&&C.gear.shield){const s=shieldOf(C.gear.shield);
     if(!s||(s[4]==="HB"&&!ENABLED.has("HB")))C.gear.shield=false}
   /* zaino e potenziamenti: solo oggetti esistenti (e homebrew attivi), potenziamenti interi da 1 a 3 */
   if(C.gear&&C.gear.own!==undefined){const o=C.gear.own&&typeof C.gear.own==="object"?C.gear.own:{};
-    const ok={armors:n=>{const a=ARMORS.find(x=>x[0]===n);return a&&a[0]!=="None"&&(a[7]!=="HB"||ENABLED.has("HB"))},
-      shields:n=>{const x=SHIELDS.find(y=>y[0]===n);return x&&(x[4]!=="HB"||ENABLED.has("HB"))},
-      weapons:n=>{const w=WEAPONS.find(x=>x[0]===n);return w&&(w[6]!=="HB"||ENABLED.has("HB"))}};
+    const ok={armors:n=>{const a=gearObj("a",n);return a&&a[0]!=="None"&&(a[7]!=="HB"||ENABLED.has("HB"))},
+      shields:n=>{const x=gearObj("s",n);return x&&(x[4]!=="HB"||ENABLED.has("HB"))},
+      weapons:n=>{const w=gearObj("w",n);return w&&(w[6]!=="HB"||ENABLED.has("HB"))}};
     C.gear.own={};for(const k in ok)C.gear.own[k]=[...new Set((Array.isArray(o[k])?o[k]:[]).filter(n=>typeof n==="string"&&ok[k](n)))]}
+  if(C.gear)gearFixRefs();
   if(C.gear&&C.gear.plus!==undefined){const pl=C.gear.plus&&typeof C.gear.plus==="object"?C.gear.plus:{},out={};
     const have=new Set(gearItems().map(i=>i.k+":"+i.n));
     for(const k in pl){const v=parseInt(pl[k],10);if(have.has(k)&&v>=1)out[k]=Math.min(GEAR_MAX_PLUS,v)}
@@ -4186,8 +4189,6 @@ function stDetails(){
   <label class="fld" style="flex:1;min-width:260px"><span>Difetto</span><input type="text" style="width:100%" value="${htmlEsc(C.flaw)}" oninput="C.flaw=this.value"></label>
   </div>`+footBtns(true,"✅ Crea la scheda");
 }
-function toggleWeapon(n){const w=gear().weapons;const i=w.indexOf(n);
-  if(i>=0)w.splice(i,1);else{if(w.length>=4)w.shift();w.push(n)}renderStep()}
 function randName(){return rnd(NAMES[C.gender||"m"])+" "+rnd(NAMES.sur)}
 function finishWizard(){if(!C.name)C.name=randName();buildSheet()}
 
@@ -4477,12 +4478,14 @@ function gear(){
     C.gear={armor:d.armor,shield:d.shield,weapons:d.weapons.slice(),inv:""}}
   if(!Array.isArray(C.gear.weapons))C.gear.weapons=[];
   return C.gear}
-function armorObj(){return ARMORS.find(a=>a[0]===gear().armor)||ARMORS[0]}
+function armorObj(){return gearObj("a",gear().armor)||ARMORS[0]}
 /* ---- equipaggiamento: oggetti equipaggiati, oggetti riposti e potenziamenti ----
    gear().armor / .shield / .weapons sono gli oggetti equipaggiati (al massimo 4 armi);
    gear().own = {armors,shields,weapons}: oggetti posseduti ma riposti (zaino);
    gear().plus = {"w:Longsword":1, "a:Chain Mail":2, "s:Shield":1}: potenziamento magico da +1 a +3,
-   che si aggiunge da solo al colpire e ai danni delle armi e alla CA di armature e scudi. */
+   che si aggiunge da solo al colpire e ai danni delle armi e alla CA di armature e scudi.
+   Ogni oggetto è indicato da un riferimento: il nome per la prima copia, «nome#2», «nome#3»… per le altre, così due Spade Lunghe
+   possono avere potenziamenti diversi. Le schede salvate prima delle copie valgono come sono. */
 const GEAR_MAX_PLUS=3,GEAR_MAX_WPN=4;
 const GEAR_K={a:{own:"armors",lbl:"Armatura",on:"Indossata",eq:"Indossa"},s:{own:"shields",lbl:"Scudo",on:"Imbracciato",eq:"Imbraccia"},w:{own:"weapons",lbl:"Arma",on:"Equipaggiata",eq:"Equipaggia"}};
 function gearOwn(k){const o=gear().own;return o&&Array.isArray(o[GEAR_K[k].own])?o[GEAR_K[k].own]:[]}
@@ -4496,9 +4499,20 @@ function gearMut(){const g=gear();if(!g.own||typeof g.own!=="object")g.own={};
 function gearPlus(k,n){const pl=gear().plus,v=pl&&typeof pl==="object"?pl[k+":"+n]:0;
   return Number.isInteger(v)?Math.max(0,Math.min(GEAR_MAX_PLUS,v)):0}
 const plusTxt=p=>p?" +"+p:"";
-function gearObj(k,n){return k==="a"?ARMORS.find(x=>x[0]===n):k==="s"?shieldOf(n):WEAPONS.find(x=>x[0]===n)}
-/* nome da mostrare, con il potenziamento («Spada Lunga +1») */
-function gearName(k,o){if(!o)return"";return(LANG==="it"?o[1]:o[0])+plusTxt(gearPlus(k,o[0]))}
+/* voce della tabella per un riferimento; un nome che finisce davvero con «#2» (homebrew) ha la precedenza */
+function gearFind(T,n){return T.find(x=>x[0]===n)||(typeof n==="string"&&/#\d+$/.test(n)?T.find(x=>x[0]===n.replace(/#\d+$/,"")):undefined)}
+function gearObj(k,n){return k==="s"?shieldOf(n):gearFind(k==="a"?ARMORS:WEAPONS,n)}
+/* primo riferimento libero per un'altra copia dell'oggetto */
+function gearNewRef(k,name,taken){let r=name;for(let i=2;taken.has(r)||(r!==name&&gearObj(k,r)[0]===r);i++)r=name+"#"+i;return r}
+/* lo stesso riferimento usato due volte (dati importati): la seconda voce diventa una copia, con lo stesso potenziamento */
+function gearFixRefs(){const g=C.gear,seen={a:new Set(),s:new Set(),w:new Set()};
+  if(g.armor&&g.armor!=="None")seen.a.add(g.armor);if(g.shield)seen.s.add(gearShieldName());
+  const all={a:new Set(gearOwn("a")),s:new Set(gearOwn("s")),w:new Set([...(g.weapons||[]),...gearOwn("w")])};
+  const fix=(k,l)=>l.forEach((n,i)=>{if(!seen[k].has(n)){seen[k].add(n);return}
+    const r=gearNewRef(k,gearObj(k,n)[0],new Set([...seen[k],...all[k]])),p=gearPlus(k,n);l[i]=r;seen[k].add(r);if(p)g.plus[k+":"+r]=p});
+  if(Array.isArray(g.weapons))fix("w",g.weapons);["a","s","w"].forEach(k=>fix(k,gearOwn(k)))}
+/* nome da mostrare per un riferimento, con il potenziamento («Spada Lunga +1») */
+function gearName(k,n){const o=gearObj(k,n);return o?(LANG==="it"?o[1]:o[0])+plusTxt(gearPlus(k,n)):""}
 function gearShieldName(){const g=gear();return g.shield===true?"Shield":g.shield||""}
 /* tutti gli oggetti, prima gli equipaggiati: [{k,n,on}] */
 function gearItems(){const g=gear(),out=[];
@@ -4509,16 +4523,17 @@ function gearItems(){const g=gear(),out=[];
   return out}
 /* colpire e danni di un'arma: caratteristica migliore, stili Arcieria (+2 a distanza) e Duellare (+2 ai danni in mischia a una mano,
    non con i colpi senz'armi), potenziamento */
-/* forceAb: arma tipica della classe, non posseduta (caratteristica fissa, nessun potenziamento) */
-function wpnAttack(w,f,pb,forceAb){const ab=forceAb||wpnAbil(w,f),m=mod(f[ab]),sty=chosenStyles(),p=forceAb?0:gearPlus("w",w[0]);
+/* ref: quale copia dell'arma; forceAb: arma tipica della classe, non posseduta (caratteristica fissa, nessun potenziamento) */
+function wpnAttack(w,f,pb,ref,forceAb){const ab=forceAb||wpnAbil(w,f),m=mod(f[ab]),sty=chosenStyles(),p=forceAb?0:gearPlus("w",ref||w[0]);
   const hb=sty.includes("Archery")&&w[3]==="r"?2:0,db=sty.includes("Dueling")&&w[3]!=="r"&&w[0]!=="Unarmed Strike"&&!/due mani/.test(w[5]||"")?2:0;
   return{ab,m,plus:p,th:m+pb+hb+p,dm:m+db+p}}
-function gearAdd(k,n){const o=gearObj(k,n);if(!o)return;
-  if(gearItems().some(i=>i.k===k&&i.n===o[0]))return uiNote("È già nell'equipaggiamento.",2600);
-  const g=gearMut();
-  if(k==="a"){if(g.armor==="None")g.armor=o[0];else g.own.armors.push(o[0])}
-  else if(k==="s"){if(!g.shield)g.shield=o[0];else g.own.shields.push(o[0])}
-  else{if(g.weapons.length<GEAR_MAX_WPN)g.weapons.push(o[0]);else{g.own.weapons.push(o[0]);uiNote(`Già ${GEAR_MAX_WPN} armi equipaggiate: la nuova arma va nello zaino.`,3400)}}
+function gearAdd(k,name){const o=gearObj(k,name);if(!o)return;
+  const g=gearMut(),n=gearNewRef(k,o[0],new Set(gearItems().filter(i=>i.k===k).map(i=>i.n)));
+  /* un oggetto nuovo non eredita nulla da uno tolto prima: né potenziamento né esclusione dal simulatore */
+  delete g.plus[k+":"+n];if(k==="w"&&C.combat&&Array.isArray(C.combat.off))C.combat.off=C.combat.off.filter(x=>x!=="w:"+n);
+  if(k==="a"){if(g.armor==="None")g.armor=n;else g.own.armors.push(n)}
+  else if(k==="s"){if(!g.shield)g.shield=n;else g.own.shields.push(n)}
+  else{if(g.weapons.length<GEAR_MAX_WPN)g.weapons.push(n);else{g.own.weapons.push(n);uiNote(`Già ${GEAR_MAX_WPN} armi equipaggiate: la nuova arma va nello zaino.`,3400)}}
   gearChanged()}
 function gearAddFrom(btn){const sel=btn.parentNode.querySelector("select"),v=sel&&sel.value;if(!v)return;gearAdd(v.slice(0,1),v.slice(2))}
 function gearEquip(k,n){const g=gearMut(),own=g.own[GEAR_K[k].own],i=own.indexOf(n);if(i<0)return;
@@ -4553,19 +4568,19 @@ function closeGearModal(){$("gearModal").style.display="none"}
 /* l'elenco dell'equipaggiamento con potenziamento, equipaggia/riponi e aggiunta: nella creazione guidata e nel pannello della scheda */
 function gearEditorHtml(){const f=finalScores(),pb=prof(totLevel()),items=gearItems();
   const okA=a=>a[0]!=="None"&&(a[7]!=="HB"||ENABLED.has("HB")),okS=x=>x[4]!=="HB"||ENABLED.has("HB"),okW=w=>w[6]!=="HB"||ENABLED.has("HB");
-  const desc=(k,o,p)=>{
+  const desc=(k,o,p,n)=>{
     if(k==="a")return`CA ${o[3]+p}${o[2]==="light"?" + Des":o[2]==="med"?" + Des (max "+o[4]+")":""}${o[6]?" · svant. Furtività":""}${o[5]?" · For "+o[5]:""}`;
     if(k==="s")return`+${o[2]+p} CA`;
-    const at=wpnAttack(o,f,pb);return`${fm(at.th)} al colpire · ${String(o[2]).replace(/^(\d+d\d+)/,x=>x+(at.dm?fm(at.dm):""))}${o[5]?" · "+o[5]:""}`};
-  const row=it=>{const o=gearObj(it.k,it.n);if(!o)return"";const p=gearPlus(it.k,o[0]),K=GEAR_K[it.k],nm=LANG==="it"?o[1]:o[0],hb=(it.k==="a"?o[7]:it.k==="s"?o[4]:o[6])==="HB";
-    const a=`'${it.k}',${jsa(o[0])}`;
-    return`<div class="gear-row${it.on?" on":""}"><div class="gear-nm"><b>${nm}${plusTxt(p)}</b>${hb?" ✦":""} <i>${K.lbl}</i><div class="gear-sub">${desc(it.k,o,p)}</div></div>
+    const at=wpnAttack(o,f,pb,n);return`${fm(at.th)} al colpire · ${String(o[2]).replace(/^(\d+d\d+)/,x=>x+(at.dm?fm(at.dm):""))}${o[5]?" · "+o[5]:""}`};
+  const row=it=>{const o=gearObj(it.k,it.n);if(!o)return"";const p=gearPlus(it.k,it.n),K=GEAR_K[it.k],nm=LANG==="it"?o[1]:o[0],hb=(it.k==="a"?o[7]:it.k==="s"?o[4]:o[6])==="HB";
+    const a=`'${it.k}',${jsa(it.n)}`;
+    return`<div class="gear-row${it.on?" on":""}"><div class="gear-nm"><b>${nm}${plusTxt(p)}</b>${hb?" ✦":""} <i>${K.lbl}</i><div class="gear-sub">${desc(it.k,o,p,it.n)}</div></div>
       <label class="gear-pl"><span>Potenziamento</span><select aria-label="Potenziamento di ${nm}" onchange="gearSetPlus(${a},this.value)">${[0,1,2,3].map(v=>`<option value="${v}" ${v===p?"selected":""}>${v?"+"+v:"nessuno"}</option>`).join("")}</select></label>
       <span class="gear-st">${it.on?K.on:"Nello zaino"}</span>
       ${it.on?`<button class="btn small" onclick="gearUnequip(${a})">Riponi</button>`:`<button class="btn small gold" onclick="gearEquip(${a})">${K.eq}</button>`}
-      <button class="xbtn" onclick="gearRemove(${a})" aria-label="Togli ${nm} dall'equipaggiamento" title="Togli dall'equipaggiamento">✕</button></div>`};
+      <button class="btn small gear-x" onclick="gearRemove(${a})" aria-label="Togli ${nm} dall'equipaggiamento" title="Togli dall'equipaggiamento">✕</button></div>`};
   const opt=(k,o,extra)=>`<option value="${k}|${htmlEsc(o[0])}">${LANG==="it"?o[1]:o[0]}${extra}</option>`;
-  return`<div class="hint" style="margin-bottom:6px">Il potenziamento si applica da solo: un'arma +1 dà +1 al colpire e ai danni, un'armatura o uno scudo +1 danno +1 alla CA. Armi equipaggiate: al massimo ${GEAR_MAX_WPN}; le altre restano nello zaino.</div>
+  return`<div class="hint" style="margin-bottom:6px">Il potenziamento si applica da solo: un'arma +1 dà +1 al colpire e ai danni, un'armatura o uno scudo +1 danno +1 alla CA. Armi equipaggiate: al massimo ${GEAR_MAX_WPN}; le altre restano nello zaino. Puoi aggiungere lo stesso oggetto più volte: ogni copia ha il suo potenziamento.</div>
   <div class="gear-list">${items.map(row).join("")||`<div class="hint">Nessun oggetto.</div>`}</div>
   <div class="flexrow" style="margin-top:8px;align-items:flex-end"><label class="fld"><span>Aggiungi un oggetto</span><select aria-label="Oggetto da aggiungere"><option value="">—</option>
     <optgroup label="Armi">${WEAPONS.filter(okW).map(w=>opt("w",w,`${w[6]==="HB"?" ✦":""} — ${w[2]}`)).join("")}</optgroup>
@@ -4606,7 +4621,7 @@ function acOf(f){const a=armorObj(),dx=mod(f.dex);let ac;
   else if(a[2]==="med")ac=a[3]+Math.min(dx,a[4]);
   else ac=a[3];
   /* armatura magica +1…+3 */
-  if(a[2]!=="none")ac+=gearPlus("a",a[0]);
+  if(a[2]!=="none")ac+=gearPlus("a",gear().armor);
   ac+=shieldBonus();
   /* Stile di Combattimento Difesa: +1 con un'armatura */
   if(a[2]!=="none"&&chosenStyles().includes("Defense"))ac+=1;
@@ -4615,7 +4630,7 @@ function acOf(f){const a=armorObj(),dx=mod(f.dex);let ac;
   return ac}
 function acNote(){const g=gear(),a=armorObj(),f=finalScores();
   const sh=shieldOf(g.shield);
-  let n=gearName("a",a)+(sh?" + "+gearName("s",sh)+(sh[2]!==2?" (+"+sh[2]+")":""):"");
+  let n=gearName("a",g.armor||"None")+(sh?" + "+gearName("s",gearShieldName())+(sh[2]!==2?" (+"+sh[2]+")":""):"");
   if(a[7]==="HB"&&a[8])n+=" · "+a[8];
   if(sh&&sh[4]==="HB"&&sh[3])n+=" · "+sh[3];
   if(a[2]==="none"){const bu=bestUnarmored(f);if(bu.lbl)n+=" · "+bu.lbl;
@@ -4703,9 +4718,9 @@ function printSheetBuild(o){o=o||{};
   while(atk.length<3)atk.push(["","",""]);
   h+=`<div class="ps-box ps-grow"><table class="ps-atk"><tr><th>Nome</th><th>Bonus att.</th><th>Danni/tipo</th></tr>${atk.map(x=>{const q=PL&&x[3];return`<tr><td${q&&q.th!=null?ro("Attacco: "+q.l,q.th):""}>${x[0]}</td><td${q&&q.th!=null?ro("Attacco: "+q.l,q.th):""}>${x[1]}</td><td${q&&q.d?` data-r onclick="rollDmg(${jsa(q.l)},${jsa(q.d)},${q.md})"`:""}>${x[2]}</td></tr>`}).join("")}</table>${lab("Attacchi &amp; incantesimi")}</div>`;
   /* equipaggiamento con le monete */
-  const g=gear(),sh=shieldOf(g.shield),ao=armorObj();
-  const eq=[gearName("a",ao)+(sh?", "+gearName("s",sh):""),...g.weapons.map(wn=>{const w=WEAPONS.find(x=>x[0]===wn);return w?gearName("w",w):wn})].filter(x=>x&&!/^(Nessuna|None)/i.test(x)).map(E);
-  const zaino=gearItems().filter(i=>!i.on).map(i=>gearName(i.k,gearObj(i.k,i.n))).filter(Boolean).map(E);
+  const g=gear(),sh=shieldOf(g.shield);
+  const eq=[gearName("a",g.armor||"None")+(sh?", "+gearName("s",gearShieldName()):""),...g.weapons.map(wn=>gearName("w",wn)||wn)].filter(x=>x&&!/^(Nessuna|None)/i.test(x)).map(E);
+  const zaino=gearItems().filter(i=>!i.on).map(i=>gearName(i.k,i.n)).filter(Boolean).map(E);
   if(zaino.length)eq.push("nello zaino: "+zaino.join(", "));
   h+=`<div class="ps-box ps-grow ps-eq"><div class="ps-coins">${["MR","MA","ME","MO","MP"].map(m=>`<div><span>${m}</span><i>${din(m.toLowerCase(),"Monete "+m)}</i></div>`).join("")}</div><div class="ps-txt"><p>${eq.join(", ")}</p>${g.inv?`<p>${E(g.inv)}</p>`:""}</div>${lab("Equipaggiamento")}</div></div>`;
   /* colonna destra: personalità, privilegi e tratti (solo i nomi: le descrizioni sono a pagina 2) */
@@ -4850,9 +4865,9 @@ function buildSheet(){
     h+=`</div>`}
   h+=`<div class="sh-box" data-tab="prv"><h3>Privilegi di classe</h3><ul class="sh-list">${featureList().map(x=>`<li>${x}</li>`).join("")}</ul></div>`;
   h+=`<div class="sh-box" data-tab="prv"><h3>Competenze ed equipaggiamento</h3><div class="sh-trait"><b>Competenza armature:</b> ${c.armor}</div><div class="sh-trait"><b>Competenza armi:</b> ${c.weapons}</div>${bg?`<div class="sh-trait sh-xtra"><b>Background (${bg.src}):</b> ${bg.x}</div>`:""}
-  <div class="sh-trait"><b>Armatura indossata:</b> ${gearName("a",armorObj())}${shieldOf(gear().shield)?" + "+gearName("s",shieldOf(gear().shield)):""}</div>
-  <div class="sh-trait"><b>Armi:</b> ${gear().weapons.map(wn=>{const w=WEAPONS.find(x=>x[0]===wn);return w?gearName("w",w):htmlEsc(wn)}).join(", ")||"—"}</div>
-  ${gearItems().some(i=>!i.on)?`<div class="sh-trait"><b>Nello zaino:</b> ${gearItems().filter(i=>!i.on).map(i=>gearName(i.k,gearObj(i.k,i.n))).filter(Boolean).join(", ")}</div>`:""}
+  <div class="sh-trait"><b>Armatura indossata:</b> ${gearName("a",gear().armor||"None")}${shieldOf(gear().shield)?" + "+gearName("s",gearShieldName()):""}</div>
+  <div class="sh-trait"><b>Armi:</b> ${gear().weapons.map(wn=>gearName("w",wn)||htmlEsc(wn)).join(", ")||"—"}</div>
+  ${gearItems().some(i=>!i.on)?`<div class="sh-trait"><b>Nello zaino:</b> ${gearItems().filter(i=>!i.on).map(i=>gearName(i.k,i.n)).filter(Boolean).join(", ")}</div>`:""}
   ${gear().inv?`<div class="sh-trait"><b>Inventario:</b> ${htmlEsc(gear().inv)}</div>`:""}
   <div class="sh-trait sh-xtra"><b>Dotazione di classe suggerita:</b> ${eqN(c.equip)}</div>${isMulti()?`<div class="sh-trait sh-xtra"><b>Multiclasse:</b> TS e abilità dalla classe primaria (${cN(C.cls)}); dalla classe aggiuntiva si ottengono solo le competenze previste dal PHB (cap. 6, "Multiclassing").</div>`:""}</div>`;
   h+=`<div class="sh-box sh-pers" data-tab="prv"><h3>Personalità</h3>
