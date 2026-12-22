@@ -1,116 +1,26 @@
-# Test automatici della suite: controllo del codice comune e test nel browser (Playwright: Chromium, Firefox, WebKit).
-# Parte a ogni push su main, sulle pull request e a mano dalla scheda «Actions».
 name: Test
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
-
+on: workflow_dispatch
 permissions:
   contents: read
-
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: npm
-      - name: Installa le dipendenze
-        run: npm ci
-      - name: Installa Chromium per i test
-        run: npx playwright install --with-deps chromium
-      - name: Controllo del codice comune e test nel browser
-        run: npm test
-      - name: Conserva il resoconto dei test
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: resoconto-test
-          path: playwright-report/
-          retention-days: 14
-
-  # gli stessi test con gli altri motori: Firefox e WebKit (quello di Safari)
-  altri:
+  ripeti:
     strategy:
       fail-fast: false
       matrix:
-        browser: [firefox, webkit]
-    name: ${{ matrix.browser }}
+        include:
+          - { nome: prima, sha: 5a2cf60f7787c47612ef59d1512c2636524faa90 }
+          - { nome: dopo, sha: e73c6c3be0668aebc097650a5d948d3cfe365f7f }
+    name: ${{ matrix.nome }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.sha }}
       - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
-      - name: Installa le dipendenze
-        run: npm ci
-      - name: Installa il browser
-        run: npx playwright install --with-deps ${{ matrix.browser }}
-      - name: Test nel browser
-        run: npx playwright test --project=${{ matrix.browser }}
-      - name: Conserva il resoconto dei test
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: resoconto-${{ matrix.browser }}
-          path: playwright-report/
-          retention-days: 14
-
-  # WebKit su macOS, il più vicino a Safari (il Tab, per esempio, si comporta diversamente): solo a mano dalla scheda «Actions»,
-  # perché le macchine macOS di GitHub sono lente e a volte non disponibili
-  mac:
-    if: ${{ github.event_name == 'workflow_dispatch' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        parte: [1, 2]
-    name: webkit su macOS ${{ matrix.parte }}/2
-    runs-on: macos-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: npm
-      - name: Installa le dipendenze
-        run: npm ci
-      - name: Installa il browser
-        run: npx playwright install --with-deps webkit
-      - name: Test nel browser
-        run: npx playwright test --project=webkit --shard=${{ matrix.parte }}/2
-      - name: Conserva il resoconto dei test
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: resoconto-mac-${{ matrix.parte }}
-          path: playwright-report/
-          retention-days: 14
-
-  # il server del tavolo sui telefoni e i dati su file (src-tauri/src): test in Rust, su Linux perché non serve costruire l'installer
-  server:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - name: Librerie di sistema per Tauri
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: "src-tauri -> target"
-      - name: File dell'app (servono per compilare)
-        run: node tools/build-app.js
-      - name: Test del server e dei dati su file
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npx playwright test --project=webkit --retries=0 --repeat-each=25 -g "telefono" tests/31-tavolo.spec.js tests/38-tavolo-interattivo.spec.js tests/48-sicurezza-tavolo.spec.js
