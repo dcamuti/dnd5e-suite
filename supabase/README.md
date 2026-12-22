@@ -35,7 +35,7 @@ Non collegare metodi di pagamento: tutto rientra nei piani gratuiti. I nomi dell
 ### 1. Supabase
 1. Crea un account su [supabase.com/dashboard](https://supabase.com/dashboard) e un'organizzazione con piano **Free**.
 2. Crea un progetto: nome `antro-prova`, regione **Central EU (Frankfurt)**. Conserva la password del database in un gestore di password.
-3. **SQL Editor**: incolla tutto il contenuto di `migrations/20261222000000_base.sql` ed eseguilo, una volta sola.
+3. **SQL Editor**: incolla tutto il contenuto di `migrations/20261222220157_base.sql` ed eseguilo, una volta sola.
 4. **Authentication → URL Configuration → Site URL**: `https://dcamuti.github.io/dnd5e-suite/`. L'app non richiede altri indirizzi: il ritorno su `127.0.0.1` è sempre ammesso.
 5. **Authentication → Sign In / Providers**: disattiva **Email**. Apri **Google** e **Discord** e copia il **Callback URL**, che serve qui sotto.
 

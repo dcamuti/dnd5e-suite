@@ -35,7 +35,7 @@ li{border-bottom:1px solid var(--border); padding:9px 4px}
 "use strict";
 /* Indirizzo e chiave pubblica del progetto Supabase. La chiave «sb_publishable_…» è fatta per stare nelle pagine;
    quella segreta («sb_secret_…») non va mai messa qui: tools/check-segreti.js lo controlla. */
-const SB_URL="",SB_KEY="";
+const SB_URL="https://xnfmvoowprgmartmdqqp.supabase.co",SB_KEY="sb_publishable_CrDIK1fYLRtM5GhF5lVWgg_V_96p0Pa"; // progetto di prova: antro-prova
 const APP=!!window.__TAURI_INTERNALS__,$=id=>document.getElementById(id),VER="prova_accesso_ver";
 const righe=[];
 function esito(ok,nome,nota){const t=(ok?"✓ ":"✗ ")+nome+(nota?": "+nota:"");righe.push(t);const li=document.createElement("li");li.textContent=t;$("esiti").appendChild(li);$("copia").hidden=false;return ok}
