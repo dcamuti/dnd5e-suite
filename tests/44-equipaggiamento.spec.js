@@ -86,3 +86,35 @@ test("homebrew: armi, armature e scudi si modificano senza cambiare nome", async
   expect(r.saved).toEqual([4]);
   expect(r.editLinks).toBe(3);
 });
+
+test("un'arma potenziata è magica nel simulatore; Percezione passiva con Maestria nella scheda da telefono", async ({ page }) => {
+  await open(page, "characters");
+  const r = await page.evaluate(() => {
+    const pc = plus => Object.assign(newChar(), { race: "Human", cls: "Rogue", level: 3, name: "Lia", base: { str: 10, dex: 16, con: 12, int: 10, wis: 12, cha: 10 },
+      skills: ["Perception"], expertise: ["Perception"], gear: { armor: "Leather", shield: false, weapons: ["Rapier"], inv: "", plus } });
+    const out = { base: combatProfile(pc({})), plus: combatProfile(pc({ "w:Rapier": 1 })), pp: partyStats(pc({})).pp };
+    C = pc({}); buildSheet();
+    const box = () => [...document.querySelectorAll("#sheet .cbox")].find(b => b.textContent.includes("Percezione passiva"));
+    out.wide = !box();                                     // schermo largo: scheda a pagine
+    return out;
+  });
+  await page.setViewportSize({ width: 412, height: 915 });
+  const phone = await page.evaluate(() => { buildSheet(); return [...document.querySelectorAll("#sheet .cbox")].find(b => b.textContent.includes("Percezione passiva")).querySelector(".cv").textContent; });
+  expect(r.wide).toBe(true);
+  expect(r.pp).toBe(15);                                   // 10 + Sag 1 + 2 × competenza
+  expect(phone).toBe("15");
+  const act = cb => cb.actions.find(a => a.id === "w:Rapier");
+  expect(act(r.base).magic).toBeUndefined();
+  expect(act(r.plus).magic).toBe(true);
+  /* lo stesso profilo nel motore degli Incontri: la resistenza alle armi non magiche vale solo per lo stocco normale */
+  await open(page, "encounters");
+  const dealt = await page.evaluate(([base, plus]) => {
+    const E = SIM_ENGINE();
+    const foe = res => ({ name: "Bersaglio", ac: 12, hpM: 1e7, init: 0, saves: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }, res, imm: [], vul: [], pools: {}, setup: [], missing: [], actions: [] });
+    const run = (cb, res) => E.runMany({ party: [cb], enemies: [foe(res)], opts: { seed: "m", maxRounds: 20 } }, 0, 100).units.pc0.dealt;
+    return { base: run(base, []), baseRes: run(base, ["piercing:nm"]), plus: run(plus, []), plusRes: run(plus, ["piercing:nm"]) };
+  }, [r.base, r.plus]);
+  expect(dealt.baseRes).toBeLessThan(dealt.base * .6);
+  expect(dealt.plus).toBeGreaterThan(0);
+  expect(dealt.plusRes).toBe(dealt.plus);
+});

@@ -3274,8 +3274,9 @@ function combatProfile(data){const saved=C;C=data;
     if(!wpns.length)entries().forEach(e=>(clsOf(e.n).atk||[]).forEach(([nm,dmg,ab])=>{const m=mod(f[ab]),w=WEAPONS.find(x=>x[0]===nm);
       wpns.push({key:nm,name:w&&LANG==="it"?w[1]:nm,d:cbDice(dmg),t:dmgTypeOf(String(dmg).replace(/^[\d\sd+]+/i,"")),m,range:w&&w[3]==="r"?"ranged":"melee"})}));
     wpns.forEach(w=>{if(!w.d)return;
-      cb.actions.push({id:"w:"+w.key,name:w.name,from:"weapon",cost:"action",kind:"attack",range:w.range,toHit:w.m+pb+ovW+(w.plus||0),
-        dmg:[{d:w.d,b:w.m+ovW+(w.plus||0),t:w.t}],repeat:ex,abil:w.ab||"str",fin:!!w.fin,twoH:!!w.twoH,vers:!!w.vers,wkey:w.key})});
+      /* un'arma potenziata è magica: supera le resistenze alle armi non magiche */
+      cb.actions.push(Object.assign({id:"w:"+w.key,name:w.name,from:"weapon",cost:"action",kind:"attack",range:w.range,toHit:w.m+pb+ovW+(w.plus||0),
+        dmg:[{d:w.d,b:w.m+ovW+(w.plus||0),t:w.t}],repeat:ex,abil:w.ab||"str",fin:!!w.fin,twoH:!!w.twoH,vers:!!w.vers,wkey:w.key},w.plus?{magic:true}:{}))});
     /* incantesimi conosciuti/preparati, per classe */
     const known=new Set(),tier=lv>=17?4:lv>=11?3:lv>=5?2:1;
     /* per classe: incantesimi scelti, sempre preparati (dominio, giuramento, sottoclasse…) e trucchetti del Patto del Tomo */
@@ -4786,7 +4787,7 @@ function buildSheet(){
    <div class="cbox"><div class="cv">${speedOf()} ft</div><div class="cl">Velocità</div></div>
    <div class="cbox"><div class="cv">${PLAY?`${P.hp}<span style="font-size:.75rem;color:#999">/${hpMax}</span>`:hpMax}</div><div class="cl">Punti Ferita</div>${PLAY?`<div><span class="pm-btn" onclick="hpMod(-5)">-5</span><span class="pm-btn" onclick="hpMod(-1)">-1</span><span class="pm-btn" onclick="hpMod(1)">+1</span><span class="pm-btn" onclick="hpMod(5)">+5</span></div>`:""}</div>
    <div class="cbox"><div class="cv" style="font-size:${isMulti()?"0.95rem":"1.45rem"}">${entries().map(e=>e.lv+"d"+clsOf(e.n).hd).join(" + ")}</div><div class="cl">Dadi Vita</div></div>
-   <div class="cbox"><div class="cv">${10+mod(f.wis)+(skProf.has("Perception")?pb:0)}</div><div class="cl">Percezione passiva</div></div>
+   <div class="cbox"><div class="cv">${10+mod(f.wis)+(skProf.has("Perception")?((C.expertise||[]).includes("Perception")?2*pb:pb):0)}</div><div class="cl">Percezione passiva</div></div>
    ${PLAY?`<div class="cbox"><div class="cv">${P.thp||0}</div><div class="cl">PF temporanei</div><div><span class="pm-btn" onclick="thpMod(-1)">-1</span><span class="pm-btn" onclick="thpMod(1)">+1</span><span class="pm-btn" onclick="thpMod(5)">+5</span></div></div>`
    :`<div class="cbox"><div class="cv"><span class="writein">&nbsp;</span></div><div class="cl">PF attuali</div></div>
    <div class="cbox"><div class="cv"><span class="writein">&nbsp;</span></div><div class="cl">PF temporanei</div></div>`}
