@@ -104,8 +104,10 @@ async function gc(){const keep=new Set(mapImgs(MAP).concat(scrImgs()).filter(Boo
 function setTab(id){document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on",p.id===id));
   document.querySelectorAll("nav button").forEach(b=>{const on=b.dataset.tab===id;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)})}
 document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)setTab(b.dataset.tab)});
-function frame(pane,src,title){let f=pane.querySelector("iframe");if(!f){f=document.createElement("iframe");f.title=title;pane.appendChild(f)}
-  if(f.dataset.src!==src){f.dataset.src=src;f.src="about:blank";setTimeout(()=>{f.src=src},0)}}
+/* un riquadro nuovo a ogni cambio di indirizzo: cambia solo la parte dopo #, che da sola non ricarica la pagina; passare prima da
+   about:blank non va bene, perché Safari a volte perde la seconda apertura e il riquadro resta vuoto */
+function frame(pane,src,title){const old=pane.querySelector("iframe");if(old&&old.dataset.src===src)return;
+  const f=document.createElement("iframe");f.title=title;f.dataset.src=src;f.src=src;if(old)old.replaceWith(f);else pane.appendChild(f)}
 function showMsg(title,text){const m=$("msg");m.innerHTML=`<b>${esc(title)}</b>${esc(text)}`;m.classList.add("on")}
 const hideMsg=()=>$("msg").classList.remove("on");
 
