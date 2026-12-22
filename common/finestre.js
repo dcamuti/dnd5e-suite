@@ -17,8 +17,11 @@ function uiDialog(o){return new Promise(res=>{
   btns.forEach((b,i)=>b.onclick=()=>close(i));
   const key=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close(ci)}
     else if(e.key==="Enter"&&pi>=0&&e.target.tagName!=="BUTTON"&&e.target.tagName!=="TEXTAREA"){e.preventDefault();e.stopPropagation();close(pi)}
-    else if(e.key==="Tab"){const f=[...ins,...btns],i=f.indexOf(document.activeElement);
-      if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}
+    /* il giro del Tab lo fa la finestra: Safari su Mac di suo salta i pulsanti e il cursore finirebbe nella pagina sotto */
+    else if(e.key==="Tab"){e.preventDefault();
+      const f=[...ov.querySelectorAll("input,select,textarea,button,a[href],[tabindex]")].filter(x=>!x.disabled&&x.tabIndex>=0&&x.getClientRects().length);if(!f.length)return;
+      const i=f.indexOf(document.activeElement),n=f[e.shiftKey?(i<=0?f.length-1:i-1):(i+1)%f.length];n.focus();
+      if(n.tagName==="INPUT"&&/^(text|number|search)$/.test(n.type))n.select()}
     else if(!ov.contains(e.target)){e.stopPropagation()}};
   document.addEventListener("keydown",key,true);
   ov.addEventListener("mousedown",e=>{if(e.target===ov)close(ci)});

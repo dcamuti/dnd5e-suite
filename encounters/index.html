@@ -55,7 +55,7 @@ textarea{background:#1a130b; color:var(--ink); border:1px solid var(--border); b
 .hb-grid input,.hb-grid select{width:100%}
 label.fld{display:inline-block; margin:0 14px 12px 0; vertical-align:top}
 label.fld span{display:block; font-size:.72rem; color:var(--muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:1.5px; font-family:var(--font-display)}
-.chip{display:inline-block;background:linear-gradient(180deg,#2c2216,#241b10); border:1px solid var(--border); border-radius:20px; padding:5px 14px; font-size:.82rem; cursor:pointer; transition:all .15s; user-select:none; margin:0 6px 6px 0}
+.chip{display:inline-block;background:linear-gradient(180deg,#2c2216,#241b10); border:1px solid var(--border); border-radius:20px; padding:5px 14px; font-size:.82rem; cursor:pointer; transition:all .15s; -webkit-user-select:none; user-select:none; margin:0 6px 6px 0}
 .chip:hover{border-color:var(--gold); color:var(--gold-l)}
 .chip.sel{background:linear-gradient(180deg,#a13636,#7a2626); border-color:#c95454; color:#fff}
 .chip.tiny{padding:2px 9px; font-size:.7rem}
@@ -112,7 +112,7 @@ table.lst tr.mrow:hover{background:#2c2216}
 @media(max-width:760px){.trk-row .conds .chip:not(.sel):not(.cadd){display:none}.trk-row .conds .cadd{display:inline-block}}
 .hpbar input{width:52px; text-align:center; padding:4px 4px; background:#1a130b; color:var(--ink); border:1px solid var(--border-field,#7d6648); border-radius:6px; font-family:inherit}
 .hpbar .hx{color:var(--muted); font-size:.78rem}
-.hpbtn{cursor:pointer; border:1px solid var(--border); border-radius:6px; padding:2px 7px; font-size:.8rem; background:#241b10; user-select:none}
+.hpbtn{cursor:pointer; border:1px solid var(--border); border-radius:6px; padding:2px 7px; font-size:.8rem; background:#241b10; -webkit-user-select:none; user-select:none}
 .hpbtn:hover{border-color:var(--gold)}
 .xbtn{cursor:pointer; color:var(--muted); font-size:1rem; text-align:center; border:1px solid transparent; border-radius:6px}
 .xbtn:hover{color:#e07a7a; border-color:#6a3030}
@@ -153,7 +153,7 @@ table.lst tr.mrow:hover{background:#2c2216}
 .tabbar .tab{flex:1; min-width:130px; text-align:center; padding:10px 4px; background:linear-gradient(180deg,#241b11,#1d150c); border:1px solid var(--border); border-radius:8px; font-family:var(--font-display); letter-spacing:.5px; color:var(--muted); cursor:pointer; font-size:.88rem; transition:all .18s}
 .tabbar .tab:hover{border-color:var(--gold); color:var(--gold-l)}
 .tabbar .tab.active{background:linear-gradient(180deg,#a13636,#7a2626); color:#fff; border-color:#c95454}
-.sbroll{cursor:pointer; background:#f6efdd; border:1px solid #c9b88f; border-radius:6px; padding:0 6px; font-size:.72rem; margin-left:5px; color:#7a2020; white-space:nowrap; user-select:none}
+.sbroll{cursor:pointer; background:#f6efdd; border:1px solid #c9b88f; border-radius:6px; padding:0 6px; font-size:.72rem; margin-left:5px; color:#7a2020; white-space:nowrap; -webkit-user-select:none; user-select:none}
 .sbroll:hover{border-color:#8b2e2e; background:#efe5cc}
 #dbar{position:fixed; left:0; right:0; bottom:0; z-index:70; background:linear-gradient(180deg,#2c2013,#191209); border-top:2px solid var(--gold); padding:7px 14px; display:none; align-items:center; gap:7px; flex-wrap:wrap}
 .suite-nav{max-width:1180px; margin:14px auto -8px; padding:0 20px; display:flex; gap:8px; flex-wrap:wrap; align-items:center}
@@ -2446,10 +2446,14 @@ function assetDb(){if(!ASSET_DBP)ASSET_DBP=new Promise((res,rej)=>{if(!window.in
   r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return ASSET_DBP}
 function assetTx(mode,fn){return assetDb().then(db=>new Promise((res,rej)=>{const tx=db.transaction(ASSET_OS,mode),st=tx.objectStore(ASSET_OS);let out;
   const q=fn(st);if(q)q.onsuccess=()=>{out=q.result};tx.oncomplete=()=>res(out);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)}))}
-const assetAll=()=>assetTx("readonly",st=>st.getAll()).then(a=>a||[]);
-const assetGet=id=>assetTx("readonly",st=>st.get(id));
+/* WebKit (Safari) nelle sessioni temporanee, come la navigazione privata, non accetta Blob in IndexedDB: in quel caso si salvano
+   i byte (buf) e in lettura si ricompone il blob. Chi usa la libreria vede sempre a.blob; tavolo/index.html fa lo stesso */
+const assetIn=a=>{if(a&&!a.blob&&a.buf){a.blob=new Blob([a.buf],{type:a.mime||"image/png"});delete a.buf}return a};
+const assetAll=()=>assetTx("readonly",st=>st.getAll()).then(a=>(a||[]).map(assetIn));
+const assetGet=id=>assetTx("readonly",st=>st.get(id)).then(assetIn);
 const assetDirty=r=>{if(typeof appDirty==="function")appDirty();return r};
-const assetPut=a=>assetTx("readwrite",st=>st.put(a)).then(assetDirty);
+const assetPut=a=>assetTx("readwrite",st=>st.put(a)).catch(async e=>{if(!a||!a.blob)throw e;
+  const r=Object.assign({},a,{mime:a.mime||a.blob.type,buf:await a.blob.arrayBuffer()});delete r.blob;return assetTx("readwrite",st=>st.put(r))}).then(assetDirty);
 const assetDel=id=>assetTx("readwrite",st=>st.delete(id)).then(assetDirty);
 function blobToDataUrl(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)})}
 function dataUrlToBlob(u){const m=/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(u||"");if(!m)return null;
@@ -2670,8 +2674,11 @@ function uiDialog(o){return new Promise(res=>{
   btns.forEach((b,i)=>b.onclick=()=>close(i));
   const key=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close(ci)}
     else if(e.key==="Enter"&&pi>=0&&e.target.tagName!=="BUTTON"&&e.target.tagName!=="TEXTAREA"){e.preventDefault();e.stopPropagation();close(pi)}
-    else if(e.key==="Tab"){const f=[...ins,...btns],i=f.indexOf(document.activeElement);
-      if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}}
+    /* il giro del Tab lo fa la finestra: Safari su Mac di suo salta i pulsanti e il cursore finirebbe nella pagina sotto */
+    else if(e.key==="Tab"){e.preventDefault();
+      const f=[...ov.querySelectorAll("input,select,textarea,button,a[href],[tabindex]")].filter(x=>!x.disabled&&x.tabIndex>=0&&x.getClientRects().length);if(!f.length)return;
+      const i=f.indexOf(document.activeElement),n=f[e.shiftKey?(i<=0?f.length-1:i-1):(i+1)%f.length];n.focus();
+      if(n.tagName==="INPUT"&&/^(text|number|search)$/.test(n.type))n.select()}
     else if(!ov.contains(e.target)){e.stopPropagation()}};
   document.addEventListener("keydown",key,true);
   ov.addEventListener("mousedown",e=>{if(e.target===ov)close(ci)});

@@ -176,7 +176,7 @@ Dove un tool deve differire, la variante è scritta nel file comune con righe `/
 
 ## Test automatici
 
-I test verificano tutti i tool in un browser vero (Chromium, tramite [Playwright](https://playwright.dev)) e controllano che il codice comune dei 7 tool corrisponda a `common/`. Su GitHub partono da soli a ogni push (scheda **Actions**).
+I test verificano tutti i tool in browser veri (tramite [Playwright](https://playwright.dev)) e controllano che il codice comune dei 7 tool corrisponda a `common/`. Su GitHub partono da soli a ogni push (scheda **Actions**) con Chromium, Firefox e WebKit, il motore di Safari (dalla 2.4.10); avviando «Test» a mano dalla scheda Actions, WebKit gira anche su macOS. WebKit non è Safari vero e proprio: su iPhone e iPad restano da provare a mano gesti, stampa e tastiera.
 
 Per eseguirli sul proprio computer serve [Node.js](https://nodejs.org) 20 o successivo:
 
@@ -186,7 +186,7 @@ npx playwright install chromium     # una volta: scarica il browser per i test
 npm test                            # controllo del codice comune + tutti i test
 npm run test:ui                     # interfaccia grafica per eseguire e ispezionare i singoli test
 npm run check                       # solo il controllo del codice comune (veloce, senza browser)
-npx playwright install firefox webkit && npm run test:altri   # facoltativo, solo in locale: gli stessi test con Firefox e WebKit
+npx playwright install firefox webkit && npm run test:altri   # facoltativo in locale (su GitHub girano sempre): gli stessi test con Firefox e WebKit
 npm run build                       # copia common/ nei 7 tool dopo una modifica al codice comune
 ```
 
@@ -200,13 +200,13 @@ npm run build                       # copia common/ nei 7 tool dopo una modifica
 | `tests/05-diario-collegamenti` | invio al Diario senza doppioni, link all'originale, fazioni, sezioni comprimibili |
 | `tests/06-schede` | generazione, salvataggio, Annulla, salita di livello dal Diario, scheda di stampa |
 | `tests/07-mappe` | disegno, elementi, annulla, export/import, token collegati, nebbia e vista giocatori, modalità Prepara e Al tavolo, pannello delle opzioni e scheda dell'elemento |
-| `tests/08-finestre-immagini` | finestre della suite da tastiera, Annulla, conferma del ripristino, libreria immagini |
+| `tests/08-finestre-immagini` | finestre della suite da tastiera, Annulla, conferma del ripristino, libreria immagini (anche se il browser rifiuta i Blob, come Safari in navigazione privata) |
 | `tests/09-mappa-tracker` | creature della mappa portate nel tracker, turno evidenziato e passato dalla mappa, stato per i giocatori |
 | `tests/10-aree-ping` | aree d'effetto (cerchio, cono, linea, cubo), creature colpite, vista giocatori, segnalazione di un punto |
 | `tests/11-dungeon-mappa` | dungeon generato trasformato in mappa: stanze raggiungibili e chiuse da muri, contenuti, nebbia iniziale |
 | `tests/12-campagne` | dati separati per campagna, contenuti comuni, cambio con altre finestre aperte, spazio insufficiente, backup di tutte le campagne |
 | `tests/13-ricerca` | ricerca nella campagna: risultati da tutti i tool, apertura nel tool giusto, tastiera, solo la campagna attiva |
-| `tests/14-offline` | nessuna risorsa esterna, file del service worker presenti, tutti i tool aperti senza connessione |
+| `tests/14-offline` | nessuna risorsa esterna, file del service worker presenti, tutti i tool aperti senza connessione (a server spento) |
 | `tests/26-schede-mobile` | Schede PG su un telefono emulato: sezioni, misure di testi e controlli, desktop invariato |
 | `tests/27-vista-giocatori-schermo` | schermo nero, handout (enigma, immagine, testo libero), invio dagli Enigmi, vista riaperta |
 | `tests/28-app-windows` | cartella dell'app (solo i file del sito), niente service worker e nome dell'app dentro l'app |
