@@ -3177,7 +3177,7 @@ const CLASS_PKG={
     cb.actions.push(Object.assign({id:"f:ma_bonus",name:"Arti Marziali: colpo senz'armi bonus",cost:"bonus",repeat:1},JSON.parse(JSON.stringify(strike))));
     if(lv>=2){cb.pools.ki=lv;cb.actions.push(Object.assign({id:"f:flurry",name:"Raffica di Colpi",cost:"bonus",repeat:2,uses:{pool:"ki"}},JSON.parse(JSON.stringify(strike))))}
     /* Pugno Stordente: con i colpi da monaco (senz'armi e armi da monaco) */
-    if(lv>=5){cb.stun={dc:8+pb+mod(f.wis)};cb.actions.filter(a=>/^f:(unarmed|ma_bonus|flurry)$/.test(a.id)||a.from==="weapon"&&MONK_WPN.includes(a.wkey)).forEach(a=>{a.stun=1})}},
+    if(lv>=5){cb.stun={dc:abilDc(f,pb,"wis")};cb.actions.filter(a=>/^f:(unarmed|ma_bonus|flurry)$/.test(a.id)||a.from==="weapon"&&MONK_WPN.includes(a.wkey)).forEach(a=>{a.stun=1})}},
   Warlock:({e,f,cb})=>{const inv=((C.copts||{})["invoc@Warlock"]||[]),cha=mod(f.cha),pact=warlockPact();
     const eb=cb.actions.find(a=>a.id==="s:Eldritch Blast");
     if(eb&&inv.includes("Agonizing Blast"))eb.dmg[0].b+=cha;
@@ -3199,7 +3199,7 @@ function cbManeuvers(cb){const o=(C.copts||{}),bm=entries().find(e=>e.n==="Fight
   cb.pools.sup=(bm?(lv>=15?6:lv>=7?5:4):0)+(st.length?1:0);
   const f=finalScores(),pb=prof(totLevel());
   cb.maneuvers={die:bm?(lv>=18?"1d12":lv>=10?"1d10":"1d8"):"1d6",dmg:known.some(m=>MANV_DMG.includes(m)),precision:known.includes("Precision Attack"),
-    dc:8+pb+Math.max(mod(f.str),mod(f.dex)),trip:known.includes("Trip Attack"),menacing:known.includes("Menacing Attack")};
+    dc:Math.max(abilDc(f,pb,"str"),abilDc(f,pb,"dex")),trip:known.includes("Trip Attack"),menacing:known.includes("Menacing Attack")};
   /* Parata e Risposta sono reazioni (cbReactions) */
   if(known.includes("Parry"))cb.react=Object.assign(cb.react||{},{parryMan:mod(f.dex)});
   if(known.includes("Riposte"))cb.react=Object.assign(cb.react||{},{riposte:1});
@@ -3216,10 +3216,8 @@ function cbReactions(cb,byCls,sp,f,handled){const r=cb.react||{};
   if(Object.keys(r).length)cb.react=r}
 COMBAT_PKG["Fighter/Battle Master"]=()=>{};
 COMBAT_PKG["Fighter/Champion"]=({e,cb})=>{if(e.lv>=3)wpnActs(cb).forEach(a=>{a.critOn=e.lv>=15?18:19})};
-/* stili di combattimento */
+/* stili di combattimento (Arcieria e Duellare sono già in wpnAttack) */
 function cbStyles(cb){const st=chosenStyles();
-  if(st.includes("Archery"))wpnActs(cb,a=>a.range==="ranged").forEach(a=>{a.toHit+=2});
-  if(st.includes("Dueling"))wpnActs(cb,a=>a.range==="melee"&&!a.twoH).forEach(a=>{a.dmg[0].b+=2});
   if(st.includes("Great Weapon Fighting"))wpnActs(cb,a=>a.range==="melee"&&(a.twoH||a.vers)).forEach(a=>{a.dmg[0].gwf=1;
     if(a.vers&&!a.twoH){const v={"1d6":"1d8","1d8":"1d10","1d10":"1d12"}[a.dmg[0].d];if(v)a.dmg[0].d=v}});   /* versatile impugnata a due mani */
   st.filter(x=>!["Archery","Dueling","Great Weapon Fighting","Defense"].includes(x)&&!(x==="Protection"&&gear().shield)).forEach(x=>cb.missing.push((FSTYLES[x]||[x])[0]+" (stile)"))}
@@ -3235,7 +3233,7 @@ function cbMarkSpells(cb,known,byCls,sp,handled){
 /* bonus d'attacco con incantesimi e CD per ogni classe incantatrice */
 function cbSpellInfo(f,pb){const out={};
   entries().forEach(e=>{const ci=casterInfoFor(e);if(!ci)return;const m=mod(f[ci.abil]);
-    out[e.n]={abil:ci.abil,mod:m,atk:pb+m,dc:8+pb+m,pact:ci.type==="pact"}});
+    out[e.n]={abil:ci.abil,mod:m,atk:pb+m,dc:abilDc(f,pb,ci.abil),pact:ci.type==="pact"}});
   return out}
 function cbFromSpell(name,cls,sp,lv,pb,slotLv){
   const S=SPELL_COMBAT[name],row=SPELLS.find(x=>x[0]===name);if(!S||!row)return null;
@@ -3247,12 +3245,12 @@ function cbFromSpell(name,cls,sp,lv,pb,slotLv){
 /* il profilo completo; data = dati del PG (come in dnd5e_chars[].data) */
 function combatProfile(data){const saved=C;C=data;
   try{
-    const f=finalScores(),lv=totLevel(),pb=prof(lv),ov=(C.combat&&typeof C.combat==="object")?C.combat:{};
+    const S=sheetStats(),{f,lv,pb}=S,ov=(C.combat&&typeof C.combat==="object")?C.combat:{};
     const n=v=>Number.isFinite(+v)?+v:0,ovAc=n(ov.ac),ovW=n(ov.wpn),ovS=n(ov.spell);
-    const cls=clsObj(),sp=cbSpellInfo(f,pb);
-    const cb={v:CB_VERSION,name:C.name||"—",lv,ac:acOf(f)+ovAc,hpM:hpOf(f),init:mod(f.dex),spd:speedOf(),
+    const sp=S.spell;
+    const cb={v:CB_VERSION,name:C.name||"—",lv,ac:S.ac+ovAc,hpM:S.hp,init:S.init,spd:S.spd,
       saves:{},res:[],imm:[],vul:[],pools:{},setup:[],actions:[],missing:[]};
-    ABILS.forEach(a=>cb.saves[a]=mod(f[a])+(cls&&cls.saves.includes(a)?pb:0));
+    ABILS.forEach(a=>cb.saves[a]=S.saves[a].v);
     /* resistenze dai tratti razziali */
     const r=raceObj(),s=subObj();
     [...((r&&r.traits)||[]),...((s&&s.traits)||[])].forEach(t=>{
@@ -3265,18 +3263,12 @@ function combatProfile(data){const saved=C;C=data;
     const sl=sharedSlots();if(sl)cb.pools.slots=sl.slice();
     const pe=entries().find(e=>{const ci=casterInfoFor(e);return ci&&ci.type==="pact"});
     if(pe){const p=PACT[pe.lv-1];cb.pools.pact={n:p[0],lv:p[1]}}
-    /* armi (stesse regole del riquadro Attacchi della scheda) */
-    const ex=extraAttacks(),wpns=[];
-    gear().weapons.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;
-      const ab=wpnAbil(w,f),m=mod(f[ab]);
-      wpns.push({key:w[0],name:gearName("w",w),plus:gearPlus("w",w[0]),d:cbDice(w[2]),t:dmgTypeOf(String(w[2]).replace(/^[\d\sd+]+/i,"")),m,ab,range:w[3]==="r"?"ranged":"melee",
-        fin:!!w[4],twoH:/due mani/.test(w[5]||""),vers:/versatile/.test(w[5]||"")})});
-    if(!wpns.length)entries().forEach(e=>(clsOf(e.n).atk||[]).forEach(([nm,dmg,ab])=>{const m=mod(f[ab]),w=WEAPONS.find(x=>x[0]===nm);
-      wpns.push({key:nm,name:w&&LANG==="it"?w[1]:nm,d:cbDice(dmg),t:dmgTypeOf(String(dmg).replace(/^[\d\sd+]+/i,"")),m,range:w&&w[3]==="r"?"ranged":"melee"})}));
-    wpns.forEach(w=>{if(!w.d)return;
+    /* armi: gli stessi attacchi della scheda, stili Arcieria e Duellare compresi (Combattere con Armi Possenti è in cbStyles) */
+    const ex=extraAttacks();
+    attackList(f,pb).forEach(at=>{const w=at.w,d=cbDice(at.dmg),t=dmgTypeOf(String(at.dmg).replace(/^[\d\sd+]+/i,""));if(!d)return;
       /* un'arma potenziata è magica: supera le resistenze alle armi non magiche */
-      cb.actions.push(Object.assign({id:"w:"+w.key,name:w.name,from:"weapon",cost:"action",kind:"attack",range:w.range,toHit:w.m+pb+ovW+(w.plus||0),
-        dmg:[{d:w.d,b:w.m+ovW+(w.plus||0),t:w.t}],repeat:ex,abil:w.ab||"str",fin:!!w.fin,twoH:!!w.twoH,vers:!!w.vers,wkey:w.key},w.plus?{magic:true}:{}))});
+      cb.actions.push(Object.assign({id:"w:"+at.key,name:at.name,from:"weapon",cost:"action",kind:"attack",range:w&&w[3]==="r"?"ranged":"melee",toHit:at.th+ovW,
+        dmg:[{d,b:at.dm+ovW,t}],repeat:ex,abil:at.ab,fin:!!(w&&w[4]&&at.key!=="Unarmed Strike"),twoH:/due mani/.test(w&&w[5]||""),vers:/versatile/.test(w&&w[5]||""),wkey:at.key},at.plus?{magic:true}:{}))});
     /* incantesimi conosciuti/preparati, per classe */
     const known=new Set(),tier=lv>=17?4:lv>=11?3:lv>=5?2:1;
     /* per classe: incantesimi scelti, sempre preparati (dominio, giuramento, sottoclasse…) e trucchetti del Patto del Tomo */
@@ -3408,19 +3400,35 @@ function cbClean(o){if(!o||typeof o!=="object"||Array.isArray(o))return undefine
     if(x.kind==="save"){x.save=ABILS.includes(a.save)?a.save:"dex";x.dc=num(a.dc,1,40);x.half=!!a.half}
     if(x.id.startsWith("m:")&&x.name&&x.dmg.length)out.add.push(x)});
   return out}
+/* ================= VALORI DELLA SCHEDA: CALCOLO UNICO =================
+   Bonus, TS, abilità, CA, PF e incantesimi del PG corrente (C). Li usano la scheda a pagine, quella da telefono, la stampa,
+   partyStats e combatProfile: una regola nuova (es. un talento che cambia i TS) si aggiunge qui, non nelle viste.
+   Gli attacchi con armi stanno in attackList. */
+const abilDc=(f,pb,a)=>8+pb+mod(f[a]);
+function sheetStats(){
+  const f=finalScores(),lv=totLevel(),pb=prof(lv),cls=clsObj(),saves={},skills={};
+  const skP=new Set([...bgSkillList(),...(C.skills||[])]),exp=new Set(C.expertise||[]);
+  ABILS.forEach(a=>{const p=!!(cls&&cls.saves.includes(a));saves[a]={prof:p,v:mod(f[a])+(p?pb:0)}});
+  Object.keys(SKILLS).forEach(sk=>{const ab=SKILLS[sk],p=skP.has(sk),x=p&&exp.has(sk);
+    skills[sk]={ab,prof:p,exp:x,v:mod(f[ab])+(p?(x?2*pb:pb):0)}});
+  return{f,lv,pb,saves,skills,passive:sk=>10+skills[sk].v,init:mod(f.dex),ac:acOf(f),hp:hpOf(f),spd:speedOf(),spell:cbSpellInfo(f,pb)}}
+/* attacchi con le armi equipaggiate o, se non ce ne sono, con quelle tipiche della classe:
+   w = voce di WEAPONS (manca per il colpo senz'armi), dmg = dadi e tipo come testo, th = per colpire, dm = bonus ai danni */
+function attackList(f,pb){
+  const ws=gear().weapons;
+  if(ws.length)return ws.map(n=>WEAPONS.find(x=>x[0]===n)).filter(Boolean).map(w=>Object.assign({key:w[0],name:gearName("w",w),w,dmg:w[2]},wpnAttack(w,f,pb)));
+  return entries().flatMap(e=>(clsOf(e.n).atk||[]).map(([n,dmg,ab])=>{const w=WEAPONS.find(x=>x[0]===n),m=mod(f[ab]);
+    return Object.assign({key:n,name:w&&LANG==="it"?w[1]:n,w,dmg},w?wpnAttack(w,f,pb,ab):{ab,m,plus:0,th:m+pb,dm:m})}))}
 function partyStats(data){const saved=C;C=data;
   try{
-    const f=finalScores(),pb2=prof(totLevel());
-    const skP=new Set([...bgSkillList(),...(C.skills||[])]),exp=new Set(C.expertise||[]);
-    const pas=sk=>10+mod(f[SKILLS[sk]])+(skP.has(sk)?(exp.has(sk)?2*pb2:pb2):0);
-    const ce=casterEntries()[0],ci=ce?casterInfoFor(ce):null;
+    const S=sheetStats(),ce=casterEntries()[0];
     return{name:C.name||"—",race:rN(C.race),cls:entries().map(e=>`${cN(e.n)} ${e.lv}`).join("/"),
-      ac:acOf(f),hpM:hpOf(f),hpC:(C.play&&C.play.hp!=null)?C.play.hp:null,lv:totLevel(),
+      ac:S.ac,hpM:S.hp,hpC:(C.play&&C.play.hp!=null)?C.play.hp:null,lv:S.lv,
       thp:(C.play&&C.play.thp)||0,cond:(C.play&&Array.isArray(C.play.cond))?C.play.cond.slice():[],
-      pp:pas("Perception"),pins:pas("Insight"),pinv:pas("Investigation"),
-      spd:speedOf(),init:fm(mod(f.dex)),dv:dvOf(),
-      dc:ci?8+pb2+mod(f[ci.abil]):null,
-      saves:ABILS.map(a=>`${ABIL_IT[a].slice(0,3)} ${fm(mod(f[a])+((clsObj()&&clsObj().saves.includes(a))?pb2:0))}`).join(" · ")};
+      pp:S.passive("Perception"),pins:S.passive("Insight"),pinv:S.passive("Investigation"),
+      spd:S.spd,init:fm(S.init),dv:dvOf(),
+      dc:ce?S.spell[ce.n].dc:null,
+      saves:ABILS.map(a=>`${ABIL_IT[a].slice(0,3)} ${fm(S.saves[a].v)}`).join(" · ")};
   }catch(err){return{name:(data&&data.name)||"?",race:"—",cls:"dati non validi",ac:"",hpM:"",hpC:null,pp:"",pins:"",pinv:"",spd:"",init:"",dv:0,dc:null,saves:""}}
   finally{C=saved}}
 function openParty(){
@@ -4326,7 +4334,7 @@ function classResources(){
     }
     if(n==="Cleric"&&lv>=2){
       out.push({key:"cd_c",name:"Incanalare Divinità",who,max:lv<6?1:lv<18?2:3,reset:"breve",type:"pips",
-       note:`Scacciare Non Morti (TS Sag CD ${8+pb+mod(f.wis)})${lv>=5?`, distrugge i non morti di GS ≤ ${lv<8?"1/2":lv<11?"1":lv<14?"2":lv<17?"3":"4"}`:""}, oppure l'opzione del tuo dominio.`});
+       note:`Scacciare Non Morti (TS Sag CD ${abilDc(f,pb,"wis")})${lv>=5?`, distrugge i non morti di GS ≤ ${lv<8?"1/2":lv<11?"1":lv<14?"2":lv<17?"3":"4"}`:""}, oppure l'opzione del tuo dominio.`});
       if(lv>=10)out.push({key:"di_c",name:"Intervento Divino",who,max:1,reset:"lungo",type:"pips",
        note:`Chiedi aiuto alla divinità: riesce con un tiro percentuale ≤ ${lv<20?lv:"automatico (liv 20)"}; se riesce, non riutilizzabile per 7 giorni.`});
     }
@@ -4346,17 +4354,17 @@ function classResources(){
       if(e.sub==="Battle Master"&&lv>=3){
         const nd=lv<7?4:lv<15?5:6,die=lv<10?"d8":lv<18?"d10":"d12";
         out.push({key:"supd",name:`Dadi di Superiorità (${nd}${die})`,who:scN(e.sub),max:nd,reset:"breve",type:"pips",
-         note:`Alimentano le manovre (vedi Opzioni di classe). CD manovre ${8+pb+Math.max(mod(f.str),mod(f.dex))}.`});
+         note:`Alimentano le manovre (vedi Opzioni di classe). CD manovre ${Math.max(abilDc(f,pb,"str"),abilDc(f,pb,"dex"))}.`});
       }
       if(e.sub==="Arcane Archer"&&lv>=3)out.push({key:"arcshot",name:"Colpo Arcano",who:scN(e.sub),max:2,reset:"breve",type:"pips",
-       note:`Applichi un'opzione di Colpo Arcano a una freccia. CD ${8+pb+mod(f.int)}.`});
+       note:`Applichi un'opzione di Colpo Arcano a una freccia. CD ${abilDc(f,pb,"int")}.`});
     }
     if(n==="Monk"){
       const die=lv<5?"1d4":lv<11?"1d6":lv<17?"1d8":"1d10";
       out.push({key:"ma",name:`Arti Marziali (${die})`,who,max:null,reset:"lungo",type:"info",
        note:`Colpo senz'armi ${die}; colpo senz'armi come azione bonus dopo un attacco.${lv>=2?` Movimento Senz'Armatura: +${lv<6?3:lv<10?4.5:lv<14?6:lv<18?7.5:9} m senza armatura.`:""}`});
       if(lv>=2)out.push({key:"ki",name:"Punti Ki",who,max:lv,reset:"breve",type:"pips",
-       note:`CD Ki ${8+pb+mod(f.wis)}. Raffica di Colpi (1 ki), Difesa Paziente (1), Passo del Vento (1)${lv>=5?", Colpo Stordente (1, TS Cos)":""}${lv>=18?", Corpo Vuoto (4: invisibilità e resistenze 1 min)":""}.`});
+       note:`CD Ki ${abilDc(f,pb,"wis")}. Raffica di Colpi (1 ki), Difesa Paziente (1), Passo del Vento (1)${lv>=5?", Colpo Stordente (1, TS Cos)":""}${lv>=18?", Corpo Vuoto (4: invisibilità e resistenze 1 min)":""}.`});
     }
     if(n==="Paladin"){
       out.push({key:"loh",name:"Imposizione delle Mani",who,max:5*lv,reset:"lungo",type:"pool",
@@ -4397,13 +4405,13 @@ function classResources(){
     }
   });
   /* risorse razziali a ricarica */
-  const race=C.race,f2=f;
+  const race=C.race;
   if(race==="Dragonborn")out.push({key:"br",name:"Arma a Soffio",who:rN(race),max:1,reset:"breve",type:"pips",
-   note:`${totLevel()<6?"2d6":totLevel()<11?"3d6":totLevel()<16?"4d6":"5d6"} danni del tipo del retaggio, TS CD ${8+pb+mod(f2.con)} (Des o Cos in base al retaggio) per dimezzare.`});
+   note:`${totLevel()<6?"2d6":totLevel()<11?"3d6":totLevel()<16?"4d6":"5d6"} danni del tipo del retaggio, TS CD ${abilDc(f,pb,"con")} (Des o Cos in base al retaggio) per dimezzare.`});
   if(race==="Half-Orc")out.push({key:"relent",name:"Tenacia Implacabile",who:rN(race),max:1,reset:"lungo",type:"pips",
    note:"Quando scenderesti a 0 pf senza essere ucciso sul colpo, resti invece a 1 pf."});
   if(race==="Goliath")out.push({key:"stone",name:"Resistenza della Pietra",who:rN(race),max:1,reset:"breve",type:"pips",
-   note:`Reazione quando subisci danni: riduci il danno di 1d12+${mod(f2.con)}.`});
+   note:`Reazione quando subisci danni: riduci il danno di 1d12+${mod(f.con)}.`});
   if(race==="Aasimar")out.push({key:"heal",name:"Mani Guaritrici",who:rN(race),max:1,reset:"lungo",type:"pips",
    note:`Azione: curi ${totLevel()} pf a una creatura a contatto.`});
   if(race==="Firbolg")out.push({key:"hide",name:"Passo Nascosto",who:rN(race),max:1,reset:"breve",type:"pips",
@@ -4487,9 +4495,11 @@ function gearItems(){const g=gear(),out=[];
   g.weapons.forEach(n=>out.push({k:"w",n,on:true}));
   ["a","s","w"].forEach(k=>gearOwn(k).forEach(n=>out.push({k,n,on:false})));
   return out}
-/* colpire e danni di un'arma: caratteristica migliore, stili Arcieria (+2 a distanza) e Duellare (+2 ai danni in mischia a una mano), potenziamento */
-function wpnAttack(w,f,pb){const ab=wpnAbil(w,f),m=mod(f[ab]),sty=chosenStyles(),p=gearPlus("w",w[0]);
-  const hb=sty.includes("Archery")&&w[3]==="r"?2:0,db=sty.includes("Dueling")&&w[3]!=="r"&&!/due mani/.test(w[5]||"")?2:0;
+/* colpire e danni di un'arma: caratteristica migliore, stili Arcieria (+2 a distanza) e Duellare (+2 ai danni in mischia a una mano,
+   non con i colpi senz'armi), potenziamento */
+/* forceAb: arma tipica della classe, non posseduta (caratteristica fissa, nessun potenziamento) */
+function wpnAttack(w,f,pb,forceAb){const ab=forceAb||wpnAbil(w,f),m=mod(f[ab]),sty=chosenStyles(),p=forceAb?0:gearPlus("w",w[0]);
+  const hb=sty.includes("Archery")&&w[3]==="r"?2:0,db=sty.includes("Dueling")&&w[3]!=="r"&&w[0]!=="Unarmed Strike"&&!/due mani/.test(w[5]||"")?2:0;
   return{ab,m,plus:p,th:m+pb+hb+p,dm:m+db+p}}
 function gearAdd(k,n){const o=gearObj(k,n);if(!o)return;
   if(gearItems().some(i=>i.k===k&&i.n===o[0]))return uiNote("È già nell'equipaggiamento.",2600);
@@ -4634,8 +4644,7 @@ function detOf(){const d=C&&C.det&&typeof C.det==="object"?C.det:{},o={};DET_KEY
 function detSet(k,v){if(!C||!DET_KEYS.includes(k))return;C.det=detOf();C.det[k]=String(v).slice(0,4000);autosave()}
 function printSheetBuild(o){o=o||{};
   const SCR=!!o.screen,PL=SCR&&PLAY,P=PL?play():null,D=detOf();
-  const f=finalScores(),c=clsObj(),r=raceObj(),s=subObj(),bg=bgObj(),pb=prof(totLevel());
-  const skProf=new Set([...bgSkillList(),...C.skills]),expSet=new Set(C.expertise||[]);
+  const S=sheetStats(),{f,pb}=S,c=clsObj(),r=raceObj(),s=subObj(),bg=bgObj();
   const E=htmlEsc,lab=t=>`<div class="ps-lab">${t}</div>`;
   const dot=(on,x)=>`<span class="ps-dot${on?" on":""}${x?" x":""}"></span>`;
   const circles=n=>Array.from({length:n},()=>`<span class="ps-dot"></span>`).join("");
@@ -4660,25 +4669,22 @@ function printSheetBuild(o){o=o||{};
   h+=`<div class="ps-c1"><div class="ps-abils">${ABILS.map(a=>`<div class="ps-abil"${ro("Prova di "+ABIL_IT[a],mod(f[a]))}>${lab(ABIL_IT[a])}<div class="ps-amod">${fm(mod(f[a]))}</div><div class="ps-ascore">${f[a]}</div></div>`).join("")}</div><div class="ps-c1r">
     <div class="ps-pill"${PL?` data-r onclick="toggleInsp()" title="Ispirazione: clic per assegnarla o spenderla"`:""}><span class="ps-pv">${P&&P.insp?"✦":""}</span>${lab("Ispirazione")}</div>
     <div class="ps-pill"><span class="ps-pv">${fm(pb)}</span>${lab("Bonus di competenza")}</div>
-    <div class="ps-box">${ABILS.map(a=>{const p=c.saves.includes(a);return`<div class="ps-row"${ro("TS "+ABIL_IT[a],mod(f[a])+(p?pb:0))}>${dot(p)}<b>${fm(mod(f[a])+(p?pb:0))}</b> ${ABIL_IT[a]}</div>`}).join("")}${lab("Tiri salvezza")}</div>
-    <div class="ps-box">${Object.keys(SKILLS).sort((a,b)=>skN(a).localeCompare(skN(b))).map(sk=>{const p=skProf.has(sk),x=p&&expSet.has(sk);
-      return`<div class="ps-row"${ro(skN(sk),mod(f[SKILLS[sk]])+(p?(x?2*pb:pb):0))}>${dot(p,x)}<b>${fm(mod(f[SKILLS[sk]])+(p?(x?2*pb:pb):0))}</b> ${skN(sk)} <i>(${ABIL_IT[SKILLS[sk]].slice(0,3)})</i></div>`}).join("")}${lab("Abilità")}</div>
+    <div class="ps-box">${ABILS.map(a=>{const{prof:p,v}=S.saves[a];return`<div class="ps-row"${ro("TS "+ABIL_IT[a],v)}>${dot(p)}<b>${fm(v)}</b> ${ABIL_IT[a]}</div>`}).join("")}${lab("Tiri salvezza")}</div>
+    <div class="ps-box">${Object.keys(SKILLS).sort((a,b)=>skN(a).localeCompare(skN(b))).map(sk=>{const{ab,prof:p,exp:x,v}=S.skills[sk];
+      return`<div class="ps-row"${ro(skN(sk),v)}>${dot(p,x)}<b>${fm(v)}</b> ${skN(sk)} <i>(${ABIL_IT[ab].slice(0,3)})</i></div>`}).join("")}${lab("Abilità")}</div>
   </div></div>`;
-  h+=`<div class="ps-pill ps-wide"><span class="ps-pv">${10+mod(f.wis)+(skProf.has("Perception")?(expSet.has("Perception")?2*pb:pb):0)}</span>${lab("Saggezza (Percezione) passiva")}</div>`;
+  h+=`<div class="ps-pill ps-wide"><span class="ps-pv">${S.passive("Perception")}</span>${lab("Saggezza (Percezione) passiva")}</div>`;
   const armorP=`<p><b>Armature:</b> ${c.armor}</p><p><b>Armi:</b> ${c.weapons}</p>${bg?`<p><b>Background:</b> ${bg.x}</p>`:""}`;
   h+=`<div class="ps-box ps-grow ps-txt">${armorP}${lab("Altre competenze &amp; linguaggi")}</div></div>`;
   /* colonna centrale: combattimento */
-  const hpMax=hpOf(f);
-  h+=`<div class="ps-col"><div class="ps-trio"><div class="ps-stat ps-ac"${SCR?` title="${E(acNote())}"`:""}><div class="ps-sv">${acOf(f)}</div>${lab("CA")}</div><div class="ps-stat"${ro("Iniziativa",mod(f.dex))}><div class="ps-sv">${fm(mod(f.dex))}</div>${lab("Iniziativa")}</div><div class="ps-stat"><div class="ps-sv">${speedOf()} ft</div>${lab("Velocità")}</div></div>
+  const hpMax=S.hp;
+  h+=`<div class="ps-col"><div class="ps-trio"><div class="ps-stat ps-ac"${SCR?` title="${E(acNote())}"`:""}><div class="ps-sv">${S.ac}</div>${lab("CA")}</div><div class="ps-stat"${ro("Iniziativa",S.init)}><div class="ps-sv">${fm(S.init)}</div>${lab("Iniziativa")}</div><div class="ps-stat"><div class="ps-sv">${S.spd} ft</div>${lab("Velocità")}</div></div>
     <div class="ps-box ps-hp"><div class="ps-hpmax">Massimo dei Punti Ferita <b>${hpMax}</b></div>${PL?`<div class="ps-hpcur"><b>${P.hp==null?hpMax:P.hp}<small>/${hpMax}</small></b><span>${btns("hpMod",[-5,-1,1,5])}</span></div>`:`<div class="ps-blank"></div>`}${lab("Punti ferita attuali")}</div>
     <div class="ps-box ps-hp ps-thp">${PL?`<div class="ps-hpcur"><b>${P.thp||0}</b><span>${btns("thpMod",[-1,1,5])}</span></div>`:`<div class="ps-blank"></div>`}${lab("Punti ferita temporanei")}</div>
     <div class="ps-duo"><div class="ps-box"><div class="ps-hpmax">Totale <b>${entries().map(e=>e.lv+"d"+clsOf(e.n).hd).join(" + ")}</b></div>${PL?`<div class="ps-ds" title="Dadi vita spesi">${pips(Math.min(20,totLevel()),P.hd,"pipSet('hd',%K)")}</div>`:`<div class="ps-blank ps-sm"></div>`}${lab("Dadi vita")}</div>
       <div class="ps-box"><div class="ps-ds">Successi ${PL?pips(3,P.dsS,"pipSet('dsS',%K)",1):circles(3)}</div><div class="ps-ds">Fallimenti ${PL?pips(3,P.dsF,"pipSet('dsF',%K)",1):circles(3)}</div>${lab("TS contro morte")}</div></div>`;
   /* attacchi: armi equipaggiate e trucchetti d'attacco */
-  const atk=[],gw=gear().weapons;
-  gw.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;
-    const at=wpnAttack(w,f,pb),wn2=gearName("w",w);atk.push([E(wn2),fm(at.th),w[2].replace(/^(\d+d\d+)/,x=>x+(at.dm?fm(at.dm):"")),{l:wn2,th:at.th,d:w[2],md:at.dm}])});
-  if(!gw.length)entries().forEach(e=>clsOf(e.n).atk.forEach(([n,dmg,ab])=>{const m=mod(f[ab]);atk.push([n,fm(m+pb),`${dmg} ${fm(m)}`,{l:n,th:m+pb,d:dmg,md:m}])}));
+  const atk=attackList(f,pb).map(at=>[E(at.name),fm(at.th),at.dmg.replace(/^(\d+d\d+)/,x=>x+(at.dm?fm(at.dm):"")),{l:at.name,th:at.th,d:at.dmg,md:at.dm}]);
   const cbp=combatProfileAll(),dmgTxt=a=>(a.repeat>1?a.repeat+"× ":"")+a.dmg.map(p=>`${p.d||""}${p.b?(p.d?fm(p.b):p.b):""} ${DMG_IT[p.t]||p.t||""}`.trim()).join(" + ");
   if(!cbp.error)cbp.actions.filter(a=>a.from==="spell"&&!a.uses&&a.cost==="action"&&(a.kind==="attack"||a.kind==="save")&&a.dmg.length)
     .forEach(a=>atk.push([E(a.name),a.kind==="attack"?fm(a.toHit):`CD ${a.dc} ${ABIL_IT[a.save].slice(0,3)}`,E(dmgTxt(a)),{l:a.name,th:a.kind==="attack"?a.toHit:null,d:a.dmg[0].d||"",md:+a.dmg[0].b||0}]));
@@ -4723,7 +4729,7 @@ function printSheetBuild(o){o=o||{};
         return`<div class="ps-sp">${l?dot(true):""}<span>${spN(nm)}${sp&&sp[4]?` <i>[${sp[4]}]</i>`:""}${tg?` <i class="ps-tag">${tg}</i>`:""}</span></div>`}).join("");
       const blanks=Math.max(0,[8,12,12,12,12,9,9,7,7,7][l]-list.length);
       return`<div class="ps-lv"><div class="ps-lvh"><span class="ps-lvn">${l}</span>${l?`<span class="ps-slot"><b>${n||""}</b>${lab("Slot totali")}</span><span class="ps-slot"><b>${n?(PL?(ci.type==="pact"?pips(n,P.pact||0,"pipSet('pact',%K)"):pips(n,P.slots[l]||0,`pipSet('slot',%K,${l})`)):circles(n)):""}</b>${lab("Slot spesi")}</span>`:lab("Trucchetti")}</div>${rows}${`<div class="ps-sp"><span></span></div>`.repeat(blanks)}</div>`};
-    const dc=8+pb+mod(f[ci.abil]),atkS=pb+mod(f[ci.abil]);
+    const{dc,atk:atkS}=S.spell[e.n];
     h+=`<section class="ps-page ps-p3">${band("Incantesimi")}<div class="ps-head"><div class="ps-name"><div class="ps-fv ps-big">${cN(e.n)}${e.sub?" ("+scN(e.sub)+")":""}</div>${lab("Classe da incantatore")}</div>
       <div class="ps-hfields ps-h3">${field(ABIL_IT[ci.abil],"Caratteristica da incantatore")+field(dc,"CD tiro salvezza incantesimi")+field(fm(atkS),"Bonus di attacco incantesimi")}</div></div>
       <div class="ps-spcols"><div>${[0,1,2].map(blk).join("")}</div><div>${[3,4,5].map(blk).join("")}</div><div>${[6,7,8,9].map(blk).join("")}</div></div>
@@ -4769,8 +4775,7 @@ function buildSheet(){
   /* un campo della scheda col focus va lasciato prima di ridisegnarla: il suo «change» arriverebbe a metà */
   const _ae=document.activeElement;if(_ae&&_ae!==document.body&&$("sheet").contains(_ae))_ae.blur();
   const _sy=window.scrollY,_wasSheet=$("sheetWrap").style.display==="block";
-  const f=finalScores(),c=clsObj(),r=raceObj(),s=subObj(),bg=bgObj(),pb=prof(totLevel());
-  const skProf=new Set([...bgSkillList(),...C.skills]);
+  const S=sheetStats(),{f,pb}=S,c=clsObj(),r=raceObj(),s=subObj(),bg=bgObj();
   const clsTxt=entries().map(e=>`${cN(e.n)} ${e.lv}${e.sub?" ("+scN(e.sub)+")":""}`).join(" / ");
   let h=`<div class="sh-head"><div><div class="pname">${htmlEsc(C.name)||"—"}</div><div>${rN(C.race)}${C.sub?" ("+rN(C.sub)+")":""} · ${clsTxt} · Livello ${totLevel()}</div></div>
   <div class="pmeta">Background: <b>${C.bg?bgN(C.bg):"—"}</b><br>Allineamento: <b>${htmlEsc(C.align)}</b><br>Giocatore: ${htmlEsc(C.player)||"—"} · Bonus competenza: <b>${fm(pb)}</b></div></div>`;
@@ -4778,16 +4783,16 @@ function buildSheet(){
   ABILS.forEach(a=>{h+=`<div class="box"><div class="nm">${ABIL_IT[a]}</div><div class="md">${fm(mod(f[a]))}</div><div class="sc">${f[a]}</div></div>`});
   h+=`</div><div>`;
   // combattimento
-  const hpMax=hpOf(f),P=PLAY?play():null;
+  const hpMax=S.hp,P=PLAY?play():null;
   if(P&&(P.hp==null||P.hp>hpMax))P.hp=P.hp==null?hpMax:hpMax;
   if(PLAY)h+=playBarHtml(P);
   h+=`<div class="sh-combat">
-   <div class="cbox"><div class="cv">${acOf(f)}</div><div class="cl">CA</div><div style="font-size:.6rem">${acNote()}</div></div>
-   <div class="cbox ${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll('Iniziativa',${mod(f.dex)})"`:""}><div class="cv">${fm(mod(f.dex))}</div><div class="cl">Iniziativa${PLAY?" 🎲":""}</div></div>
-   <div class="cbox"><div class="cv">${speedOf()} ft</div><div class="cl">Velocità</div></div>
+   <div class="cbox"><div class="cv">${S.ac}</div><div class="cl">CA</div><div style="font-size:.6rem">${acNote()}</div></div>
+   <div class="cbox ${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll('Iniziativa',${S.init})"`:""}><div class="cv">${fm(S.init)}</div><div class="cl">Iniziativa${PLAY?" 🎲":""}</div></div>
+   <div class="cbox"><div class="cv">${S.spd} ft</div><div class="cl">Velocità</div></div>
    <div class="cbox"><div class="cv">${PLAY?`${P.hp}<span style="font-size:.75rem;color:#999">/${hpMax}</span>`:hpMax}</div><div class="cl">Punti Ferita</div>${PLAY?`<div><span class="pm-btn" onclick="hpMod(-5)">-5</span><span class="pm-btn" onclick="hpMod(-1)">-1</span><span class="pm-btn" onclick="hpMod(1)">+1</span><span class="pm-btn" onclick="hpMod(5)">+5</span></div>`:""}</div>
    <div class="cbox"><div class="cv" style="font-size:${isMulti()?"0.95rem":"1.45rem"}">${entries().map(e=>e.lv+"d"+clsOf(e.n).hd).join(" + ")}</div><div class="cl">Dadi Vita</div></div>
-   <div class="cbox"><div class="cv">${10+mod(f.wis)+(skProf.has("Perception")?((C.expertise||[]).includes("Perception")?2*pb:pb):0)}</div><div class="cl">Percezione passiva</div></div>
+   <div class="cbox"><div class="cv">${S.passive("Perception")}</div><div class="cl">Percezione passiva</div></div>
    ${PLAY?`<div class="cbox"><div class="cv">${P.thp||0}</div><div class="cl">PF temporanei</div><div><span class="pm-btn" onclick="thpMod(-1)">-1</span><span class="pm-btn" onclick="thpMod(1)">+1</span><span class="pm-btn" onclick="thpMod(5)">+5</span></div></div>`
    :`<div class="cbox"><div class="cv"><span class="writein">&nbsp;</span></div><div class="cl">PF attuali</div></div>
    <div class="cbox"><div class="cv"><span class="writein">&nbsp;</span></div><div class="cl">PF temporanei</div></div>`}
@@ -4799,26 +4804,19 @@ function buildSheet(){
   h+=`<div class="sh-tabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" class="sh-tab${k===SH_TAB?" on":""}" aria-selected="${k===SH_TAB}" onclick="shTab('${k}')">${l}</button>`).join("")}</div>`;
   // tiri salvezza
   h+=`<div class="sh-box" data-tab="cmb"><h3>Tiri Salvezza</h3>`;
-  ABILS.forEach(a=>{const p=c.saves.includes(a);const md=mod(f[a])+(p?pb:0);
+  ABILS.forEach(a=>{const{prof:p,v:md}=S.saves[a];
     h+=`<div class="sh-line ${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll('TS ${ABIL_IT[a]}',${md})"`:""}><span><span class="prof-dot ${p?"on":""}"></span>${ABIL_IT[a]}</span><b>${fm(md)}</b></div>`});
   h+=`</div>`;
   // abilità
   h+=`<div class="sh-box" data-tab="abl"><h3>Abilità</h3>`;
-  const expSet=new Set(C.expertise||[]);
-  Object.keys(SKILLS).sort((a,b)=>skN(a).localeCompare(skN(b))).forEach(sk=>{const p=skProf.has(sk),x=p&&expSet.has(sk);
-    const md=mod(f[SKILLS[sk]])+(p?(x?2*pb:pb):0);
+  Object.keys(SKILLS).sort((a,b)=>skN(a).localeCompare(skN(b))).forEach(sk=>{const{prof:p,exp:x,v:md}=S.skills[sk];
     h+=`<div class="sh-line ${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll('${skN(sk).replace(/'/g,"\\'")}',${md})"`:""}><span><span class="prof-dot ${p?"on":""}"></span>${skN(sk)}${x?" ★":""} <i style="color:#999">(${ABIL_IT[SKILLS[sk]].slice(0,3)})</i></span><b>${fm(md)}</b></div>`});
-  if(expSet.size)h+=`<div style="font-size:.68rem;color:#8a7a5a;margin-top:3px">★ = Maestria (competenza raddoppiata)</div>`;
+  if(Object.values(S.skills).some(k=>k.exp))h+=`<div style="font-size:.68rem;color:#8a7a5a;margin-top:3px">★ = Maestria (competenza raddoppiata)</div>`;
   h+=`</div>`;
   // attacchi (dalle armi equipaggiate)
   h+=`<div class="sh-box" data-tab="cmb"><h3>Attacchi</h3>`;
-  const gw=gear().weapons;
-  if(gw.length)gw.forEach(wn=>{const w=WEAPONS.find(x=>x[0]===wn);if(!w)return;
-    /* stili Arcieria e Duellare, potenziamento dell'arma */
-    const at=wpnAttack(w,f,pb),th=at.th,dm=at.dm;const wnm=gearName("w",w);
-    h+=`<div class="sh-line"><span class="${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll(${jsa("Attacco: "+wnm)},${th})"`:""}>${htmlEsc(wnm)}${PLAY?" 🎲":""}${w[5]?` <i style="color:#999;font-size:.74rem">(${htmlEsc(w[5])})</i>`:""}</span><b class="${PLAY?"rollable":""}" ${PLAY?`onclick="rollDmg(${jsa(wnm)},${jsa(w[2])},${dm})"`:""}>${fm(th)} · ${w[2]} ${fm(dm)}${PLAY?" 🎲":""}</b></div>`});
-  else entries().forEach(e=>{clsOf(e.n).atk.forEach(([n,dmg,ab])=>{
-    const m=mod(f[ab]);h+=`<div class="sh-line"><span>${n}</span><b>${fm(m+pb)} · ${dmg} ${fm(m)}</b></div>`})});
+  attackList(f,pb).forEach(at=>{const note=at.w&&at.w[5]&&gear().weapons.length?at.w[5]:"";
+    h+=`<div class="sh-line"><span class="${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll(${jsa("Attacco: "+at.name)},${at.th})"`:""}>${htmlEsc(at.name)}${PLAY?" 🎲":""}${note?` <i style="color:#999;font-size:.74rem">(${htmlEsc(note)})</i>`:""}</span><b class="${PLAY?"rollable":""}" ${PLAY?`onclick="rollDmg(${jsa(at.name)},${jsa(at.dmg)},${at.dm})"`:""}>${fm(at.th)} · ${at.dmg} ${fm(at.dm)}${PLAY?" 🎲":""}</b></div>`});
   h+=`<button class="btn small sh-gearbtn" onclick="openGearModal()">🛡 Gestisci equipaggiamento</button></div>`;
   h+=classResBox();
   h+=combatBox();
@@ -4850,7 +4848,7 @@ function buildSheet(){
   const comps=sheetComps();
   if(comps.length){h+=`<div class="sh-box" data-tab="prv"><h3>Compagni</h3>${comps.map(([n2,d2])=>`<div class="sh-trait"><b>${n2}</b><div class="ft-desc">${d2}</div></div>`).join("")}</div>`}
   h+=`</div></div>`;
-  h+=sheetSpellsHtml(f,pb);
+  h+=sheetSpellsHtml(S);
   let PG=sheetPagesOn();
   if(PG)try{h=`${PLAY?`<div class="ps-play">${playBarHtml(P)}</div>`:""}<div class="psheet ps-screen">${printSheetBuild({screen:true})}</div>`}catch(e){console.error(e);PG=false}
   $("sheet").classList.toggle("sheet-pages",PG);
@@ -4886,7 +4884,7 @@ function spellsByLevel(e){const m=magFor(e.n),byLv={},addSp=(n,tg)=>{const sp=SP
   if(gr)gr.spells.forEach(n=>addSp(n,gr.tag+(gr.tag.includes("conosciut")?"":" — sempre preparato")));
   return byLv}
 /* incantesimi della scheda a schermo (per classe; slot condivisi in multiclasse, Pact Magic separata) */
-function sheetSpellsHtml(f,pb){let h="";
+function sheetSpellsHtml(S){let h="";
   const ces=casterEntries();
   if(ces.length){
     const shared=sharedSlots(),pact=pactSlotsOf();
@@ -4903,7 +4901,7 @@ function sheetSpellsHtml(f,pb){let h="";
     ces.forEach(e=>{
       const ci=casterInfoFor(e),m=magFor(e.n);
       if(!m.cants.length&&!m.spl.length&&!(m.sec&&m.sec.length)&&!grantedSpells(e))return;
-      const dc=8+pb+mod(f[ci.abil]),atkS=pb+mod(f[ci.abil]);
+      const{dc,atk:atkS}=S.spell[e.n];
       if(ces.length>1||isMulti())h+=`<div style="margin:8px 0 3px;font-weight:bold;color:#8b2e2e;border-bottom:1px solid #d8ccb2">${cN(e.n)} ${e.lv} — ${ABIL_IT[ci.abil]} · CD ${dc} · Attacco ${fm(atkS)}</div>`;
       else h+=`<div style="margin:4px 0 3px;font-size:.85rem"><b>${ABIL_IT[ci.abil]}</b> · CD <b>${dc}</b> · Attacco <b>${fm(atkS)}</b></div>`;
       const byLv=spellsByLevel(e);
