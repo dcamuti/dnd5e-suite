@@ -35,6 +35,38 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+  # gli stessi test con gli altri motori: Firefox, e WebKit (quello di Safari) su macOS
+  altri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: firefox, os: ubuntu-latest }
+          - { browser: webkit, os: macos-latest }
+          - { browser: webkit, os: ubuntu-latest }
+    name: ${{ matrix.browser }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Installa le dipendenze
+        run: npm ci
+      - name: Installa il browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Test nel browser
+        run: npx playwright test --project=${{ matrix.browser }}
+      - name: Conserva il resoconto dei test
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: resoconto-${{ matrix.browser }}-${{ matrix.os }}
+          path: playwright-report/
+          retention-days: 14
+
   # il server del tavolo sui telefoni e i dati su file (src-tauri/src): test in Rust, su Linux perché non serve costruire l'installer
   server:
     runs-on: ubuntu-latest
