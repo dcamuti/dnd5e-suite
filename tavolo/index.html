@@ -84,13 +84,15 @@ const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const IDB=new Promise((res,rej)=>{const r=indexedDB.open("dnd5e_assets",1);
   r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("assets"))r.result.createObjectStore("assets",{keyPath:"id"})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const tx=(mode,fn)=>IDB.then(db=>new Promise((res,rej)=>{const t=db.transaction("assets",mode),q=fn(t.objectStore("assets"));let out;
-  if(q)q.onsuccess=()=>{out=q.result};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error)}));
+  if(q)q.onsuccess=()=>{out=q.result};t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error)}));
 let HAVE=null;
 async function have(){if(!HAVE)HAVE=new Set((await tx("readonly",s=>s.getAllKeys()).catch(()=>[]))||[]);return HAVE}
 async function fetchImgs(ids){const h=await have();let n=0;
   for(const id of new Set(ids.filter(Boolean))){if(h.has(id))continue;
     try{const r=await fetch("/img/"+encodeURIComponent(id)+"?k="+encodeURIComponent(K),{cache:"no-store"});if(!r.ok)continue;const blob=await r.blob();
-      await tx("readwrite",s=>s.put({id,name:id,kind:"texture",mime:blob.type,w:0,h:0,hash:"",size:blob.size,blob,created:new Date().toISOString()}));h.add(id);n++}catch(e){}}
+      /* Safari in navigazione privata non salva i Blob: si salvano i byte (buf), come fa common/immagini.js */
+      const rec={id,name:id,kind:"texture",mime:blob.type,w:0,h:0,hash:"",size:blob.size,created:new Date().toISOString()};
+      try{await tx("readwrite",s=>s.put(Object.assign({blob},rec)))}catch(e){const buf=await blob.arrayBuffer();await tx("readwrite",s=>s.put(Object.assign({buf},rec)))}h.add(id);n++}catch(e){}}
   if(n)bc.postMessage({t:"assets"});return n}
 const mapImgs=m=>m?[...(m.palette||[]).map(p=>p.tex),...(m.objects||[]).map(o=>o.img),m.bg&&m.bg.img]:[];
 const scrImgs=()=>[PUB,PRIV].filter(s=>s&&s.mode==="img").map(s=>s.id);

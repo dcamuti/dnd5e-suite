@@ -98,7 +98,7 @@ test("un'arma potenziata è magica nel simulatore; Percezione passiva con Maestr
     out.wide = !box();                                     // schermo largo: scheda a pagine
     return out;
   });
-  await page.setViewportSize({ width: 412, height: 915 });
+  await page.setViewportSize({ width: 412, height: 915 }); await page.waitForFunction(() => !SHEET_MQ.matches);   // in WebKit la misura arriva un attimo dopo
   const phone = await page.evaluate(() => { buildSheet(); return [...document.querySelectorAll("#sheet .cbox")].find(b => b.textContent.includes("Percezione passiva")).querySelector(".cv").textContent; });
   expect(r.wide).toBe(true);
   expect(r.pp).toBe(15);                                   // 10 + Sag 1 + 2 × competenza

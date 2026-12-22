@@ -1,6 +1,6 @@
 // Configurazione dei test: un piccolo server locale serve la cartella del repository, i test usano Chromium.
-// Sono definiti anche Firefox e WebKit (il motore di Safari): servono «npx playwright install firefox webkit» e si lanciano
-// a mano con «npm run test:altri» (su GitHub Actions gira solo Chromium). «npm test» usa solo Chromium.
+// Ci sono anche Firefox e WebKit (il motore di Safari): su GitHub Actions girano a ogni push (WebKit su macOS); in locale servono
+// «npx playwright install firefox webkit» e «npm run test:altri». «npm test» usa solo Chromium.
 const { defineConfig } = require("@playwright/test");
 module.exports = defineConfig({
   testDir: "tests",
@@ -14,7 +14,8 @@ module.exports = defineConfig({
     // channel "chromium": usa il Chromium completo in modalità headless (lo stesso installato da «npx playwright install chromium»)
     { name: "chromium", use: { browserName: "chromium", channel: "chromium" } },
     { name: "firefox", use: { browserName: "firefox" } },
-    { name: "webkit", use: { browserName: "webkit" } },
+    // i Mac di GitHub sono lenti: più tempo, stessi controlli
+    { name: "webkit", use: { browserName: "webkit" }, timeout: 90000, expect: { timeout: 15000 } },
   ],
   webServer: { command: "node tests/server.js", url: "http://localhost:4173/index.html", reuseExistingServer: !process.env.CI, timeout: 20000 },
 });

@@ -8,10 +8,14 @@ function assetDb(){if(!ASSET_DBP)ASSET_DBP=new Promise((res,rej)=>{if(!window.in
   r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return ASSET_DBP}
 function assetTx(mode,fn){return assetDb().then(db=>new Promise((res,rej)=>{const tx=db.transaction(ASSET_OS,mode),st=tx.objectStore(ASSET_OS);let out;
   const q=fn(st);if(q)q.onsuccess=()=>{out=q.result};tx.oncomplete=()=>res(out);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)}))}
-const assetAll=()=>assetTx("readonly",st=>st.getAll()).then(a=>a||[]);
-const assetGet=id=>assetTx("readonly",st=>st.get(id));
+/* WebKit (Safari) nelle sessioni temporanee, come la navigazione privata, non accetta Blob in IndexedDB: in quel caso si salvano
+   i byte (buf) e in lettura si ricompone il blob. Chi usa la libreria vede sempre a.blob; tavolo/index.html fa lo stesso */
+const assetIn=a=>{if(a&&!a.blob&&a.buf){a.blob=new Blob([a.buf],{type:a.mime||"image/png"});delete a.buf}return a};
+const assetAll=()=>assetTx("readonly",st=>st.getAll()).then(a=>(a||[]).map(assetIn));
+const assetGet=id=>assetTx("readonly",st=>st.get(id)).then(assetIn);
 const assetDirty=r=>{if(typeof appDirty==="function")appDirty();return r};
-const assetPut=a=>assetTx("readwrite",st=>st.put(a)).then(assetDirty);
+const assetPut=a=>assetTx("readwrite",st=>st.put(a)).catch(async e=>{if(!a||!a.blob)throw e;
+  const r=Object.assign({},a,{mime:a.mime||a.blob.type,buf:await a.blob.arrayBuffer()});delete r.blob;return assetTx("readwrite",st=>st.put(r))}).then(assetDirty);
 const assetDel=id=>assetTx("readwrite",st=>st.delete(id)).then(assetDirty);
 function blobToDataUrl(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)})}
 function dataUrlToBlob(u){const m=/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(u||"");if(!m)return null;

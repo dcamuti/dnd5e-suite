@@ -35,16 +35,16 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
-  # gli stessi test con gli altri motori: Firefox, e WebKit (quello di Safari) su macOS
+  # gli stessi test con gli altri motori: Firefox, e WebKit (quello di Safari) su macOS, diviso in due perché più lento
   altri:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { browser: firefox, os: ubuntu-latest }
-          - { browser: webkit, os: macos-latest }
-          - { browser: webkit, os: ubuntu-latest }
-    name: ${{ matrix.browser }} (${{ matrix.os }})
+          - { browser: firefox, os: ubuntu-latest, parte: 1/1, id: "1" }
+          - { browser: webkit, os: macos-latest, parte: 1/2, id: "1" }
+          - { browser: webkit, os: macos-latest, parte: 2/2, id: "2" }
+    name: ${{ matrix.browser }} ${{ matrix.parte }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -58,12 +58,12 @@ jobs:
       - name: Installa il browser
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Test nel browser
-        run: npx playwright test --project=${{ matrix.browser }}
+        run: npx playwright test --project=${{ matrix.browser }} --shard=${{ matrix.parte }}
       - name: Conserva il resoconto dei test
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: resoconto-${{ matrix.browser }}-${{ matrix.os }}
+          name: resoconto-${{ matrix.browser }}-${{ matrix.id }}
           path: playwright-report/
           retention-days: 14
 

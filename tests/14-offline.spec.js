@@ -1,6 +1,7 @@
 // Uso senza connessione: service worker, font locali, manifest dell'app.
-const fs = require("fs"), path = require("path");
+const fs = require("fs"), path = require("path"), http = require("http");
 const { test, expect } = require("./helpers");
+const { serve } = require("./server");
 const ROOT = path.join(__dirname, "..");
 const TOOLS = ["characters", "npcs", "encounters", "world", "journal", "puzzles", "maps"];
 
@@ -20,23 +21,29 @@ test("nessuna pagina chiede risorse a server esterni; manifest e file elencati n
 
 test.describe("con il service worker", () => {
   test.use({ serviceWorkers: "allow" });
-  test("dopo la prima visita tutti i tool si aprono senza connessione, con font e dati", async ({ page, context }) => {
-    await page.goto("/index.html");
+  /* la rete si toglie spegnendo il server: setOffline con un service worker funziona solo in Chromium */
+  let srv, port = 0; const socks = new Set();
+  const up = () => new Promise(r => { srv = http.createServer(serve); srv.on("connection", s => { socks.add(s); s.on("close", () => socks.delete(s)); }); srv.listen(port, "localhost", () => { port = srv.address().port; r(); }); });
+  const down = () => new Promise(r => { srv.close(() => r()); socks.forEach(s => s.destroy()); });
+  test.afterEach(async () => { if (srv && srv.listening) await down(); });
+  test("dopo la prima visita tutti i tool si aprono senza connessione, con font e dati", async ({ page }) => {
+    await up(); const go = u => page.goto("http://localhost:" + port + u);
+    await go("/index.html");
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => new Promise(r => { const t = setInterval(() => { if (navigator.serviceWorker.controller) { clearInterval(t); r(); } }, 50); })));
-    await page.goto("/npcs/index.html"); await page.evaluate(() => { genNpc(); N.name = "Mira"; saveNpc(); });
+    await go("/npcs/index.html"); await page.evaluate(() => { genNpc(); N.name = "Mira"; saveNpc(); });
     await page.click("#snData > .btn"); await expect(page.locator("#snDataInfo")).toContainText("Disponibile anche senza connessione");
-    await context.setOffline(true);
+    await down();
     expect(await page.evaluate(() => fetch("../README.md").then(r => r.status).catch(() => "senza rete"))).toBe("senza rete");   // la rete manca davvero, anche per il service worker
     for (const t of TOOLS) {                                                               // anche i tool mai aperti prima
-      await page.goto("/" + t + "/index.html"); await expect(page.locator(".suite-nav")).toBeVisible();
+      await go("/" + t + "/index.html"); await expect(page.locator(".suite-nav")).toBeVisible();
       expect(await page.evaluate(() => typeof dbGet), t).toBe("function");
     }
-    await page.goto("/npcs/index.html#cerca"); await page.fill("#gsQ", "mira"); await expect(page.locator(".gs-it")).toHaveCount(1);
+    await go("/npcs/index.html#cerca"); await page.fill("#gsQ", "mira"); await expect(page.locator(".gs-it")).toHaveCount(1);
     expect(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check("700 20px Cinzel") && document.fonts.check("italic 400 18px Alegreya")))).toBe(true);
-    await page.goto("/index.html"); await expect(page.locator("h1")).toBeVisible();
-    await page.goto("/maps/"); await expect(page.locator("#vp")).toBeVisible();              // la cartella vale come il suo index.html
+    await go("/index.html"); await expect(page.locator("h1")).toBeVisible();
+    await go("/maps/"); await expect(page.locator("#vp")).toBeVisible();              // la cartella vale come il suo index.html
     /* tornata la rete, la pagina servita è quella online e la copia locale viene aggiornata */
-    await context.setOffline(false); await page.goto("/journal/index.html"); await expect(page.locator(".suite-nav")).toBeVisible();
+    await up(); await go("/journal/index.html"); await expect(page.locator(".suite-nav")).toBeVisible();
     expect(await page.evaluate(async () => (await (await caches.open("dnd5e-suite-v2")).keys()).length)).toBeGreaterThan(15);
   });
 });
