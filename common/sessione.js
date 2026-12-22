@@ -7,7 +7,9 @@
 function sessGet(){const s=dbGet("sessLog",null);return s&&s.live&&s.live.id?s:null}
 function sessNote(k,txt){const s=sessGet();if(!s||!["map","combat","roll"].includes(k))return;s.log=Array.isArray(s.log)?s.log:[];txt=String(txt||"").slice(0,300);if(!txt)return;
   const last=s.log[s.log.length-1];if(last&&last.k===k&&last.txt===txt)return;
-  s.log.push({t:Date.now(),k,txt});if(s.log.length>400)s.log=s.log.slice(-400);dbSet("sessLog",s)}
+  s.log.push({t:Date.now(),k,txt});
+  /* oltre 400 righe escono prima i tiri più vecchi: tanti tiri dai telefoni non cancellano mappe e combattimenti */
+  while(s.log.length>400){const i=s.log.findIndex(e=>e&&e.k==="roll");s.log.splice(i<0?0:i,1)}dbSet("sessLog",s)}
 /* riepilogo della serata, come testo da rivedere */
 function sessRecap(D,s){const L=Array.isArray(s.log)?s.log:[],sn=s.live.snap||{},out=[];
   const mins=Math.max(1,Math.round((Date.now()-(+s.live.start||Date.now()))/60000)),dur=mins>=60?`${Math.floor(mins/60)} h ${mins%60} min`:`${mins} min`;

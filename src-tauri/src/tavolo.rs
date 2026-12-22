@@ -8,10 +8,12 @@
 // Chi non ha un codice valido non riceve dati. Il server si spegne con «Chiudi il tavolo» o chiudendo l'app.
 // Dal telefono arrivano solo richieste (PF, slot, tiri…): il server le mette in coda col ruolo di chi le ha mandate,
 // senza interpretarle; la pagina del master le prende con tavolo_richieste, le controlla e decide se applicarle.
+// Il traffico è HTTP semplice: chi può leggere il traffico della rete di casa può vedere i codici, quindi va usata una rete fidata.
 
 use axum::extract::ws::{Message, Utf8Bytes, WebSocket, WebSocketUpgrade};
-use axum::extract::{Path, Query, State};
-use axum::http::{header, StatusCode, Uri};
+use axum::extract::{Path, Query, Request, State};
+use axum::http::{header, HeaderValue, StatusCode, Uri};
+use axum::middleware::{from_fn, Next};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::get;
 use axum::Router;
@@ -27,12 +29,20 @@ use tokio::sync::{mpsc, oneshot};
 
 pub const PORTA: u16 = 7337;
 const PORTE: u16 = 10;
-/* richieste dai telefoni: al massimo 1 KB l'una, 200 in coda, 10 al secondo per collegamento */
+/* richieste dai telefoni: al massimo 1 KB l'una, 100 in coda per ruolo, 10 al secondo per collegamento */
 const RICH_LEN: usize = 1024;
-const RICH_MAX: usize = 200;
+const RICH_MAX: usize = 100;
 /* collegamenti aperti con lo stesso codice (telefono e tablet dello stesso giocatore, ricollegamenti) */
 const COLL_MAX: usize = 4;
 const RICH_SEC: usize = 10;
+/* un telefono che non legge: dopo tanti messaggi in attesa, o tanti secondi per consegnarne uno, viene scollegato (si ricollega da sé) */
+const ATTESA_MAX: usize = 512;
+const INVIO_SEC: u64 = 20;
+/* cosa possono fare le pagine sul telefono: solo file, immagini e collegamenti di questo server ({WS} = il suo indirizzo ws://).
+   Le pagine della suite hanno script e stili nel file, quindi «unsafe-inline» serve (tests/48 le prova con questa stessa riga) */
+const CSP: &str = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'{WS}; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+/* un'immagine aperta da sola non è una pagina: niente script, qualunque cosa contenga il file */
+const CSP_IMG: &str = "default-src 'none'; sandbox";
 
 #[derive(Default)]
 pub struct Tavolo {
@@ -49,7 +59,7 @@ struct Client {
     id: u64,
     ruolo: String,
     tok: String,
-    tx: mpsc::UnboundedSender<Utf8Bytes>,
+    tx: mpsc::Sender<Utf8Bytes>,
 }
 
 struct Img {
@@ -79,17 +89,23 @@ impl Shared {
         }
         self.keys.lock().unwrap().get(tok).cloned()
     }
-    /* nuovi codici: chi era collegato con un codice non più valido (o passato a un altro ruolo) viene scollegato */
+    /* nuovi codici: chi era collegato con un codice non più valido (o passato a un altro ruolo) viene scollegato.
+       Per i ruoli che non hanno più lo stesso codice (rigenerato, PG tolto, altra campagna) si buttano anche i messaggi
+       tenuti da parte e le richieste in coda: chi arriva col codice nuovo non deve ricevere ciò che era per un altro.
+       I lucchetti si prendono sempre in quest'ordine: keys, cache, clients, richieste. */
     fn set_keys(&self, k: HashMap<String, String>) {
         let mut keys = self.keys.lock().unwrap();
+        let uguali: HashSet<String> = k.iter().filter(|(t, r)| keys.get(*t) == Some(*r)).map(|(_, r)| r.clone()).collect();
         *keys = k;
+        self.cache.lock().unwrap().retain(|r, _| uguali.contains(r));
         self.clients.lock().unwrap().retain(|c| keys.get(&c.tok) == Some(&c.ruolo));
+        self.richieste.lock().unwrap().retain(|(r, _)| uguali.contains(r));
     }
     /* invia a tutti i ruoli indicati; con tieni il messaggio resta per chi si collega dopo (sostituisce quello dello stesso tipo) */
     fn invia(&self, ruoli: &[String], tipo: &str, dati: &str, tieni: bool) -> usize {
         let msg = Utf8Bytes::from(dati);
         let mut cache = self.cache.lock().unwrap();
-        let clients = self.clients.lock().unwrap();
+        let mut clients = self.clients.lock().unwrap();
         let mut n = 0;
         for r in ruoli {
             if tieni {
@@ -99,30 +115,46 @@ impl Shared {
                     None => v.push((tipo.to_string(), msg.clone())),
                 }
             }
-            for c in clients.iter().filter(|c| &c.ruolo == r) {
-                if c.tx.send(msg.clone()).is_ok() {
-                    n += 1;
+            /* chi ha la coda piena non sta leggendo: fuori, così la memoria non cresce */
+            clients.retain(|c| {
+                if &c.ruolo != r {
+                    return true;
                 }
-            }
+                let ok = c.tx.try_send(msg.clone()).is_ok();
+                n += ok as usize;
+                ok
+            });
         }
         n
     }
-    /* registra un nuovo dispositivo e restituisce ciò che deve ricevere subito */
-    fn entra(&self, ruolo: &str, tok: &str, tx: mpsc::UnboundedSender<Utf8Bytes>) -> (u64, Vec<Utf8Bytes>) {
+    /* registra un nuovo dispositivo e restituisce ciò che deve ricevere subito. Codice e numero di collegamenti si controllano
+       qui, insieme alla registrazione: tra la domanda del telefono e questo punto il codice può essere stato rigenerato,
+       e tante domande insieme non devono superare COLL_MAX */
+    fn entra(&self, ruolo: &str, tok: &str, tx: mpsc::Sender<Utf8Bytes>) -> Option<(u64, Vec<Utf8Bytes>)> {
+        let keys = self.keys.lock().unwrap();
+        if tok.is_empty() || keys.get(tok).map(|r| r.as_str()) != Some(ruolo) {
+            return None;
+        }
         let cache = self.cache.lock().unwrap();
         let mut clients = self.clients.lock().unwrap();
+        if clients.iter().filter(|c| c.tok == tok).count() >= COLL_MAX {
+            return None;
+        }
         let id = self.next.fetch_add(1, Ordering::Relaxed);
         clients.push(Client { id, ruolo: ruolo.to_string(), tok: tok.to_string(), tx });
-        (id, cache.get(ruolo).map(|v| v.iter().map(|(_, m)| m.clone()).collect()).unwrap_or_default())
+        Some((id, cache.get(ruolo).map(|v| v.iter().map(|(_, m)| m.clone()).collect()).unwrap_or_default()))
     }
-    /* una richiesta dal telefono: piccola, e la coda non cresce oltre RICH_MAX (si perdono le più vecchie) */
+    /* una richiesta dal telefono: piccola, e di ogni ruolo ne restano al massimo RICH_MAX (si perdono le sue più vecchie,
+       mai quelle degli altri giocatori) */
     fn richiesta(&self, ruolo: &str, testo: &str) -> bool {
         if testo.len() > RICH_LEN || ruolo.is_empty() {
             return false;
         }
         let mut q = self.richieste.lock().unwrap();
-        while q.len() >= RICH_MAX {
-            q.pop_front();
+        if q.iter().filter(|(r, _)| r == ruolo).count() >= RICH_MAX {
+            if let Some(i) = q.iter().position(|(r, _)| r == ruolo) {
+                q.remove(i);
+            }
         }
         q.push_back((ruolo.to_string(), testo.to_string()));
         true
@@ -181,8 +213,8 @@ async fn statico(State(sh): State<Arc<Shared>>, uri: Uri) -> Response {
     if path == "/" {
         return Redirect::temporary(&format!("/tavolo/{q}")).into_response();
     }
-    /* «//altro.sito/x» diventerebbe un rimando a un altro sito */
-    if path.starts_with("//") {
+    /* «//altro.sito/x» (o «/\altro.sito/x») diventerebbe un rimando a un altro sito */
+    if path.starts_with("//") || path.contains('\\') {
         return StatusCode::NOT_FOUND.into_response();
     }
     /* cartella senza la barra finale: i collegamenti relativi della pagina ne hanno bisogno */
@@ -206,7 +238,12 @@ async fn img(State(sh): State<Arc<Shared>>, Path(id): Path<String>, Query(q): Qu
     let imgs = sh.imgs.lock().unwrap();
     match imgs.get(&id) {
         Some(i) if i.ruoli.contains(&ruolo) => {
-            ([(header::CONTENT_TYPE, i.mime.clone()), (header::CACHE_CONTROL, "no-store".to_string())], i.data.clone()).into_response()
+            let h = [
+                (header::CONTENT_TYPE, i.mime.clone()),
+                (header::CACHE_CONTROL, "no-store".to_string()),
+                (header::CONTENT_SECURITY_POLICY, CSP_IMG.to_string()),
+            ];
+            (h, i.data.clone()).into_response()
         }
         _ => StatusCode::NOT_FOUND.into_response(),
     }
@@ -224,13 +261,21 @@ async fn ws(State(sh): State<Arc<Shared>>, Query(q): Query<HashMap<String, Strin
     up.max_message_size(4 * RICH_LEN).max_frame_size(4 * RICH_LEN).on_upgrade(move |sock| dispositivo(sh, sock, tok, ruolo))
 }
 
-/* un telefono collegato: riceve i messaggi del suo ruolo; dal telefono non arriva nulla che cambi i dati (sola lettura) */
+/* consegna un messaggio; false se il telefono non c'è più o non legge da INVIO_SEC secondi */
+async fn manda(sock: &mut WebSocket, m: Message) -> bool {
+    matches!(tokio::time::timeout(Duration::from_secs(INVIO_SEC), sock.send(m)).await, Ok(Ok(())))
+}
+
+/* un telefono collegato: riceve i messaggi del suo ruolo; le sue richieste vanno in coda per la pagina del master */
 async fn dispositivo(sh: Arc<Shared>, mut sock: WebSocket, tok: String, ruolo: String) {
-    let (tx, mut rx) = mpsc::unbounded_channel();
-    let (id, iniziali) = sh.entra(&ruolo, &tok, tx);
+    let (tx, mut rx) = mpsc::channel(ATTESA_MAX);
+    let Some((id, iniziali)) = sh.entra(&ruolo, &tok, tx) else {
+        manda(&mut sock, Message::Close(None)).await;
+        return;
+    };
     let mut ok = true;
     for m in iniziali {
-        if sock.send(Message::Text(m)).await.is_err() {
+        if !manda(&mut sock, Message::Text(m)).await {
             ok = false;
             break;
         }
@@ -241,7 +286,7 @@ async fn dispositivo(sh: Arc<Shared>, mut sock: WebSocket, tok: String, ruolo: S
     while ok {
         tokio::select! {
             m = rx.recv() => match m {
-                Some(m) => if sock.send(Message::Text(m)).await.is_err() { break },
+                Some(m) => if !manda(&mut sock, Message::Text(m)).await { break },
                 None => break,
             },
             r = sock.recv() => match r {
@@ -251,22 +296,44 @@ async fn dispositivo(sh: Arc<Shared>, mut sock: WebSocket, tok: String, ruolo: S
                     while recenti.front().is_some_and(|t0| ora.duration_since(*t0) > Duration::from_secs(1)) {
                         recenti.pop_front();
                     }
-                    if recenti.len() < RICH_SEC {
+                    /* codice rigenerato proprio ora: le sue richieste non valgono più */
+                    if recenti.len() < RICH_SEC && sh.ruolo(&tok).as_deref() == Some(ruolo.as_str()) {
                         recenti.push_back(ora);
                         sh.richiesta(&ruolo, t.as_str());
                     }
                 }
                 Some(Ok(_)) => {}
             },
-            _ = battito.tick() => if sock.send(Message::Ping(Default::default())).await.is_err() { break },
+            _ = battito.tick() => if !manda(&mut sock, Message::Ping(Default::default())).await { break },
         }
     }
     sh.esce(id);
-    let _ = sock.send(Message::Close(None)).await;
+    manda(&mut sock, Message::Close(None)).await;
+}
+
+/* CSP delle pagine; ws://<indirizzo> va scritto per esteso perché i browser meno recenti non lo comprendono in 'self' */
+fn csp(host: &str) -> String {
+    let ok = !host.is_empty() && host.chars().all(|c| c.is_ascii_alphanumeric() || ".:-[]".contains(c));
+    CSP.replace("{WS}", &if ok { format!(" ws://{host}") } else { String::new() })
+}
+
+/* intestazioni di sicurezza su ogni risposta; il codice del tavolo sta nell'indirizzo, quindi niente Referer */
+async fn protezioni(req: Request, next: Next) -> Response {
+    let regole = csp(req.headers().get(header::HOST).and_then(|h| h.to_str().ok()).unwrap_or(""));
+    let mut r = next.run(req).await;
+    let h = r.headers_mut();
+    if !h.contains_key(header::CONTENT_SECURITY_POLICY) {
+        if let Ok(v) = HeaderValue::from_str(&regole) {
+            h.insert(header::CONTENT_SECURITY_POLICY, v);
+        }
+    }
+    h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    h.insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    r
 }
 
 fn router(sh: Arc<Shared>) -> Router {
-    Router::new().route("/ws", get(ws)).route("/img/{id}", get(img)).fallback(statico).with_state(sh)
+    Router::new().route("/ws", get(ws)).route("/img/{id}", get(img)).fallback(statico).layer(from_fn(protezioni)).with_state(sh)
 }
 
 fn info(s: &Server) -> Value {
@@ -415,10 +482,76 @@ mod test {
         for i in 0..(RICH_MAX + 5) {
             sh.richiesta("pc2", &i.to_string());
         }
+        /* un telefono che ne manda troppe perde le proprie, non quella dell'altro giocatore */
         let q = sh.richieste.lock().unwrap();
-        assert_eq!(q.len(), RICH_MAX);
+        assert_eq!(q.len(), RICH_MAX + 1);
+        assert_eq!(q.front().unwrap().0, "pc1");
+        assert_eq!(q[1].1, "5");
         assert_eq!(q.back().unwrap().1, (RICH_MAX + 4).to_string());
     }
+
+    /* codice rigenerato: via i messaggi tenuti e le richieste di quel ruolo, gli altri restano com'erano */
+    #[test]
+    fn codice_nuovo_niente_di_vecchio() {
+        let sh = Shared::default();
+        let k = |a: &str| HashMap::from([(a.to_string(), "spett".to_string()), ("bbb".into(), "pc_1".into())]);
+        sh.set_keys(k("aaa"));
+        sh.invia(&["spett".into(), "pc_1".into()], "scr", "handout", true);
+        sh.richiesta("spett", "x");
+        sh.richiesta("pc_1", "y");
+        /* stessi codici: non cambia nulla */
+        sh.set_keys(k("aaa"));
+        assert_eq!(sh.cache.lock().unwrap().len(), 2);
+        sh.set_keys(k("nuovo"));
+        let (tx, _rx) = mpsc::channel(4);
+        assert!(sh.entra("spett", "nuovo", tx).unwrap().1.is_empty());
+        let (tx, _rx2) = mpsc::channel(4);
+        assert_eq!(sh.entra("pc_1", "bbb", tx).unwrap().1.len(), 1);
+        assert_eq!(sh.richieste.lock().unwrap().iter().map(|r| r.0.as_str()).collect::<Vec<_>>(), vec!["pc_1"]);
+    }
+
+    /* il codice e il numero di collegamenti contano nel momento in cui si entra, non solo alla domanda del telefono */
+    #[test]
+    fn ingresso_controllato() {
+        let sh = Shared::default();
+        sh.set_keys(HashMap::from([("aaa".into(), "pc_1".into())]));
+        let entra = |r: &str, t: &str| {
+            let (tx, rx) = mpsc::channel(4);
+            std::mem::forget(rx);
+            sh.entra(r, t, tx).is_some()
+        };
+        assert!(!entra("pc_1", "vecchio") && !entra("pc_2", "aaa") && !entra("pc_1", ""));
+        for _ in 0..COLL_MAX {
+            assert!(entra("pc_1", "aaa"));
+        }
+        assert!(!entra("pc_1", "aaa"));
+        assert_eq!(sh.collegati_tok("aaa"), COLL_MAX);
+    }
+
+    /* un telefono che non legge viene scollegato quando la sua coda è piena; gli altri ricevono tutto */
+    #[test]
+    fn telefono_che_non_legge() {
+        let sh = Shared::default();
+        sh.set_keys(HashMap::from([("aaa".into(), "pc_1".into()), ("bbb".into(), "pc_2".into())]));
+        let (tx, _fermo) = mpsc::channel(2);
+        sh.entra("pc_1", "aaa", tx).unwrap();
+        let (tx, mut legge) = mpsc::channel(2);
+        sh.entra("pc_2", "bbb", tx).unwrap();
+        for _ in 0..5 {
+            sh.invia(&["pc_1".into(), "pc_2".into()], "mv", "m", false);
+            assert!(legge.try_recv().is_ok());
+        }
+        assert!(sh.collegati().get("pc_1").is_none());
+        assert_eq!(sh.collegati().get("pc_2"), Some(&1));
+    }
+
+    #[test]
+    fn regole_delle_pagine() {
+        assert!(csp("192.168.1.20:7337").contains("connect-src 'self' ws://192.168.1.20:7337;"));
+        assert!(csp("x; script-src *").contains("connect-src 'self';"));
+        assert!(csp("").contains("connect-src 'self';"));
+    }
+
     #[test]
     fn messaggi_e_codici() {
         let sh = Shared::default();
@@ -429,8 +562,8 @@ mod test {
         sh.invia(&["pc_1".into()], "trk", "{\"t\":\"trk\"}", true);
         sh.invia(&["pc_1".into()], "map", "{\"t\":\"map\",\"v\":2}", true);
         sh.invia(&["pc_1".into()], "ping", "{\"t\":\"ping\"}", false);
-        let (tx, mut rx) = mpsc::unbounded_channel();
-        let (_, init) = sh.entra("pc_1", "aaa", tx);
+        let (tx, mut rx) = mpsc::channel(8);
+        let (_, init) = sh.entra("pc_1", "aaa", tx).unwrap();
         /* l'ultima mappa al suo posto, prima del tracker; il ping non resta */
         assert_eq!(init.iter().map(|m| m.as_str().to_string()).collect::<Vec<_>>(), vec!["{\"t\":\"map\",\"v\":2}", "{\"t\":\"trk\"}"]);
         assert_eq!(sh.invia(&["spett".into()], "trk", "x", true), 0);
@@ -466,7 +599,14 @@ mod test {
             (c, String::from_utf8_lossy(&buf).to_string())
         }
         let get = |p: &str| http(addr, format!("GET {p} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"));
-        assert!(get("/img/tex_1?k=abc").await.1.starts_with("HTTP/1.1 200"));
+        let h = get("/img/tex_1?k=abc").await.1;
+        assert!(h.starts_with("HTTP/1.1 200") && h.contains("content-security-policy: default-src 'none'; sandbox"), "{h}");
+        /* intestazioni di sicurezza anche su errori e pagine */
+        let h = get("/non/esiste.html").await.1;
+        assert!(h.contains("x-content-type-options: nosniff") && h.contains("referrer-policy: no-referrer") && h.contains("ws://x;"), "{h}");
+        /* mai un rimando a un altro sito */
+        assert!(!get("//altro.sito/x").await.1.contains("location:"));
+        assert!(!get("/\\altro.sito/x").await.1.contains("location:"));
         assert!(get("/img/tex_1?k=spe").await.1.starts_with("HTTP/1.1 404"));
         assert!(get("/img/tex_1?k=zzz").await.1.starts_with("HTTP/1.1 403"));
         assert!(get("/img/tex_1").await.1.starts_with("HTTP/1.1 403"));

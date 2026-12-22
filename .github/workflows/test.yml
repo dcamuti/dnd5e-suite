@@ -34,3 +34,23 @@ jobs:
           name: resoconto-test
           path: playwright-report/
           retention-days: 14
+
+  # il server del tavolo sui telefoni e i dati su file (src-tauri/src): test in Rust, su Linux perché non serve costruire l'installer
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Librerie di sistema per Tauri
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+      - name: File dell'app (servono per compilare)
+        run: node tools/build-app.js
+      - name: Test del server e dei dati su file
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml

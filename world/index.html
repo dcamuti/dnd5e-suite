@@ -1420,7 +1420,9 @@ function luciVisibile(m,g,o,isPc){if(!g)return true;if(isPc)return true;const s=
 function sessGet(){const s=dbGet("sessLog",null);return s&&s.live&&s.live.id?s:null}
 function sessNote(k,txt){const s=sessGet();if(!s||!["map","combat","roll"].includes(k))return;s.log=Array.isArray(s.log)?s.log:[];txt=String(txt||"").slice(0,300);if(!txt)return;
   const last=s.log[s.log.length-1];if(last&&last.k===k&&last.txt===txt)return;
-  s.log.push({t:Date.now(),k,txt});if(s.log.length>400)s.log=s.log.slice(-400);dbSet("sessLog",s)}
+  s.log.push({t:Date.now(),k,txt});
+  /* oltre 400 righe escono prima i tiri più vecchi: tanti tiri dai telefoni non cancellano mappe e combattimenti */
+  while(s.log.length>400){const i=s.log.findIndex(e=>e&&e.k==="roll");s.log.splice(i<0?0:i,1)}dbSet("sessLog",s)}
 /* riepilogo della serata, come testo da rivedere */
 function sessRecap(D,s){const L=Array.isArray(s.log)?s.log:[],sn=s.live.snap||{},out=[];
   const mins=Math.max(1,Math.round((Date.now()-(+s.live.start||Date.now()))/60000)),dur=mins>=60?`${Math.floor(mins/60)} h ${mins%60} min`:`${mins} min`;
@@ -1503,16 +1505,22 @@ const tavRoleMap=(c,r)=>r!==TAV_SP&&c.sep&&c.map[r]&&tavMapGet(c.map[r])?c.map[r
 function tavNames(){const a=n=>{const v=dbGet(n,[]);return Array.isArray(v)?v:[]},pc={},npc={},hb={},dv={};
   a("chars").forEach(c=>{if(c&&c.id){pc[c.id]=tavPcName(c);if(c.st&&+c.st.dv>0)dv[c.id]=+c.st.dv}});a("npcs").forEach(n=>{if(n&&n.id)npc[n.id]=n.name||""});a("encHb").forEach(m=>{if(m&&m.id)hb[m.id]=m.it||m.n||""});return{pc,npc,hb,dv}}
 const tavShownFn=m=>{const f=m.fog&&m.fog.on?m.fog.shown||[]:null;return(x,y)=>!f||(f[y]||"")[x]==="1"};
-/* la mappa per i giocatori: niente note, niente elementi nascosti o sotto la nebbia, terreno coperto azzerato; nomi già decisi */
-function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Object.assign({pcHp:true,names:"all"},m.players||{});
+/* un elemento è per i giocatori se non è nascosto né una nota, non sta tutto sotto la nebbia e non è al buio
+   (i PG e chi ha scurovisione si vedono anche al buio): vale per la mappa e per i gesti dal vivo */
+const tavDv=(o,N)=>o.type!=="token"?0:o.ref&&o.ref.t==="pc"?(N.dv&&N.dv[o.ref.id])||0:+o.dv||0;
+function tavSeesFn(m,N){const shown=tavShownFn(m),lg=luciGriglia(m,o=>tavDv(o,N));
   const vis=o=>o.vis==="dm"||o.vis==="all"?o.vis:o.secret?"dm":(TAV_OBJ_VIS[o.type]||"dm");
   const seen=o=>{const s=Math.max(1,Math.min(4,o.size|0||1));for(let j=0;j<s;j++)for(let i=0;i<s;i++)if(shown(o.x+i,o.y+j))return true;return false};
+  const lit=o=>luciVisibile(m,lg,o,o.type==="token"&&((o.ref&&o.ref.t==="pc")||tavDv(o,N)>0));
+  return o=>o.type!=="note"&&vis(o)==="all"&&seen(o)&&lit(o)}
+/* i terreni che nessuna casella scoperta usa restano al loro posto (gli indici contano) ma senza nome né immagine */
+function tavPalette(pal,terrain){const used=new Set(terrain.join(""));
+  return(Array.isArray(pal)?pal:[]).map((p,i)=>!p||used.has(LUCI_CH[i])||!(p.n||p.tex)?p:{k:"x"+i,pattern:"stone",color:"#000000"})}
+/* la mappa per i giocatori: niente note, niente elementi nascosti o sotto la nebbia, terreno coperto azzerato; nomi già decisi */
+function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Object.assign({pcHp:true,names:"all"},m.players||{}),sees=tavSeesFn(m,N);
   const name=o=>{if(o.alias)return o.alias;const r=o.ref||{};return(r.t==="pc"?N.pc[r.id]:r.t==="npc"?N.npc[r.id]:r.t==="hb"?N.hb[r.id]:"")||o.label||""};
   const lbl=o=>{const n=name(o);if(!n)return"";if(o.type!=="token")return n;if(pl.names==="none")return"";if(pl.names==="pc")return o.ref&&o.ref.t==="pc"?n:"";return n};
-  /* luci: mostri e oggetti al buio non partono (i PG e chi ha scurovisione sì) */
-  const dvOf=o=>o.type!=="token"?0:o.ref&&o.ref.t==="pc"?(N.dv&&N.dv[o.ref.id])||0:+o.dv||0,lg=luciGriglia(m,dvOf);
-  const lit=o=>luciVisibile(m,lg,o,o.type==="token"&&((o.ref&&o.ref.t==="pc")||dvOf(o)>0));
-  const objects=(Array.isArray(m.objects)?m.objects:[]).filter(o=>o&&o.type!=="note"&&vis(o)==="all"&&seen(o)&&lit(o)).map(o=>{const l=lbl(o),r={id:o.id,type:o.type,x:o.x,y:o.y,size:o.size,icon:o.icon,label:l};
+  const objects=(Array.isArray(m.objects)?m.objects:[]).filter(o=>o&&sees(o)).map(o=>{const l=lbl(o),r={id:o.id,type:o.type,x:o.x,y:o.y,size:o.size,icon:o.icon,label:l};
     if(l)r.alias=l;if(o.img)r.img=o.img;if(o.trk)r.trk=o.trk;if(o.own)r.own=o.own;if(o.ref&&o.ref.t==="pc"&&o.ref.id)r.ref={t:"pc",id:o.ref.id};
     /* stato della porta (come doorState delle Mappe): la «porta chiusa a chiave» della tavolozza parte chiusa a chiave */
     /* luci e scurovisione: il telefono calcola da sé cosa è illuminato */
@@ -1520,7 +1528,7 @@ function tavMapFor(m,N){const w=m.grid.w,h=m.grid.h,shown=tavShownFn(m),pl=Objec
     if(o.type==="door")r.door=o.door==="open"||o.door==="closed"||o.door==="locked"?o.door:(o.icon==="locked-door"?"locked":"closed");r.vis="all";return r});
   const terrain=(m.terrain||[]).slice(0,h).map((row,y)=>{let s="";for(let x=0;x<w;x++)s+=shown(x,y)?(row[x]||"0"):"0";return s});
   const areas=(Array.isArray(m.areas)?m.areas:[]).filter(a=>a&&a.vis!=="dm"&&shown(Math.floor(a.x),Math.floor(a.y))).map(a=>{const c=Object.assign({},a);delete c.fx;return c});
-  return{id:m.id,v:m.v,name:m.name,grid:m.grid,palette:m.palette,terrain,objects,areas,fog:{on:!!(m.fog&&m.fog.on),shown:(m.fog&&m.fog.shown)||[]},notes:"",light:m.light,atmo:m.atmo,
+  return{id:m.id,v:m.v,name:m.name,grid:m.grid,palette:tavPalette(m.palette,terrain),terrain,objects,areas,fog:{on:!!(m.fog&&m.fog.on),shown:(m.fog&&m.fog.shown)||[]},notes:"",light:m.light,atmo:m.atmo,
     created:m.created,updated:m.updated,players:Object.assign({},pl,{init:false})}}
 /* tracker: solo le righe visibili; dei mostri solo se sono a terra; i PF dei PG se la mappa li mostra (il proprio sempre) */
 function tavTrk(r,pl){const t=dbGet("encTrk",null);if(!t||!Array.isArray(t.list))return{list:[],turn:-1,round:0,fx:[],on:false};
@@ -1549,7 +1557,7 @@ async function tavMask(m){const b=m.bg,a=await assetGet(b.img).catch(()=>null);i
 async function tavBgMake(mid){const S=TAV.bgm[mid],m=tavMapGet(mid);if(!S||!m||!m.bg||!m.fog||!m.fog.on||!TAV.on){if(S)S.pend=null;return}
   const key=[m.bg.img,m.bg.x,m.bg.y,m.bg.wc,(m.fog.shown||[]).join("")].join("|");
   try{const blob=await tavMask(m);if(!blob)throw new Error("immagine di sfondo non trovata");
-    const u=await blobToDataUrl(blob),id="lanbg_"+mid+"_"+(++S.n),old=S.id,roles=tavRoles();
+    const u=await blobToDataUrl(blob),id="lanbg_"+mid+"_"+(++S.n),old=S.id,roles=tavRoles().filter(r=>TAV.rm[r]===mid);
     await appInvoke("tavolo_img",{id,mime:"image/jpeg",b64:u.slice(u.indexOf(",")+1),ruoli:roles});TAV.imgs.add(id);TAV.imgR[id]=new Set(roles);
     if(old){appInvoke("tavolo_img_elimina",{ids:[old]}).catch(()=>{});TAV.imgs.delete(old);delete TAV.imgR[old]}
     Object.assign(S,{key,id,img:m.bg.img})}
@@ -1565,8 +1573,9 @@ async function tavGrant(g){for(const id in g){const want=g[id],have=TAV.imgR[id]
 /* ---- invio: per ogni ruolo e tipo parte solo ciò che è cambiato; ruoli con lo stesso contenuto in un'unica chiamata ---- */
 function tavSoon(ms){clearTimeout(TAV.t);TAV.t=setTimeout(tavPublish,ms==null?150:ms)}
 async function tavPublish(){if(!TAV.lead||!TAV.on)return;if(TAV.busy){TAV.again=true;return}TAV.busy=true;
-  try{const keys=tavKeys(),ks=JSON.stringify(keys);if(ks!==TAV.keysS){TAV.info=await appInvoke("tavolo_avvia",{chiavi:keys});TAV.keysS=ks}
-    const c=tavCfg(),N=tavNames(),roles=tavRoles(),pcs=tavPcs(),camp=(typeof campCur==="function"&&campCur()||{}).name||"",byMap={},out=[],grant={};
+  try{const keys=tavKeys(),ks=JSON.stringify(keys);if(ks!==TAV.keysS){TAV.info=await appInvoke("tavolo_avvia",{chiavi:keys});TAV.keysS=ks;
+    /* a chi cambia codice il server toglie i messaggi tenuti da parte: si rimanda tutto */TAV.last={}}
+    const c=tavCfg(),N=TAV.N=tavNames(),roles=tavRoles(),pcs=tavPcs(),camp=(typeof campCur==="function"&&campCur()||{}).name||"",byMap={},out=[],grant={};
     const give=(id,rs)=>{if(!id)return;const s=grant[id]||(grant[id]=new Set());rs.forEach(r=>s.add(r))};
     TAV.rm={};roles.forEach(r=>{const id=tavRoleMap(c,r);TAV.rm[r]=id;(byMap[id]=byMap[id]||[]).push(r)});
     for(const id in byMap){const rs=byMap[id],m=id?tavMapGet(id):null;let fm=null,pl={pcHp:true};
@@ -1585,12 +1594,16 @@ async function tavPublish(){if(!TAV.lead||!TAV.on)return;if(TAV.busy){TAV.again=
 /* messaggi della vista giocatori delle Mappe: quelli dei gesti vanno subito a chi guarda quella mappa */
 function tavFwd(mid,msg,tieni,ok){const rs=Object.keys(TAV.rm).filter(r=>TAV.rm[r]===mid&&(!ok||ok(r)));if(!rs.length)return;
   appInvoke("tavolo_invia",{ruoli:rs,tipo:msg.t,dati:JSON.stringify(msg),tieni:!!tieni}).catch(()=>{})}
+/* i telefoni hanno quell'elemento e lo vedrebbero anche nella posizione p? */
+function tavSeesAt(mid,oid,p){const s=TAV.objs[mid];if(!s||!s.has(oid))return false;const m=tavMapGet(mid),o=m&&(m.objects||[]).find(x=>x&&x.id===oid);
+  return!!o&&tavSeesFn(m,TAV.N||(TAV.N=tavNames()))(Object.assign({},o,{x:+p.x,y:+p.y}))}
 function tavMsg(d){if(!d||typeof d!=="object"||!TAV.lead)return;
   if(d.t==="map"&&d.map&&d.map.id){TAV.live[d.map.id]=d.map;const c=tavCfg();if(c.tv!==d.map.id){c.tv=d.map.id;dbSet("tavolo",c)}if(TAV.on)tavSoon();return}
   if(!TAV.on)return;
-  if(d.t==="mv"){const m=TAV.live[d.id],o=m&&(m.objects||[]).find(x=>x.id===d.o);if(o){o.x=d.x;o.y=d.y}const s=TAV.objs[d.id];if(s&&s.has(d.o))tavFwd(d.id,{t:"mv",id:d.id,o:d.o,x:d.x,y:d.y})}
-  /* percorso del movimento misurato: solo verso chi vede quel token */
-  if(d.t==="mvp"){const s=TAV.objs[d.id];if(s&&s.has(d.o))tavFwd(d.id,{t:"mvp",id:d.id,o:d.o,p:d.p&&d.p.a?{a:d.p.a,b:d.p.b,tot:d.p.tot,spd:d.p.spd}:null})}
+  /* un token trascinato nella nebbia o al buio: la posizione non parte (al rilascio la mappa rifatta lo toglie dai telefoni) */
+  if(d.t==="mv"){const m=TAV.live[d.id],o=m&&(m.objects||[]).find(x=>x.id===d.o);if(o){o.x=d.x;o.y=d.y}if(tavSeesAt(d.id,d.o,d))tavFwd(d.id,{t:"mv",id:d.id,o:d.o,x:d.x,y:d.y})}
+  /* percorso del movimento misurato: solo verso chi vede quel token, e solo se si vedono partenza e arrivo */
+  if(d.t==="mvp"){const s=TAV.objs[d.id];if(s&&s.has(d.o))tavFwd(d.id,{t:"mvp",id:d.id,o:d.o,p:d.p&&d.p.a&&d.p.b&&tavSeesAt(d.id,d.o,d.p.a)&&tavSeesAt(d.id,d.o,d.p.b)?{a:d.p.a,b:d.p.b,tot:d.p.tot,spd:d.p.spd}:null})}
   else if(d.t==="fog"&&Array.isArray(d.shown)){const m=TAV.live[d.id];if(m&&m.fog)m.fog.shown=d.shown;tavFwd(d.id,{t:"fog",id:d.id,shown:d.shown})}
   else if(d.t==="ar"&&Array.isArray(d.areas)){const m=TAV.live[d.id],shown=m?tavShownFn(m):()=>true;
     tavFwd(d.id,{t:"ar",id:d.id,areas:d.areas.filter(a=>a&&a.vis!=="dm"&&shown(Math.floor(a.x),Math.floor(a.y))).map(a=>{const c=Object.assign({},a);delete c.fx;return c})})}
@@ -1604,6 +1617,8 @@ function tavMsg(d){if(!d||typeof d!=="object"||!TAV.lead)return;
    (e alla riga del tracker, se il PG è nel combattimento); il master le vede nel registro e può annullarle. */
 const TAV_PIPS=["hd","pact","slot","dsS","dsF","res"];
 let TAV_LOG=[];
+/* risorsa della scheda: nome semplice, mai quelli di ogni oggetto JS (constructor…), e al massimo 60 per PG */
+const tavResOk=(p,k)=>typeof k==="string"&&/^[\w-]{1,40}$/.test(k)&&!(k in{})&&(k in(p.res||{})||Object.keys(p.res||{}).length<60);
 const tavInt=(v,a,b)=>{v=Math.round(+v);return isFinite(v)&&v>=a&&v<=b?v:null};
 function tavWrite(n,v){dbSet(n,v);try{window.dispatchEvent(new StorageEvent("storage",{key:dbKey(n)}))}catch(e){}}
 function tavApply(ruolo,q){if(!q||typeof q!=="object"||ruolo===TAV_SP)return null;
@@ -1617,10 +1632,10 @@ function tavApply(ruolo,q){if(!q||typeof q!=="object"||ruolo===TAV_SP)return nul
   else if(q.a==="pip"){const f=q.f,k=tavInt(q.k,0,40);if(!TAV_PIPS.includes(f)||k==null)return null;
     const tog=c=>(c||0)===k+1?k:k+1;
     if(f==="slot"){const l=tavInt(q.l,1,9);if(l==null)return null;p.slots=p.slots||{};p.slots[l]=tog(p.slots[l]);txt=`slot di ${l}° livello spesi: ${p.slots[l]}`}
-    else if(f==="res"){if(!/^[\w-]{1,40}$/.test(q.l||""))return null;p.res=p.res||{};p.res[q.l]=tog(p.res[q.l]);txt=`risorsa ${q.l}: ${p.res[q.l]} usate`}
+    else if(f==="res"){if(!tavResOk(p,q.l))return null;p.res=p.res||{};p.res[q.l]=tog(p.res[q.l]);txt=`risorsa ${q.l}: ${p.res[q.l]} usate`}
     else if((f==="dsS"||f==="dsF")&&row){row[f]=tog(row[f]);p[f]=row[f];trk=true;txt=`TS contro morte: ${row.dsS||0}✓ ${row.dsF||0}✗`}
     else{p[f]=tog(p[f]);txt=f==="hd"?`dadi vita spesi: ${p.hd}`:f==="pact"?`slot del patto spesi: ${p.pact}`:`TS contro morte: ${p.dsS||0}✓ ${p.dsF||0}✗`}}
-  else if(q.a==="res"){const d=tavInt(q.d,-100,100),mx=tavInt(q.max,0,999);if(d==null||mx==null||!/^[\w-]{1,40}$/.test(q.key||""))return null;
+  else if(q.a==="res"){const d=tavInt(q.d,-100,100),mx=tavInt(q.max,0,999);if(d==null||mx==null||!tavResOk(p,q.key))return null;
     p.res=p.res||{};p.res[q.key]=Math.max(0,Math.min(mx,(p.res[q.key]||0)+d));txt=`${q.key}: ${mx-p.res[q.key]}/${mx} rimasti`}
   else if(q.a==="insp"){if(!p.insp)return null;p.insp=false;txt="spende l'ispirazione"}
   else if(q.a==="init"){const v=tavInt(q.v,-20,60);if(v==null||!row||row.init!=null||T.turn>=0)return null;row.init=v;trk=true;txt=`iniziativa ${v}`}
