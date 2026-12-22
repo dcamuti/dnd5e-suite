@@ -174,6 +174,10 @@ Dove un tool deve differire, la variante è scritta nel file comune con righe `/
 
 `tools/build-monster-index.js` funziona allo stesso modo per l'elenco dei mostri dell'editor di mappe, ricavato dal bestiario degli Incontri.
 
+## Account (in preparazione)
+
+Le fondamenta per ritrovare campagne e personaggi su ogni dispositivo sono in [`supabase/`](supabase/README.md): tabelle, regole di accesso e relative prove. La suite pubblicata non le usa ancora e i dati restano in locale.
+
 ## Test automatici
 
 I test verificano tutti i tool in browser veri (tramite [Playwright](https://playwright.dev)) e controllano che il codice comune dei 7 tool corrisponda a `common/`. Su GitHub partono da soli a ogni push (scheda **Actions**) con Chromium, Firefox e WebKit, il motore di Safari (dalla 2.4.10); avviando «Test» a mano dalla scheda Actions, WebKit gira anche su macOS. WebKit non è Safari vero e proprio: su iPhone e iPad restano da provare a mano gesti, stampa e tastiera.
@@ -185,7 +189,7 @@ npm ci                              # una volta: installa Playwright
 npx playwright install chromium     # una volta: scarica il browser per i test
 npm test                            # controllo del codice comune + tutti i test
 npm run test:ui                     # interfaccia grafica per eseguire e ispezionare i singoli test
-npm run check                       # solo il controllo del codice comune (veloce, senza browser)
+npm run check                       # solo i controlli veloci: codice comune e chiavi segrete (senza browser)
 npx playwright install firefox webkit && npm run test:altri   # facoltativo in locale (su GitHub girano sempre): gli stessi test con Firefox e WebKit
 npm run build                       # copia common/ nei 7 tool dopo una modifica al codice comune
 ```
@@ -229,6 +233,7 @@ npm run build                       # copia common/ nei 7 tool dopo una modifica
 | `tests/46-talenti-nei-numeri` | Resiliente, Vigile, Osservatore, Mobile, Factotum e Anima di Diamante in scheda, riepilogo e profilo di combattimento |
 | `tests/47-copie-oggetti` | più copie dello stesso oggetto con potenziamenti diversi, anche nel profilo di combattimento e dopo il salvataggio; schede vecchie invariate, riferimenti doppi sistemati |
 | `tests/48-sicurezza-tavolo` | tavolo: posizioni e percorsi nella nebbia o al buio che non partono, terreni nascosti senza nome, limiti a ciò che un telefono può scrivere, codice rigenerato, pagine del telefono con la CSP del server |
+| `tests/49-accesso` | prova di accesso all'account con un servizio simulato: dal sito e dall'app, accesso negato, ritorno inatteso, niente dati lasciati nel browser; riconoscimento delle chiavi segrete |
 
 Ogni test fallisce anche se la pagina genera un errore JavaScript o apre una finestra nativa del browser.
 

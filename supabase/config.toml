@@ -1,0 +1,9 @@
+# Configurazione per provare il database in locale o in CI («supabase db start», «supabase test db»).
+# Il progetto vero si configura dal pannello di Supabase: vedi supabase/README.md. Qui non vanno mai messe chiavi.
+project_id = "antro-del-master"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://localhost:4173"

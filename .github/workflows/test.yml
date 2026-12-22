@@ -95,6 +95,20 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
+  # il database degli account: lo ricrea da zero e prova chi può vedere e modificare cosa (supabase/tests)
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: supabase/setup-cli@v3
+        with:
+          version: ^3
+      - name: Database locale con lo schema
+        run: supabase db start
+      - name: Regole di accesso
+        run: supabase test db
+
   # il server del tavolo sui telefoni e i dati su file (src-tauri/src): test in Rust, su Linux perché non serve costruire l'installer
   server:
     runs-on: ubuntu-latest

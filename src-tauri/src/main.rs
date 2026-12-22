@@ -7,9 +7,11 @@
 // - un file salvato (esportazioni, backup) viene segnalato nella pagina con il percorso in cui è finito;
 // - dati su file nella cartella scelta dall'utente, con backup a ogni avvio (dati.rs);
 // - aggiornamenti dalle Release di GitHub, firmati (agg.rs);
+// - l'accesso all'account, che passa dal browser di sistema (accesso.rs);
 // - il tavolo: i giocatori seguono la partita dai loro telefoni, sulla rete di casa (tavolo.rs).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod accesso;
 mod agg;
 mod dati;
 mod tavolo;
@@ -72,6 +74,9 @@ fn build_window(app: &AppHandle, label: &str, url: WebviewUrl, features: Option<
     b.build()
 }
 
+/* avvio con «--prova-accesso»: apre la pagina che verifica l'accesso all'account (solo per le prove di M0; l'app non deve essere già aperta) */
+const PROVA: &str = "--prova-accesso";
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -85,11 +90,13 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(dati::Dati::default())
+        .manage(accesso::Accesso::default())
         .manage(agg::Agg::default())
         .manage(tavolo::Tavolo::default())
         .invoke_handler(tauri::generate_handler![
             dati::dati_info, dati::dati_scegli, dati::dati_apri, dati::dati_leggi, dati::dati_scrivi,
             dati::dati_leggi_bin, dati::dati_scrivi_bin, dati::dati_elenco, dati::dati_elimina,
+            accesso::accesso_browser, accesso::accesso_annulla,
             agg::agg_versione, agg::agg_controlla, agg::agg_installa,
             tavolo::tavolo_avvia, tavolo::tavolo_ferma, tavolo::tavolo_stato, tavolo::tavolo_invia, tavolo::tavolo_richieste,
             tavolo::tavolo_img, tavolo::tavolo_img_elimina, tavolo::tavolo_qr
@@ -97,6 +104,9 @@ fn main() {
         .setup(|app| {
             dati::startup(app.handle());
             build_window(app.handle(), "main", WebviewUrl::App("index.html".into()), None)?;
+            if std::env::args().any(|a| a == PROVA) {
+                build_window(app.handle(), "prova-accesso", WebviewUrl::App("prova-accesso/index.html".into()), None)?;
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

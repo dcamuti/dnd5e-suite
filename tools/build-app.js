@@ -5,8 +5,9 @@
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), out = path.join(root, "app-dist");
 const TOOLS = ["characters", "npcs", "encounters", "world", "journal", "puzzles", "maps"];
+/* prova-accesso/: verifica dell'accesso all'account (M0), si apre solo con «--prova-accesso» */
 /* tavolo/: la pagina che i giocatori aprono sul telefono (servita dall'app, src-tauri/src/tavolo.rs) */
-const ITEMS = ["index.html", "manifest.webmanifest", "fonts", "icons", "tavolo", ...TOOLS];
+const ITEMS = ["index.html", "manifest.webmanifest", "fonts", "icons", "tavolo", "prova-accesso", ...TOOLS];
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out);

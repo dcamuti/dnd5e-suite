@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://*.supabase.co ipc: http://ipc.localhost https://ipc.localhost; base-uri 'none'; form-action 'none'">
+<title>Prova di accesso · Antro del Master</title>
+<style>
+:root{--bg:#16100b; --border:#4a3826; --gold:#c9a227; --gold-l:#eccb62; --ink:#ece2d0; --muted:#a89878}
+*{box-sizing:border-box; margin:0; padding:0}
+body{background:var(--bg); color:var(--ink); font:17px/1.5 Georgia,'Times New Roman',serif; padding:32px 18px}
+main{max-width:620px; margin:0 auto}
+h1{color:var(--gold-l); font-size:1.5rem; margin-bottom:8px}
+p{color:var(--muted); margin-bottom:18px}
+button{font:inherit; color:var(--ink); background:#2c2114; border:1px solid var(--gold); border-radius:8px; padding:10px 18px; min-height:44px; margin:0 8px 10px 0; cursor:pointer}
+button:disabled{opacity:.5; cursor:default}
+button:focus-visible{outline:2px solid var(--gold-l); outline-offset:2px}
+ul{list-style:none; border-top:1px solid var(--border); margin:14px 0}
+li{border-bottom:1px solid var(--border); padding:9px 4px}
+#msg{color:var(--gold-l); min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+<h1>Prova di accesso</h1>
+<p>Pagina tecnica per verificare l'accesso all'account prima di costruirlo. Non legge né modifica le tue campagne e alla fine esce da sola.</p>
+<div id="btns"><button type="button" data-p="google">Accedi con Google</button><button type="button" data-p="discord">Accedi con Discord</button></div>
+<div id="msg" role="status"></div>
+<ul id="esiti"></ul>
+<button type="button" id="copia" hidden>Copia il risultato</button>
+</main>
+<script>
+"use strict";
+/* Indirizzo e chiave pubblica del progetto Supabase. La chiave «sb_publishable_…» è fatta per stare nelle pagine;
+   quella segreta («sb_secret_…») non va mai messa qui: tools/check-segreti.js lo controlla. */
+const SB_URL="",SB_KEY="";
+const APP=!!window.__TAURI_INTERNALS__,$=id=>document.getElementById(id),VER="prova_accesso_ver";
+const righe=[];
+function esito(ok,nome,nota){const t=(ok?"✓ ":"✗ ")+nome+(nota?": "+nota:"");righe.push(t);const li=document.createElement("li");li.textContent=t;$("esiti").appendChild(li);$("copia").hidden=false;return ok}
+const msg=t=>{$("msg").textContent=t};
+const blocca=v=>document.querySelectorAll("#btns button").forEach(b=>{b.disabled=v});
+const b64u=a=>btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const caso=n=>b64u(crypto.getRandomValues(new Uint8Array(n)));
+const sfida=async v=>b64u(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))));
+async function api(path,{method="GET",token,body}={}){
+  const h={apikey:SB_KEY};if(token)h.Authorization="Bearer "+token;if(body)h["Content-Type"]="application/json";
+  const r=await fetch(SB_URL+path,{method,headers:h,body:body?JSON.stringify(body):undefined,credentials:"omit",cache:"no-store"});
+  let d=null;try{d=await r.json()}catch(e){}
+  return{ok:r.ok,status:r.status,d}}
+const perche=r=>"errore "+r.status+(r.d&&(r.d.error_code||r.d.code)?" "+String(r.d.error_code||r.d.code).slice(0,60):"");
+
+async function accedi(provider){
+  blocca(true);righe.length=0;$("esiti").textContent="";$("copia").hidden=true;
+  try{
+    const ver=caso(48),u=new URL(SB_URL+"/auth/v1/authorize");
+    u.searchParams.set("provider",provider);u.searchParams.set("code_challenge",await sfida(ver));u.searchParams.set("code_challenge_method","s256");
+    if(APP){
+      msg("Completa l'accesso nel browser che si è aperto, poi torna qui.");
+      const code=await window.__TAURI_INTERNALS__.invoke("accesso_browser",{indirizzo:u.href,nonce:caso(24)});
+      await verifica(code,ver,provider);
+    }else{
+      sessionStorage.setItem(VER,JSON.stringify({ver,provider}));
+      u.searchParams.set("redirect_to",location.origin+location.pathname);
+      location.assign(u.href);return}
+  }catch(e){esito(false,"Accesso con "+provider,String(e&&e.message||e).slice(0,200));msg("Prova interrotta.")}
+  blocca(false)}
+
+/* tutto ciò che servirà alla versione vera, un passo alla volta; la sessione resta in memoria e alla fine viene chiusa */
+async function verifica(code,ver,provider){
+  msg("Verifica in corso…");
+  const s=await api("/auth/v1/token?grant_type=pkce",{method:"POST",body:{auth_code:code,code_verifier:ver}});
+  if(!esito(s.ok&&!!(s.d&&s.d.access_token),"Accesso con "+provider+(APP?" dall'app":" dal sito"),s.ok?"":perche(s))){msg("Prova interrotta.");return}
+  let tok=s.d.access_token;
+  try{
+    const me=await api("/auth/v1/user",{token:tok});esito(me.ok&&!!(me.d&&me.d.id),"Lettura del profilo",me.ok?"":perche(me));
+    const r=await api("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:{refresh_token:s.d.refresh_token}});
+    esito(r.ok&&!!(r.d&&r.d.access_token),"Rinnovo della sessione",r.ok?"":perche(r));if(r.ok&&r.d&&r.d.access_token)tok=r.d.access_token;
+    const q=await api("/rest/v1/campagne?select=id&limit=1",{token:tok});esito(q.ok&&Array.isArray(q.d),"Database raggiungibile",q.ok?"":perche(q));
+    const a=await api("/rest/v1/campagne?select=id&limit=1");esito(a.status===401||a.status===403,"Database chiuso a chi non ha fatto l'accesso",a.ok?"è aperto!":"");
+  }finally{const o=await api("/auth/v1/logout?scope=local",{method:"POST",token:tok});esito(o.ok,"Uscita",o.ok?"":perche(o))}
+  msg(righe.every(t=>t[0]==="✓")?"Tutto funziona.":"Qualcosa non torna: copia il risultato e incollalo nella chat.")}
+
+document.querySelectorAll("#btns button").forEach(b=>b.addEventListener("click",()=>accedi(b.dataset.p)));
+$("copia").addEventListener("click",async()=>{const t="Prova di accesso ("+(APP?"app":"sito")+")\n"+righe.join("\n");
+  try{await navigator.clipboard.writeText(t);msg("Copiato.")}catch(e){msg("Copia non riuscita: seleziona il testo a mano.")}});
+
+(async()=>{
+  if(!SB_URL||!SB_KEY){blocca(true);msg("Non ancora configurata: mancano l'indirizzo e la chiave pubblica del progetto.");return}
+  const p=new URLSearchParams(location.search);if(!p.has("code")&&!p.has("error"))return;
+  /* il codice vale una volta sola: via subito dall'indirizzo e dalla cronologia */
+  history.replaceState(null,"",location.pathname);
+  let v=null;try{v=JSON.parse(sessionStorage.getItem(VER))}catch(e){}
+  sessionStorage.removeItem(VER);
+  if(p.has("error")){esito(false,"Accesso",String(p.get("error_description")||p.get("error")).slice(0,200));msg("Prova interrotta.");return}
+  if(!v||!v.ver){esito(false,"Accesso","ritorno inatteso, riprova dall'inizio");return}
+  blocca(true);
+  try{await verifica(p.get("code"),v.ver,v.provider)}catch(e){esito(false,"Collegamento al servizio",String(e&&e.message||e).slice(0,200));msg("Prova interrotta.")}
+  blocca(false)})();
+</script>
+</body>
+</html>

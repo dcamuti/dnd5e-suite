@@ -20,7 +20,7 @@ tauri-plugin-updater = "2"
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "ws", "query"] }
-tokio = { version = "1", features = ["net", "sync", "rt", "macros", "time"] }
+tokio = { version = "1", features = ["net", "sync", "rt", "macros", "time", "io-util"] }
 local-ip-address = "0.6"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 

@@ -5,6 +5,12 @@ playwright-report/
 blob-report/
 patches/
 
+# Supabase: file di lavoro e chiavi, mai nel repository (che è pubblico)
+supabase/.temp/
+supabase/.branches/
+.env
+.env.*
+
 # app per Windows: file copiati dal sito, risultati della compilazione e file generati da Tauri
 app-dist/
 src-tauri/target/
