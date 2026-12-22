@@ -33,7 +33,8 @@ test.describe("con il service worker", () => {
     await go("/npcs/index.html"); await page.evaluate(() => { genNpc(); N.name = "Mira"; saveNpc(); });
     await page.click("#snData > .btn"); await expect(page.locator("#snDataInfo")).toContainText("Disponibile anche senza connessione");
     await down();
-    expect(await page.evaluate(() => fetch("../README.md").then(r => r.status).catch(() => "senza rete"))).toBe("senza rete");   // la rete manca davvero, anche per il service worker
+    /* la rete manca davvero (chiesto da fuori: in WebKit una fetch fallita nella pagina conta come errore JavaScript) */
+    expect(await fetch("http://localhost:" + port + "/README.md").then(r => r.status).catch(() => "senza rete")).toBe("senza rete");
     for (const t of TOOLS) {                                                               // anche i tool mai aperti prima
       await go("/" + t + "/index.html"); await expect(page.locator(".suite-nav")).toBeVisible();
       expect(await page.evaluate(() => typeof dbGet), t).toBe("function");
