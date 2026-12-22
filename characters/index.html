@@ -3242,6 +3242,7 @@ function cbFromSpell(name,cls,sp,lv,pb,slotLv){
   Object.assign(a,{id:"s:"+name,name:spN(name),cls});
   if(base>0)a.uses={pool:sp.pact?"pact":"slots",lv:cast};
   return a}
+const CB_FEAT_OK=["War Caster","Alert","Observant","Resilient","Tough"];
 /* il profilo completo; data = dati del PG (come in dnd5e_chars[].data) */
 function combatProfile(data){const saved=C;C=data;
   try{
@@ -3302,10 +3303,11 @@ function combatProfile(data){const saved=C;C=data;
     cbMarkSpells(cb,known,byCls,sp,ctxBase.handled);
     cbReactions(cb,byCls,sp,f,ctxBase.handled);
     cb.missing=cb.missing.filter(m=>![...ctxBase.handled].some(n=>spN(n)===m));
-    /* talenti: Incantatore da Guerra (vantaggio ai TS di concentrazione); gli altri non sono ancora modellati */
-    const feats=[C.feat,...(C.asi||[]).filter(x=>x&&x.type==="feat").map(x=>x.feat)].filter(Boolean);
+    /* talenti: Incantatore da Guerra (vantaggio ai TS di concentrazione); quelli che cambiano solo i
+       numeri della scheda (CB_FEAT_OK) arrivano già da sheetStats; gli altri non sono ancora modellati */
+    const feats=featPicks().map(x=>x[0]);
     if(feats.includes("War Caster")||((C.copts||{})["invoc@Warlock"]||[]).includes("Eldritch Mind")||((C.copts||{})["ft@eadept"]||[]).includes("Eldritch Mind"))cb.concAdv=1;
-    feats.filter(ft=>ft!=="War Caster").forEach(ft=>{const o=FEATS.find(x=>x[0]===ft);cb.missing.push(o&&LANG==="it"?o[1]:ft)});
+    feats.filter(ft=>!CB_FEAT_OK.includes(ft)).forEach(ft=>{const o=FEATS.find(x=>x[0]===ft);cb.missing.push(o&&LANG==="it"?o[1]:ft)});
     /* azioni aggiunte a mano ed escluse */
     (Array.isArray(ov.add)?ov.add:[]).forEach(a=>{if(a&&a.id&&a.name)cb.actions.push(Object.assign({},a,{from:"manual"}))});
     const off=new Set(Array.isArray(ov.off)?ov.off:[]);
@@ -3405,13 +3407,23 @@ function cbClean(o){if(!o||typeof o!=="object"||Array.isArray(o))return undefine
    partyStats e combatProfile: una regola nuova (es. un talento che cambia i TS) si aggiunge qui, non nelle viste.
    Gli attacchi con armi stanno in attackList. */
 const abilDc=(f,pb,a)=>8+pb+mod(f[a]);
+/* talenti presi con la caratteristica scelta: dalla razza e dagli aumenti di livello */
+const featPicks=()=>[[C.feat,C.featAbil],...(C.asi||[]).filter(x=>x&&x.type==="feat").map(x=>[x.feat,x.featAbil])].filter(x=>x[0]);
+/* cosa cambia un talento nei numeri della scheda, oltre al +1 a una caratteristica (che è in finalScores) */
+const FEAT_NUM={Alert:()=>"+5 all'iniziativa",Observant:()=>"+5 a Percezione e Indagare passive",Mobile:()=>"+10 ft di velocità",
+  Resilient:a=>a?"competenza nei TS su "+ABIL_IT[a]:"",Tough:()=>"+2 pf per livello"};
+function featApplied(n,a){return[a&&FEAT_ASI[n]?"+1 "+ABIL_IT[a]:"",FEAT_NUM[n]?FEAT_NUM[n](a):""].filter(Boolean).join(", ")}
 function sheetStats(){
   const f=finalScores(),lv=totLevel(),pb=prof(lv),cls=clsObj(),saves={},skills={};
-  const skP=new Set([...bgSkillList(),...(C.skills||[])]),exp=new Set(C.expertise||[]);
-  ABILS.forEach(a=>{const p=!!(cls&&cls.saves.includes(a));saves[a]={prof:p,v:mod(f[a])+(p?pb:0)}});
+  const skP=new Set([...bgSkillList(),...(C.skills||[])]),exp=new Set(C.expertise||[]),ens=entries();
+  const feats=featPicks(),has=n=>feats.some(x=>x[0]===n);
+  /* Factotum (Bardo 2): metà competenza alle prove senza competenza, iniziativa compresa. Anima di Diamante (Monaco 14): tutti i TS */
+  const half=ens.some(e=>e.n==="Bard"&&e.lv>=2)?Math.floor(pb/2):0,diamond=ens.some(e=>e.n==="Monk"&&e.lv>=14),check={};
+  ABILS.forEach(a=>{const p=!!(cls&&cls.saves.includes(a))||diamond||feats.some(x=>x[0]==="Resilient"&&x[1]===a);check[a]=mod(f[a])+half;saves[a]={prof:p,v:mod(f[a])+(p?pb:0)}});
   Object.keys(SKILLS).forEach(sk=>{const ab=SKILLS[sk],p=skP.has(sk),x=p&&exp.has(sk);
-    skills[sk]={ab,prof:p,exp:x,v:mod(f[ab])+(p?(x?2*pb:pb):0)}});
-  return{f,lv,pb,saves,skills,passive:sk=>10+skills[sk].v,init:mod(f.dex),ac:acOf(f),hp:hpOf(f),spd:speedOf(),spell:cbSpellInfo(f,pb)}}
+    skills[sk]={ab,prof:p,exp:x,half:!p&&half>0,v:mod(f[ab])+(p?(x?2*pb:pb):half)}});
+  return{f,lv,pb,saves,skills,check,passive:sk=>10+skills[sk].v+(has("Observant")&&(sk==="Perception"||sk==="Investigation")?5:0),
+    init:check.dex+(has("Alert")?5:0),ac:acOf(f),hp:hpOf(f),spd:speedOf()+(has("Mobile")?10:0),spell:cbSpellInfo(f,pb)}}
 /* attacchi con le armi equipaggiate o, se non ce ne sono, con quelle tipiche della classe:
    w = voce di WEAPONS (manca per il colpo senz'armi), dmg = dadi e tipo come testo, th = per colpire, dm = bonus ai danni */
 function attackList(f,pb){
@@ -4666,7 +4678,7 @@ function printSheetBuild(o){o=o||{};
     field(rN(C.race)+(C.sub?" ("+rN(C.sub)+")":""),"Razza")+field(E(C.align),"Allineamento")+field(din("xp","Punti esperienza"),"Punti esperienza"));
   h+=`<div class="ps-main"><div class="ps-col">`;
   /* caratteristiche · ispirazione, competenza, TS, abilità */
-  h+=`<div class="ps-c1"><div class="ps-abils">${ABILS.map(a=>`<div class="ps-abil"${ro("Prova di "+ABIL_IT[a],mod(f[a]))}>${lab(ABIL_IT[a])}<div class="ps-amod">${fm(mod(f[a]))}</div><div class="ps-ascore">${f[a]}</div></div>`).join("")}</div><div class="ps-c1r">
+  h+=`<div class="ps-c1"><div class="ps-abils">${ABILS.map(a=>`<div class="ps-abil"${ro("Prova di "+ABIL_IT[a],S.check[a])}>${lab(ABIL_IT[a])}<div class="ps-amod">${fm(mod(f[a]))}</div><div class="ps-ascore">${f[a]}</div></div>`).join("")}</div><div class="ps-c1r">
     <div class="ps-pill"${PL?` data-r onclick="toggleInsp()" title="Ispirazione: clic per assegnarla o spenderla"`:""}><span class="ps-pv">${P&&P.insp?"✦":""}</span>${lab("Ispirazione")}</div>
     <div class="ps-pill"><span class="ps-pv">${fm(pb)}</span>${lab("Bonus di competenza")}</div>
     <div class="ps-box">${ABILS.map(a=>{const{prof:p,v}=S.saves[a];return`<div class="ps-row"${ro("TS "+ABIL_IT[a],v)}>${dot(p)}<b>${fm(v)}</b> ${ABIL_IT[a]}</div>`}).join("")}${lab("Tiri salvezza")}</div>
@@ -4809,9 +4821,10 @@ function buildSheet(){
   h+=`</div>`;
   // abilità
   h+=`<div class="sh-box" data-tab="abl"><h3>Abilità</h3>`;
-  Object.keys(SKILLS).sort((a,b)=>skN(a).localeCompare(skN(b))).forEach(sk=>{const{prof:p,exp:x,v:md}=S.skills[sk];
-    h+=`<div class="sh-line ${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll('${skN(sk).replace(/'/g,"\\'")}',${md})"`:""}><span><span class="prof-dot ${p?"on":""}"></span>${skN(sk)}${x?" ★":""} <i style="color:#999">(${ABIL_IT[SKILLS[sk]].slice(0,3)})</i></span><b>${fm(md)}</b></div>`});
+  Object.keys(SKILLS).sort((a,b)=>skN(a).localeCompare(skN(b))).forEach(sk=>{const{prof:p,exp:x,half,v:md}=S.skills[sk];
+    h+=`<div class="sh-line ${PLAY?"rollable":""}" ${PLAY?`onclick="doRoll('${skN(sk).replace(/'/g,"\\'")}',${md})"`:""}><span><span class="prof-dot ${p?"on":""}"></span>${skN(sk)}${x?" ★":half?" ½":""} <i style="color:#999">(${ABIL_IT[SKILLS[sk]].slice(0,3)})</i></span><b>${fm(md)}</b></div>`});
   if(Object.values(S.skills).some(k=>k.exp))h+=`<div style="font-size:.68rem;color:#8a7a5a;margin-top:3px">★ = Maestria (competenza raddoppiata)</div>`;
+  if(Object.values(S.skills).some(k=>k.half))h+=`<div style="font-size:.68rem;color:#8a7a5a;margin-top:3px">½ = Factotum (metà competenza, anche nell'iniziativa)</div>`;
   h+=`</div>`;
   // attacchi (dalle armi equipaggiate)
   h+=`<div class="sh-box" data-tab="cmb"><h3>Attacchi</h3>`;
@@ -4827,7 +4840,7 @@ function buildSheet(){
   r.traits.forEach(t=>h+=trLine(t));if(s)s.traits.forEach(t=>h+=trLine(t));
   h+=`</ul></div>`;
   const featRows=featRowsFor();
-  if(featRows.length)h+=`<div class="sh-box" data-tab="prv"><h3>Talenti</h3>${featRows.map(([fo2,srcF,fab])=>`<div class="sh-trait"><b>${biName(fo2)}</b> <i>[${fo2[2]} · ${srcF}]</i>${fab&&FEAT_ASI[fo2[0]]?` <span style="color:#8b2e2e;font-size:.78rem"><b>+1 ${ABIL_IT[fab]}</b> (applicato)</span>`:""}<div class="ft-desc">${fo2[3]}</div></div>`).join("")}</div>`;
+  if(featRows.length)h+=`<div class="sh-box" data-tab="prv"><h3>Talenti</h3>${featRows.map(([fo2,srcF,fab])=>`<div class="sh-trait"><b>${biName(fo2)}</b> <i>[${fo2[2]} · ${srcF}]</i>${featApplied(fo2[0],fab)?` <span style="color:#8b2e2e;font-size:.78rem"><b>${featApplied(fo2[0],fab)}</b> (applicato)</span>`:""}<div class="ft-desc">${fo2[3]}</div></div>`).join("")}</div>`;
   // opzioni di classe (stili, suppliche, metamagia, manovre, infusioni…)
   const shOpts=classOptGroups().filter(g=>optSel(g).length);
   if(shOpts.length){h+=`<div class="sh-box" data-tab="prv"><h3>Opzioni di classe</h3>`;
